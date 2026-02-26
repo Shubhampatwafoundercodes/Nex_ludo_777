@@ -1,9 +1,11 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/board/board_structure.dart';
-import 'package:ludo_game/ludo_game/model/piece.dart';
-import 'package:ludo_game/ludo_game/model/player.dart';
+import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
+import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
+import 'package:ludo_game/ludo_game/constant/model/piece.dart';
+import 'package:ludo_game/ludo_game/constant/model/player.dart';
+
 
 /// Game Helper - Contains all utility and helper functions
 /// This keeps the GameProvider clean and focused on state management

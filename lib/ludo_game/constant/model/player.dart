@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/game_helper/game_helper.dart';
+import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
+import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'piece.dart';
-enum PlayerColor { red, green, yellow , blue}
-enum PlayerType { human, bot }
+
+
+
+
+
 
 class Player {
   final String id;

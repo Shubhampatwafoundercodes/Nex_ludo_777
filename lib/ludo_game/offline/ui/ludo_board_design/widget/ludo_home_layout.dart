@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/board/board_config.dart';
-import 'package:ludo_game/ludo_game/board/board_structure.dart';
-import 'package:ludo_game/ludo_game/game_helper/game_helper.dart';
-import 'package:ludo_game/ludo_game/model/piece.dart';
-import 'package:ludo_game/ludo_game/model/player.dart';
+import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
+import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
+import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
+import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
+import 'package:ludo_game/ludo_game/constant/model/piece.dart';
+import 'package:ludo_game/ludo_game/constant/model/player.dart';
+import 'package:ludo_game/ludo_game/constant/themes/ludo_board_theme.dart';
+
 import 'package:ludo_game/ludo_game/offline/provider/game_provider.dart';
 import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
 
-import 'package:ludo_game/ludo_game/themes/ludo_board_theme.dart';
 import 'package:provider/provider.dart';
 
 class LudoHomeLayout extends StatelessWidget {
@@ -46,22 +48,14 @@ class LudoHomeLayout extends StatelessWidget {
           ],
         ),
 
-        SizedBox(
-          width: BoardConfig.calculateCenterRectangleSize(boardSize),
-          height: BoardConfig.calculateCenterRectangleSize(boardSize),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Image.asset(
-                  theme.centerRectangle,
-                  fit: BoxFit.cover,
-                ),
-              ),
-
-              // const CenterPassedPawnLayer(),
-            ],
-          ),
-        ),
+        // SizedBox(
+        //   width: BoardConfig.calculateCenterRectangleSize(boardSize),
+        //   height: BoardConfig.calculateCenterRectangleSize(boardSize),
+        //   child: Image.asset(
+        //     theme.centerRectangle,
+        //     fit: BoxFit.fill,
+        //   ),
+        // ),
 
 
         // LudoCenterSection(boardSize: boardSize, theme: theme),
@@ -212,7 +206,7 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
               Positioned.fill(
                 child: Image.asset(
                   widget.theme.getHomeImage(widget.homeArea),
-                  fit: BoxFit.cover,
+                  fit: BoxFit.fill,
                 ),
               ),
 
@@ -388,64 +382,4 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
   }
 }
 
-
-class CenterPassedPawnLayer extends StatelessWidget {
-  const CenterPassedPawnLayer({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final game = context.watch<OfflineGameProvider>();
-    final theme = context.read<AssetThemeService>().theme;
-
-    return LayoutBuilder(
-      builder: (_, constraints) {
-        final size = constraints.maxWidth;
-        final pawnSize = size * 0.22;
-
-        return Stack(
-          children: game.players
-              .expand<Widget>((player) {
-            final finishedPawns =
-            player.pieces.where((p) => p.isCompleted).toList();
-
-            if (finishedPawns.isEmpty) return const <Widget>[];
-
-            Offset base;
-            switch (player.color) {
-              case PlayerColor.red:
-                base = Offset(size * 0.15, size * 0.55);
-                break;
-              case PlayerColor.green:
-                base = Offset(size * 0.15, size * 0.15);
-                break;
-              case PlayerColor.yellow:
-                base = Offset(size * 0.55, size * 0.15);
-                break;
-              case PlayerColor.blue:
-                base = Offset(size * 0.55, size * 0.55);
-                break;
-            }
-
-            return List.generate(finishedPawns.length, (i) {
-              final dx = (i % 2) * pawnSize * 0.55;
-              final dy = (i ~/ 2) * pawnSize * 0.55;
-
-              return Positioned(
-                left: base.dx + dx,
-                top: base.dy + dy,
-                child: Image.asset(
-                  theme.getPawnImage(
-                    GameHelper.homeAreaFromColor(player.color),
-                  ),
-                  width: pawnSize,
-                  height: pawnSize,
-                ),
-              );
-            });
-          }).toList(),
-        );
-      },
-    );
-  }
-}
 

@@ -1,26 +1,10 @@
   import 'package:flutter/material.dart';
-  import 'package:ludo_game/ludo_game/board/board_cell.dart';
-  import 'package:ludo_game/ludo_game/board/board_config.dart';
+import 'package:ludo_game/ludo_game/constant/board/board_cell.dart';
+import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
+import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 
 
-  /// Represents different types of board cells
-  enum CellType {
-    empty,
-    homeArea,
-    homePath,
-    movementPath,
-    startingPosition,
-    safeSquare,
-    commonStop,
-    homeStop,
-    arrowPoint,
-  }
 
-  /// Represents different home areas on the board
-  enum HomeArea { red, green, blue, yellow }
-
-  /// Represents different path types
-  enum PathType { movement, homePath, starting }
 
   /// Manages the Ludo board structure and coordinates
   class BoardStructure {

@@ -29,6 +29,7 @@ class Assets {
   static const String facesRFace4 = 'assets/images/dices/red_dices/faces/r_face_4.png';
   static const String facesRFace5 = 'assets/images/dices/red_dices/faces/r_face_5.png';
   static const String facesRFace6 = 'assets/images/dices/red_dices/faces/r_face_6.png';
+  static const String fontPoppinsRegular = 'assets/font/poppins_regular.ttf';
   static const String homesBlueHome = 'assets/images/homes/blue_home.png';
   static const String homesBlueHome1 = 'assets/images/homes/blue_home_1.png';
   static const String homesCenterRectangle = 'assets/images/homes/center_rectangle.png';
@@ -47,6 +48,7 @@ class Assets {
   static const String movementDiceMovement3 = 'assets/images/dices/red_dices/movement/dice_movement_3.png';
   static const String movementDiceMovement4 = 'assets/images/dices/red_dices/movement/dice_movement_4.png';
   static const String movementDiceMovement5 = 'assets/images/dices/red_dices/movement/dice_movement_5.png';
+  static const String movementDiceRolling = 'assets/images/dices/red_dices/movement/dice_rolling.gif';
   static const String pathBlue1 = 'assets/images/path/blue_1.png';
   static const String pathBlueHomePath = 'assets/images/path/blue_home_path.png';
   static const String pathGreen1 = 'assets/images/path/green_1.png';
@@ -81,6 +83,7 @@ class Assets {
   static const String pawnsYellowPawnDown = 'assets/images/pawns/yellow_pawn_down.png';
   static const String pawnsYellowPawnLeft = 'assets/images/pawns/yellow_pawn_left.png';
   static const String pawnsYellowPawnRight = 'assets/images/pawns/yellow_pawn_right.png';
+  static const String redDicesMovementDiceRolling = 'assets/images/dices/red_dices/movement/dice_rolling.gif';
   static const String stopsBlueHomeStar = 'assets/images/stops/blueHomeStar.png';
   static const String stopsBlueHomeStop1 = 'assets/images/stops/blue_home_stop_1.png';
   static const String stopsCommon = 'assets/images/stops/common.png';
@@ -91,5 +94,11 @@ class Assets {
   static const String stopsRedHomeStop1 = 'assets/images/stops/red_home_stop_1.png';
   static const String stopsYellowHomeStar = 'assets/images/stops/yellowHomeStar.png';
   static const String stopsYellowHomeStop1 = 'assets/images/stops/yellow_home_stop_1.png';
+  static const String uiImageFour = 'assets/uiImage/four.png';
+  static const String uiImageLudoLogo = 'assets/uiImage/ludo_logo.png';
+  static const String uiImageLudobg = 'assets/uiImage/ludobg.png';
+  static const String uiImageOne = 'assets/uiImage/one.png';
+  static const String uiImageThree = 'assets/uiImage/three.png';
+  static const String uiImageTwo = 'assets/uiImage/two.png';
 
 }

@@ -27,7 +27,7 @@ class BoardConfig {
 
 
   // Home section sizing ratios
-  static const double homeSectionRatio = 2.555; // boardSize / homeSectionRatio
+  static const double homeSectionRatio = 2.52; // boardSize / homeSectionRatio
   static const double centerRectangleRatio = 6; // boardSize / centerRectangleRatio
 
   // Animation durations
