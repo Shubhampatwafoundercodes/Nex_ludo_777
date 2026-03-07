@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/offline/provider/game_provider.dart';
 import 'package:ludo_game/ludo_game/offline/provider/set_up_provider.dart';
 import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
-import 'package:ludo_game/ludo_game/offline/ui/ludo_board_design/ludo_board.dart';
+import 'package:ludo_game/ludo_game/offline/ui/ludo_board_design/offline_ludo_board.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_set_up_screen.dart';
 import 'package:ludo_game/ludo_game/ui/splash_screen.dart';
 

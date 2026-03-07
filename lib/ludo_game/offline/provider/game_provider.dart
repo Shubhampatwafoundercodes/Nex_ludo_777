@@ -58,12 +58,14 @@ class OfflineGameProvider extends ChangeNotifier {
 
   // ---------------- START GAME ----------------
 
+
   static const List<PlayerColor> _boardTurnOrder = [
     PlayerColor.blue,
     PlayerColor.red,
     PlayerColor.green,
     PlayerColor.yellow,
   ];
+
 
   void startGame(List<Player> players) {
     if (!GameHelper.isValidPlayerCount(players.length)) {
@@ -119,6 +121,7 @@ class OfflineGameProvider extends ChangeNotifier {
 
   // ---------------- DICE ROLL ----------------
   void rollDice() {
+    // _endTurn();
     if (!isGameStarted) return;
     if (_phase != GamePhase.waitingForDice) return;
     final random = Random();
@@ -137,15 +140,16 @@ class OfflineGameProvider extends ChangeNotifier {
     } else {
       _consecutiveSixes = 0;
     }
+
     // _diceValue=2;
     debugPrint('🎲 ${currentPlayer?.name} rolled: $_diceValue');
-
        _phase = GamePhase.diceRolling;
        notifyListeners();
   }
 
   Future<void> onDiceAnimationComplete() async {
     if (_phase != GamePhase.diceRolling) return;
+    final validPieces = _getValidPieces();
 
     // 🔍 Now check valid move AFTER animation
     if (!_hasAnyValidMove()) {
@@ -154,10 +158,34 @@ class OfflineGameProvider extends ChangeNotifier {
       _endTurn();
       return;
     }
+    if (validPieces.length == 1) {
+      debugPrint("🤖 Auto move pawn: ${validPieces.first.id}");
+      _phase = GamePhase.selectingPiece;
+      notifyListeners();
 
+      await Future.delayed(const Duration(milliseconds: 300));
+
+      await movePiece(validPieces.first);
+      return;
+    }
     _phase = GamePhase.selectingPiece;
     notifyListeners();
   }
+  List<Piece> _getValidPieces() {
+    if (!isGameStarted || currentPlayer == null) return [];
+
+    final validPieces = <Piece>[];
+
+    for (final piece in currentPlayer!.pieces) {
+      if (_canPieceMove(piece)) {
+        validPieces.add(piece);
+      }
+    }
+
+    return validPieces;
+  }
+
+
   // ---------------- CHECK VALID MOVE ----------------
   bool _hasAnyValidMove() {
     if (!isGameStarted || currentPlayer == null) return false;
@@ -169,8 +197,6 @@ class OfflineGameProvider extends ChangeNotifier {
 
   bool _canPieceMove(Piece piece) {
     if (!piece.canMove) return false;
-
-
     /// HOME → only on 6
     if (piece.isHome) {
       return _diceValue == GameHelper.DICE_VALUE_TO_START;
@@ -187,21 +213,22 @@ class OfflineGameProvider extends ChangeNotifier {
 
     /// ❌ SAME POSITION = INVALID (overshoot / pass issue)
     if (nextPos == piece.position) return false;
-    if (GameHelper.hasOpponentBlockAt(
-      position: nextPos,
-      currentPlayer: currentPlayer!,
-      allPlayers: _players!,
-    )) {
-      return false;
-    }
+    // if (GameHelper.hasOpponentBlockAt(
+    //   position: nextPos,
+    //   currentPlayer: currentPlayer!,
+    //   allPlayers: _players!,
+    // )) {
+    //   return false;
+    // }
 
     return true;
   }
-
+  String? movingPieceId;
   Future<void> movePiece(Piece piece) async {
     if (_phase != GamePhase.selectingPiece) return;
     if (currentPlayer == null) return;
     if (!_canPieceMove(piece)) return;
+    movingPieceId = piece.id;
 
     _killThisTurn = false;
     _phase = GamePhase.movingPiece;
@@ -223,7 +250,8 @@ class OfflineGameProvider extends ChangeNotifier {
       _updatePiece(piece, startPos);
       notifyListeners();
 
-      await Future.delayed(const Duration(milliseconds: 200));
+      await Future.delayed(const Duration(milliseconds: 280));
+      movingPieceId = null;
 
       _phase = GamePhase.waitingForDice;
       notifyListeners();
@@ -264,17 +292,29 @@ class OfflineGameProvider extends ChangeNotifier {
 
       _completePiece(piece);
       notifyListeners();
+      movingPieceId = null;
 
       _checkWinner();
       if (_phase == GamePhase.gameOver) return;
+      if (currentPlayer != null && currentPlayer!.hasWon) {
+        debugPrint("🏆 Player won → moving turn to next player");
+        _endTurn();
+        notifyListeners();
 
+        return;
+      }
+
+      debugPrint("🎲 Pawn finished → same player turn");
       _phase = GamePhase.waitingForDice;
       notifyListeners();
       return;
+      // _phase = GamePhase.waitingForDice;
+      // return;
     }
 
     /// 🔴 KILL CHECK
     _killThisTurn = await _handleKill(currentPos);
+    movingPieceId = null;
 
     /// 🎯 TURN DECISION
     if (_diceValue == GameHelper.DICE_VALUE_TO_START || _killThisTurn) {
@@ -286,6 +326,7 @@ class OfflineGameProvider extends ChangeNotifier {
     }
 
     notifyListeners();
+    return;
   }
 
   void _completePiece(Piece piece) {
@@ -317,6 +358,7 @@ class OfflineGameProvider extends ChangeNotifier {
 
   // ---------------- UPDATE PIECE ----------------
   /// Update piece position
+
   void _updatePiece(Piece piece, int newPosition) {
     final pieceIndex = GameHelper.findPieceIndex(
       piece: piece,
@@ -429,42 +471,8 @@ class OfflineGameProvider extends ChangeNotifier {
     _players![pIdx] = _players![pIdx].copyWith(pieces: pieces);
   }
 
-
-  // void _sendPieceHome(int playerIndex, int pieceIndex) {
-  //
-  //   final piece = _players![playerIndex].pieces[pieceIndex];
-  //
-  //   _updatePieceState(
-  //     playerIndex,
-  //     pieceIndex,
-  //     piece.copyWith(
-  //       position: GameHelper.POSITION_HOME,
-  //       isBeingKilled: false,
-  //     ),
-  //   );
-  //
-  //   notifyListeners();
-  //
-  //   debugPrint('💀 ${piece.id} sent to home');
-  // }
-  // ---------------- END TURN ----------------
   /// End current turn and move to next player
-  // void _endTurn() {
-  //   _diceValue = 0;
-  //   _consecutiveSixes = 0;
-  //   _killThisTurn = false;
-  //
-  //   // Next active player (skip won)
-  //   int attempts = 0;
-  //   do {
-  //     _currentPlayerIndex = (_currentPlayerIndex + 1) % _players!.length;
-  //     attempts++;
-  //   } while (_players![_currentPlayerIndex].hasWon && attempts < _players!.length);
-  //
-  //   _phase = GamePhase.waitingForDice;
-  //   debugPrint('🔄 Turn → ${currentPlayer?.name}');
-  //   notifyListeners();
-  // }
+
   void _endTurn() {
     _diceValue = 0;
     _consecutiveSixes = 0;
@@ -507,41 +515,6 @@ class OfflineGameProvider extends ChangeNotifier {
     debugPrint('🔄 Turn → ${currentPlayer?.name}');
     notifyListeners();
   }
-  // void _endTurn() {
-  //   _diceValue = 0;
-  //   _consecutiveSixes = 0;
-  //   _killThisTurn = false;
-  //
-  //   if (_players == null || _players!.isEmpty) return;
-  //
-  //   final currentColor = currentPlayer!.color;
-  //
-  //   int nextIndexInBoard = _boardTurnOrder.indexOf(currentColor);
-  //
-  //   while (true) {
-  //     nextIndexInBoard =
-  //         (nextIndexInBoard + 1) % _boardTurnOrder.length;
-  //
-  //     final nextColor = _boardTurnOrder[nextIndexInBoard];
-  //
-  //     final nextPlayer = _players!
-  //         .where((p) => p.color == nextColor)
-  //         .toList();
-  //
-  //     if (nextPlayer.isNotEmpty && !nextPlayer.first.hasWon) {
-  //       _currentPlayerIndex =
-  //           _players!.indexOf(nextPlayer.first);
-  //       break;
-  //     }
-  //   }
-  //
-  //   _phase = GamePhase.waitingForDice;
-  //
-  //   debugPrint('🔄 Turn → ${currentPlayer?.name}');
-  //   notifyListeners();
-  // }
-
-  // ---------------- WIN CHECK ----------------
 
   void _checkWinner() {
     if (_players == null) return;
@@ -586,11 +559,11 @@ class OfflineGameProvider extends ChangeNotifier {
       return;
     }
   }
+
   void playerLeave(PlayerColor color) {
     if (!isGameStarted) return;
 
-    final index =
-    _players!.indexWhere((p) => p.color == color);
+    final index = _players!.indexWhere((p) => p.color == color);
 
     if (index == -1) return;
 
@@ -602,14 +575,12 @@ class OfflineGameProvider extends ChangeNotifier {
 
     debugPrint('🚪 ${player.name} LEFT');
 
-    // 🔥 Check winner using same engine
-    _checkWinner();
-
     // 🔥 If current player left → move turn
-    if (_currentPlayerIndex == index &&
-        _phase != GamePhase.gameOver) {
+    if (_currentPlayerIndex == index && _phase != GamePhase.gameOver) {
       _endTurn();
     }
+    _checkWinner();
+
 
     notifyListeners();
   }
@@ -664,4 +635,6 @@ class OfflineGameProvider extends ChangeNotifier {
       allPlayers: _players ?? [],
     );
   }
+
+
 }

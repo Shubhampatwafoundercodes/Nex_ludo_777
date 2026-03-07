@@ -224,7 +224,8 @@ class GameHelper {
   static int? findPlayerIndexById({
     required String playerId,
     required List<Player> players,
-  }) {
+  })
+  {
     for (int i = 0; i < players.length; i++) {
       if (players[i].id == playerId) return i;
     }
