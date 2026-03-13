@@ -27,6 +27,21 @@ import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
       ];
     }
 
+
+
+    /// ⭐ All safe cells (star + starting stops)
+    static List<int> get safeCells {
+      return [
+        ...commonStops,
+        ...homeStops.values,
+      ];
+    }
+
+    /// Check if a position is safe
+    static bool isSafeCell(int pos) {
+      return safeCells.contains(pos);
+    }
+
     // Home area coordinates for each player
     static const Map<HomeArea, List<int>> homeAreas = {
       HomeArea.red: [152,153,154,155,167,168,169,170,182,183,184,185,197,198,199,200],

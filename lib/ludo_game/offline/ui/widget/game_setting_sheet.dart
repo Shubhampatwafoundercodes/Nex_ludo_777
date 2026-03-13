@@ -2,7 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
-import 'package:ludo_game/ludo_game/offline/provider/game_provider.dart';
+import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
+import 'package:ludo_game/ludo_game/service/audio/audio_service.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_set_up_screen.dart';
 import 'package:ludo_game/main.dart';
 import 'package:ludo_game/res/const_text.dart';
@@ -46,8 +47,17 @@ class GameOfflineSettingMenuBtn extends StatelessWidget {
 // ─────────────────────────────────────────────
 // GAME OPTIONS BOTTOM SHEET
 // ─────────────────────────────────────────────
-class GameOfflineSettingSheet extends StatelessWidget {
+class GameOfflineSettingSheet extends StatefulWidget {
   const GameOfflineSettingSheet({super.key});
+
+  @override
+  State<GameOfflineSettingSheet> createState() => _GameOfflineSettingSheetState();
+}
+
+class _GameOfflineSettingSheetState extends State<GameOfflineSettingSheet> {
+
+  final _audio = AudioService.instance;
+
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +69,7 @@ class GameOfflineSettingSheet extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
       decoration: const BoxDecoration(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -71,7 +81,7 @@ class GameOfflineSettingSheet extends StatelessWidget {
         children: [
           // Handle
           Container(
-            margin: const EdgeInsets.only(top: 12, bottom: 15),
+            margin: const EdgeInsets.only(top: 12, bottom: 12),
             width: 40,
             height: 4,
             decoration: BoxDecoration(
@@ -121,10 +131,69 @@ class GameOfflineSettingSheet extends StatelessWidget {
             ),
             SizedBox(height: screenHeight*0.015),
             ...activePlayers.map((p) => _PlayerLeaveRow(player: p)),
-            SizedBox(height: screenHeight*0.015),
+            SizedBox(height: screenHeight*0.007),
             Divider(color: Colors.white.withAlpha(30)),
-            SizedBox(height: screenHeight*0.015),
+            SizedBox(height: screenHeight*0.006),
           ],
+
+          // ── SOUND SECTION ──
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ConstText(
+              text: 'SOUND',
+              color: Colors.white.withAlpha(90),
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.5,
+            ),
+          ),
+          SizedBox(height: screenHeight * 0.01),
+          _AudioToggleTile(
+            icon: _audio.bgMusicEnabled
+                ? Icons.music_note_rounded
+                : Icons.music_off_rounded,
+            iconColor: const Color(0xFF7C6AF7),
+            label: 'Background Music',
+            isEnabled: _audio.bgMusicEnabled,
+            onToggle: () async {
+              AudioService.instance.playButtonSound();
+              await _audio.toggleBgMusic();
+              setState(() {});
+            },
+          ),
+
+          SizedBox(height: screenHeight * 0.01),
+
+          // Sound Effects toggle
+          _AudioToggleTile(
+            icon: _audio.soundEnabled
+                ? Icons.volume_up_rounded
+                : Icons.volume_off_rounded,
+            iconColor: const Color(0xFF4CAF50),
+            label: 'Sound Effects',
+            isEnabled: _audio.soundEnabled,
+            onToggle: () async {
+              // Sound band hone se pehle ek baar sound bajao
+              if (!_audio.soundEnabled) {
+                // already off tha — on ho raha hai
+                await _audio.toggleSound();
+                AudioService.instance.playButtonSound();
+              } else {
+                // on tha — band ho raha hai, pehle sound phir band
+                AudioService.instance.playButtonSound();
+                await Future.delayed(const Duration(milliseconds: 150));
+                await _audio.toggleSound();
+              }
+              setState(() {});
+            },
+          ),
+
+          SizedBox(height: screenHeight * 0.011),
+          Divider(color: Colors.white.withAlpha(30)),
+          SizedBox(height: screenHeight * 0.006),
+
+
+
 
           Align(
             alignment: Alignment.centerLeft,
@@ -162,7 +231,6 @@ class GameOfflineSettingSheet extends StatelessWidget {
               // Navigator.of(context).popUntil((route) => route.isFirst);
             },
           ),
-          SizedBox(height: screenHeight*0.03),
 
         ],
       ),
@@ -182,10 +250,10 @@ class _PlayerLeaveRow extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 08),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: color.withOpacity(0.3),
           width: 1,
@@ -241,6 +309,7 @@ class _PlayerLeaveRow extends StatelessWidget {
                       color: Colors.redAccent,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
+                      fontFamily: "Poppins"
                     ),
                   ),
                 ],
@@ -271,10 +340,10 @@ class _OptionTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 07),
         decoration: BoxDecoration(
           color: color.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(08),
           border: Border.all(color: color.withOpacity(0.25), width: 1),
         ),
         child: Row(
@@ -292,13 +361,100 @@ class _OptionTile extends StatelessWidget {
               label,
               style: TextStyle(
                 color: color,
-                fontSize: 15,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
+                fontFamily: "Poppins"
               ),
             ),
             const Spacer(),
             Icon(Icons.chevron_right_rounded,
                 color: color.withOpacity(0.5), size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class _AudioToggleTile extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final bool isEnabled;
+  final VoidCallback onToggle;
+
+  const _AudioToggleTile({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.isEnabled,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onToggle,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+        decoration: BoxDecoration(
+          color: isEnabled
+              ? iconColor.withOpacity(0.08)
+              : Colors.white.withOpacity(0.03),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isEnabled
+                ? iconColor.withOpacity(0.35)
+                : Colors.white.withOpacity(0.1),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            // Icon circle
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: isEnabled
+                    ? iconColor.withOpacity(0.15)
+                    : Colors.white.withOpacity(0.06),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: isEnabled ? iconColor : Colors.white38,
+                size: 18,
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            // Label
+            Expanded(
+              child: ConstText(text:
+                label,
+                  color: isEnabled ? Colors.white : Colors.white54,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+              ),
+            ),
+
+            // Switch
+            Transform.scale(
+              scale: 0.85,
+              child: Switch(
+                value: isEnabled,
+                onChanged: (_) => onToggle(),
+                activeColor: iconColor,
+                activeTrackColor: iconColor.withOpacity(0.3),
+                inactiveThumbColor: Colors.white38,
+                inactiveTrackColor: Colors.white12,
+              ),
+            ),
           ],
         ),
       ),

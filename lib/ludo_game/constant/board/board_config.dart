@@ -19,7 +19,7 @@ class BoardConfig {
 
   // 🔥 PAWN CONFIGURATION - LUDO KING STYLE
 
-  static const double pawnScaleFactor = 1.1; // Cell se 50% bada (adjust as needed: 1.3-1.7)
+  static const double pawnScaleFactor = 1.2; // Cell se 50% bada (adjust as needed: 1.3-1.7)
   static const double pawnBottomAnchor = 0.65; // Bottom point ka Y position (0.5 = center, 0.7 = neeche)
   static const double homePawnScale = 0.32; // Home section mein pawn size (relative to home section)
   static const double pawnStackOffset = 3.0;
@@ -139,7 +139,7 @@ class BoardConfig {
 
     return Offset(
       col * step + cellSize / 2+2,
-      row * step + cellSize / 2,
+      row * step + cellSize / 2-1,
     );
   }
 
@@ -150,7 +150,7 @@ class BoardConfig {
     required int count,
     required double pawnSize,
   }) {
-    final d = pawnSize * 0.28;
+    final d = pawnSize * 0.2;
 
     if (count == 1) return Offset.zero;
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
+import 'package:ludo_game/ludo_game/service/bot_ai_service/bot_ai.dart';
 import 'piece.dart';
 
 
@@ -19,6 +20,8 @@ class Player {
   final bool eliminated;
   final int score;
 
+  final BotDifficulty botDifficulty;
+
   const Player({
     required this.id,
     required this.name,
@@ -28,6 +31,8 @@ class Player {
     required this.pieces,
     this.eliminated = false,
     this.score = 0,
+
+    this.botDifficulty = BotDifficulty.medium,
   });
 
   /// ---------- FACTORY ----------
@@ -37,6 +42,7 @@ class Player {
     required PlayerColor color,
     PlayerType type = PlayerType.human,
     required bool isLocalPlayer,
+    BotDifficulty botDifficulty = BotDifficulty.medium,
   }) {
 
 
@@ -57,10 +63,12 @@ class Player {
       type: type,
       isLocalPlayer: isLocalPlayer,
       pieces: pieces,
+      botDifficulty: botDifficulty,
     );
   }
 
   /// ---------- PIECE GROUPS ----------
+  bool get isBot => type == PlayerType.bot;
 
    bool get hasWon => pieces.where((p) => p.isCompleted).length == GameHelper.PIECES_PER_PLAYER;
    bool get hasLeft => eliminated;
@@ -85,6 +93,7 @@ class Player {
     List<Piece>? pieces,
     bool? eliminated,
     int? score,
+    BotDifficulty? botDifficulty,
   }) {
     return Player(
       id: id ?? this.id,
@@ -95,6 +104,7 @@ class Player {
       pieces: pieces ?? this.pieces,
       eliminated: eliminated ?? this.eliminated,
       score: score ?? this.score,
+      botDifficulty: botDifficulty ?? this.botDifficulty,
     );
   }
 

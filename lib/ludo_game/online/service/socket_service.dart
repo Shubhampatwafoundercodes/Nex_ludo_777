@@ -1,0 +1,159 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:ludo_game/ludo_game/online/model/socket_events.dart';
+import 'package:socket_io_client/socket_io_client.dart' as IO;
+
+
+// ================================================================
+// SocketService — Singleton socket connection manager
+//
+// USAGE:
+//   final socket = SocketService.instance;
+//   socket.connect();
+//   socket.on(SocketEvents.roomUpdated, (data) { ... });
+//   socket.emit(SocketEvents.rollDice, {'roomCode': 'AB12CD'});
+// ================================================================
+class SocketService {
+  SocketService._();
+  static final SocketService instance = SocketService._();
+
+  IO.Socket? _socket;
+
+  // ✅ Connection state stream — UI subscribe kar sakti hai
+  final _connectionController = StreamController<bool>.broadcast();
+  Stream<bool> get connectionStream => _connectionController.stream;
+
+  bool _isConnected = false;
+  bool get isConnected => _isConnected;
+
+  String? _mySocketId;
+  String? get mySocketId => _mySocketId;
+
+  // ── Server URL — apna URL yahan daalo ──
+  // Development: 'http://192.168.x.x:3000'
+  // Production:  'https://your-server.com'
+  static const String _serverUrl = 'http://YOUR_SERVER_IP:3000';
+
+  // ================================================================
+  // connect()
+  // ================================================================
+  void connect() {
+    if (_socket != null && _isConnected) {
+      debugPrint('🔌 Already connected: $_mySocketId');
+      return;
+    }
+
+    _socket = IO.io(
+      _serverUrl,
+      IO.OptionBuilder()
+          .setTransports(['websocket'])
+          .disableAutoConnect()
+          .enableReconnection()
+          .setReconnectionAttempts(5)
+          .setReconnectionDelay(2000)
+          .build(),
+    );
+
+    _setupConnectionListeners();
+    _socket!.connect();
+    debugPrint('🔌 Connecting to $_serverUrl...');
+  }
+
+  void _setupConnectionListeners() {
+    _socket!.onConnect((_) {
+      _isConnected = true;
+      _mySocketId  = _socket!.id;
+      _connectionController.add(true);
+      debugPrint('✅ Socket connected: $_mySocketId');
+    });
+
+    _socket!.onDisconnect((_) {
+      _isConnected = false;
+      _connectionController.add(false);
+      debugPrint('❌ Socket disconnected');
+    });
+
+    _socket!.onConnectError((err) {
+      _isConnected = false;
+      _connectionController.add(false);
+      debugPrint('❌ Connect error: $err');
+    });
+
+    _socket!.onReconnect((_) {
+      _isConnected = true;
+      _mySocketId  = _socket!.id;
+      _connectionController.add(true);
+      debugPrint('🔄 Reconnected: $_mySocketId');
+    });
+  }
+
+  // ================================================================
+  // emit() — Server ko event bhejo
+  // ================================================================
+  void emit(String event, [dynamic data]) {
+    if (_socket == null || !_isConnected) {
+      debugPrint('⚠️ Cannot emit "$event" — not connected');
+      return;
+    }
+    debugPrint('📤 EMIT: $event | $data');
+    _socket!.emit(event, data);
+  }
+
+  // ================================================================
+  // on() — Server se event suno
+  // ================================================================
+  void on(String event, Function(dynamic) handler) {
+    _socket?.on(event, (data) {
+      debugPrint('📥 ON: $event | $data');
+      handler(data);
+    });
+  }
+
+  // ================================================================
+  // off() — Event listener hatao
+  // ================================================================
+  void off(String event) {
+    _socket?.off(event);
+  }
+
+  // ================================================================
+  // offAll() — Sab game listeners hatao (screen dispose pe)
+  // ================================================================
+  void offGameListeners() {
+    final gameEvents = [
+      SocketEvents.gameStarted,
+      SocketEvents.diceRolled,
+      SocketEvents.pieceMoved,
+      SocketEvents.pieceKilled,
+      SocketEvents.turnChanged,
+      SocketEvents.gameOver,
+      SocketEvents.playerWon,
+      SocketEvents.noValidMoves,
+      SocketEvents.roomUpdated,
+      SocketEvents.playerLeft,
+      SocketEvents.playerDisconnected,
+      SocketEvents.playerReconnected,
+    ];
+    for (final e in gameEvents) {
+      _socket?.off(e);
+    }
+    debugPrint('🧹 Game listeners cleared');
+  }
+
+  // ================================================================
+  // disconnect()
+  // ================================================================
+  void disconnect() {
+    _socket?.disconnect();
+    _socket?.dispose();
+    _socket      = null;
+    _isConnected = false;
+    _mySocketId  = null;
+    debugPrint('🔌 Socket disposed');
+  }
+
+  void dispose() {
+    _connectionController.close();
+    disconnect();
+  }
+}

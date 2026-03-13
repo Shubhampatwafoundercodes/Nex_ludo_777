@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
-import 'package:ludo_game/ludo_game/offline/provider/game_provider.dart';
+import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_set_up_screen.dart';
 import 'package:ludo_game/main.dart';
 import 'package:ludo_game/res/const_text.dart';

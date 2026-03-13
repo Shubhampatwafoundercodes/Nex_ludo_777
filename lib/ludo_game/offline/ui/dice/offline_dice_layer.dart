@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/widget/dice_widget.dart';
-import 'package:ludo_game/ludo_game/offline/provider/game_provider.dart';
+import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
 import 'package:ludo_game/main.dart';
 import 'package:ludo_game/res/const_text.dart';
 import 'package:provider/provider.dart';
@@ -51,7 +51,10 @@ class OfflineDiceOverlay extends StatelessWidget {
         if (shouldHide) {
           return const SizedBox();
         }
-        final canRoll = isActive && game.phase == GamePhase.waitingForDice;
+        final isHuman   = p.type == PlayerType.human;
+        final isBot     = p.type == PlayerType.bot;
+
+        final canRoll = isActive && game.phase == GamePhase.waitingForDice && isHuman;
 
         final value = game.diceValue <= 0 ? 1 : game.diceValue;
         final color = GameHelper.uiColorFromPlayerColor(p.color);

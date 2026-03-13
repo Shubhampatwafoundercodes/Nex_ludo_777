@@ -9,7 +9,7 @@ import 'package:ludo_game/ludo_game/constant/widget/board_cell_widget.dart';
 import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
 import 'package:ludo_game/ludo_game/offline/ui/dice/offline_dice_layer.dart';
 import 'package:ludo_game/ludo_game/offline/ui/ludo_board_design/offline_ludo_home_layout.dart'
-    show LudoHomeLayout;
+    show OfflineLudoHomeLayout;
 import 'package:ludo_game/ludo_game/offline/ui/ludo_board_design/offline_pawn_layer.dart';
 
 
@@ -74,7 +74,7 @@ class _LudoBoardState extends State<LudoBoard> {
                         children: cells.map((cell) => BoardCellWidget(cell: cell))
                             .toList(),
                       ),
-                      LudoHomeLayout(
+                      OfflineLudoHomeLayout(
                         boardSize: size,
                         theme: theme,
                       ),

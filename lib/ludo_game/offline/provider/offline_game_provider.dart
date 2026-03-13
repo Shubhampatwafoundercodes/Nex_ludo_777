@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
@@ -5,6 +6,8 @@ import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/piece.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
+import 'package:ludo_game/ludo_game/service/audio/audio_service.dart';
+import 'package:ludo_game/ludo_game/service/bot_ai_service/bot_ai.dart';
 
 
 
@@ -13,6 +16,9 @@ import 'package:ludo_game/ludo_game/constant/model/player.dart';
 
 /// ---------------- GAME PROVIDER ----------------
 class OfflineGameProvider extends ChangeNotifier {
+
+  final _audio = AudioService.instance;
+
   /// PLAYERS
   List<Player>? _players;
   List<Player> get players => _players ?? [];
@@ -56,9 +62,15 @@ class OfflineGameProvider extends ChangeNotifier {
   bool _killThisTurn = false;
 
 
+
+  // ── Bot timer ──
+  Timer? _botTimer;
+  bool _disposed = false;
+
+  bool get isCurrentPlayerBot => currentPlayer?.type == PlayerType.bot;
+
+
   // ---------------- START GAME ----------------
-
-
   static const List<PlayerColor> _boardTurnOrder = [
     PlayerColor.blue,
     PlayerColor.red,
@@ -68,6 +80,8 @@ class OfflineGameProvider extends ChangeNotifier {
 
 
   void startGame(List<Player> players) {
+    _botTimer?.cancel();
+
     if (!GameHelper.isValidPlayerCount(players.length)) {
       debugPrint('❌ Invalid player count: ${players.length}');
       return;
@@ -90,6 +104,7 @@ class OfflineGameProvider extends ChangeNotifier {
 
     _phase = GamePhase.waitingForDice;
     _winner = null;
+    _audio.playBgMusic();
 
     DebugHelper.printGameState(
       players: _players!,
@@ -103,21 +118,104 @@ class OfflineGameProvider extends ChangeNotifier {
 
   /// Reset the game
 
+  // void resetGame() {
+  //   if (!isGameStarted) return;
+  //
+  //   final playerColors = _players!.map((p) => p.color).toList();
+  //   final newPlayers = playerColors.asMap().entries.map((entry) {
+  //     return Player.create(
+  //       id: 'p${entry.key + 1}',
+  //       name: 'Player ${entry.key + 1}',
+  //       color: entry.value,
+  //       isLocalPlayer: entry.key == 0,
+  //     );
+  //   }).toList();
+  //
+  //   startGame(newPlayers);
+  // }
   void resetGame() {
-    if (!isGameStarted) return;
-
-    final playerColors = _players!.map((p) => p.color).toList();
-    final newPlayers = playerColors.asMap().entries.map((entry) {
-      return Player.create(
-        id: 'p${entry.key + 1}',
-        name: 'Player ${entry.key + 1}',
-        color: entry.value,
-        isLocalPlayer: entry.key == 0,
-      );
-    }).toList();
-
-    startGame(newPlayers);
+    if (!isGameStarted || _players == null) return;
+    final fresh = _players!.map((p) => Player.create(
+      id: p.id,
+      name: p.name,
+      color: p.color,
+      type: p.type,
+      isLocalPlayer: p.isLocalPlayer,
+      botDifficulty: p.botDifficulty,
+    )).toList();
+    startGame(fresh);
   }
+
+
+  // ================================================================
+  // BOT TURN SCHEDULER
+  // ================================================================
+
+  void _triggerBotDice({int delayMs = 600}) {
+    if (_disposed) return;
+    if (!isCurrentPlayerBot) return;
+    if (_phase == GamePhase.gameOver) return;
+    // ✅ NOTE: Phase check NAHI karte yahan — ye FIX hai
+
+    _botTimer?.cancel();
+    final scheduledPlayer = currentPlayer?.id; // snapshot
+    debugPrint('⏰ Trigger scheduled: ${currentPlayer?.name} in ${delayMs}ms');
+
+    _botTimer = Timer(Duration(milliseconds: delayMs), () {
+      if (_disposed) return;
+      if (_phase == GamePhase.gameOver) return;
+      // Still same player's turn?
+      if (currentPlayer?.id != scheduledPlayer) return;
+      if (!isCurrentPlayerBot) return;
+
+      if (_phase == GamePhase.waitingForDice) {
+        // ✅ Phase ready — roll!
+        debugPrint('🎲 Bot rolling: ${currentPlayer?.name}');
+        rollDice();
+      } else {
+        // Phase abhi settle nahi hua (e.g. still movingPiece) → retry
+        debugPrint('⚠️ Phase not ready (${_phase.name}) → retry in 200ms');
+        Future.delayed(const Duration(milliseconds: 200), () {
+          if (_disposed) return;
+          if (_phase == GamePhase.gameOver) return;
+          if (currentPlayer?.id != scheduledPlayer) return;
+          if (!isCurrentPlayerBot) return;
+          if (_phase == GamePhase.waitingForDice) rollDice();
+        });
+      }
+    });
+  }
+  // ✅ Bot piece select karta hai after dice animation
+  Future<void> _doBotMove() async {
+    if (!isCurrentPlayerBot) return;
+    if (currentPlayer == null) return;
+    final validPieces = _getValidPieces();
+    if (validPieces.isEmpty) return;
+
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (_disposed) return;
+    if (_phase != GamePhase.selectingPiece) return;
+
+    // BotAI — player ki difficulty se
+    final botAI = BotAI(difficulty: currentPlayer!.botDifficulty);
+    final piece = botAI.selectPieceToMove(
+      validPieces: validPieces,
+      diceValue: _diceValue,
+      allPlayers: _players!,
+      currentPlayer: currentPlayer!,
+    );
+    debugPrint('🤖 ${currentPlayer?.name} → piece: ${piece?.id}');
+
+    if (piece != null && _phase == GamePhase.selectingPiece) {
+      await movePiece(piece);
+    }
+  }
+
+
+
+
+
+
 
   // ---------------- DICE ROLL ----------------
   void rollDice() {
@@ -127,33 +225,37 @@ class OfflineGameProvider extends ChangeNotifier {
     final random = Random();
 
     // 🎲 DICE LOGIC
-    if (_consecutiveSixes >= 2) {
-      _diceValue = random.nextInt(5) + 1; // 1 to 5
-      debugPrint('🎲 ${currentPlayer?.name} rolled (6 blocked): $_diceValue');
-    } else {
-      _diceValue = random.nextInt(6) + 1; // 1 to 6
-      debugPrint('🎲 ${currentPlayer?.name} rolled: $_diceValue');
-    }
+    // if (_consecutiveSixes >= 2) {
+    //   _diceValue = random.nextInt(5) + 1; // 1 to 5
+    //   debugPrint('🎲 ${currentPlayer?.name} rolled (6 blocked): $_diceValue');
+    // } else {
+    //   _diceValue = random.nextInt(6) + 1; // 1 to 6
+    //   debugPrint('🎲 ${currentPlayer?.name} rolled: $_diceValue');
+    // }
+    //
+    // if (_diceValue == GameHelper.DICE_VALUE_TO_START) {
+    //   _consecutiveSixes++;
+    // } else {
+    //   _consecutiveSixes = 0;
+    // }
+    _audio.playDiceStart();
 
-    if (_diceValue == GameHelper.DICE_VALUE_TO_START) {
-      _consecutiveSixes++;
-    } else {
-      _consecutiveSixes = 0;
-    }
 
-    // _diceValue=2;
+    _diceValue=6;
     debugPrint('🎲 ${currentPlayer?.name} rolled: $_diceValue');
        _phase = GamePhase.diceRolling;
        notifyListeners();
+
   }
 
   Future<void> onDiceAnimationComplete() async {
     if (_phase != GamePhase.diceRolling) return;
     final validPieces = _getValidPieces();
+    await _audio.stopDiceSound();
 
     // 🔍 Now check valid move AFTER animation
     if (!_hasAnyValidMove()) {
-      await Future.delayed(Duration(milliseconds: 800));
+      await Future.delayed(Duration(milliseconds: 600));
       debugPrint('📵 No valid moves → auto skip turn');
       _endTurn();
       return;
@@ -163,13 +265,15 @@ class OfflineGameProvider extends ChangeNotifier {
       _phase = GamePhase.selectingPiece;
       notifyListeners();
 
-      await Future.delayed(const Duration(milliseconds: 300));
-
+      await Future.delayed(const Duration(milliseconds: 200));
       await movePiece(validPieces.first);
       return;
     }
     _phase = GamePhase.selectingPiece;
     notifyListeners();
+    if (isCurrentPlayerBot) {
+      await _doBotMove();
+    }
   }
   List<Piece> _getValidPieces() {
     if (!isGameStarted || currentPlayer == null) return [];
@@ -244,19 +348,25 @@ class OfflineGameProvider extends ChangeNotifier {
     /// 🟢 CASE 1: PIECE IS IN HOME
     if (piece.isHome) {
       final startPos = BoardStructure.getStartingPosition(area)!;
+      movingPieceId = piece.id;
 
       debugPrint("🏠 Home → StartPos: $startPos");
 
-      _updatePiece(piece, startPos);
+      // _updatePiece(piece, startPos);
+      await _animateHomeToStart(piece, startPos);
+      await _audio.play(AudioEvent.pawnSafe);
+
       notifyListeners();
 
-      await Future.delayed(const Duration(milliseconds: 280));
+      await Future.delayed(const Duration(milliseconds: 200));
       movingPieceId = null;
 
       _phase = GamePhase.waitingForDice;
       notifyListeners();
+      _triggerBotDice(delayMs: 500);
       return;
     }
+    const int stepDelay = 260; // ms — provider ka delay
 
     int steps = _diceValue;
     int currentPos = piece.position;
@@ -277,18 +387,23 @@ class OfflineGameProvider extends ChangeNotifier {
       }
 
       currentPos = nextPos;
+      _audio.playMoveStep();
 
       _updatePiece(piece, currentPos);
       notifyListeners();
-
-      await Future.delayed(const Duration(milliseconds: 260));
+      await Future.delayed(const Duration(milliseconds: stepDelay));
     }
 
     debugPrint("🏁 FINAL POSITION: $currentPos");
-
+    // await _audio.stopMoveSound();
+    /// SAFE SOUND
+    if (BoardStructure.isSafeCell(currentPos)) {
+      _audio.play(AudioEvent.pawnSafe);
+    }
     /// 🟢 FINISH CHECK
     if (GameHelper.isFinishedPosition(currentPos)) {
       debugPrint("🎉 PIECE FINISHED");
+      _audio.play(AudioEvent.pawnFinished);
 
       _completePiece(piece);
       notifyListeners();
@@ -307,6 +422,8 @@ class OfflineGameProvider extends ChangeNotifier {
       debugPrint("🎲 Pawn finished → same player turn");
       _phase = GamePhase.waitingForDice;
       notifyListeners();
+      _triggerBotDice(delayMs: 500);
+
       return;
       // _phase = GamePhase.waitingForDice;
       // return;
@@ -319,7 +436,11 @@ class OfflineGameProvider extends ChangeNotifier {
     /// 🎯 TURN DECISION
     if (_diceValue == GameHelper.DICE_VALUE_TO_START || _killThisTurn) {
       debugPrint("🔁 Extra Turn");
+      // _audio.play(AudioEvent.extraTurn);
+
       _phase = GamePhase.waitingForDice;
+      _triggerBotDice(delayMs: 500);
+
     } else {
       debugPrint("🔄 End Turn");
       _endTurn();
@@ -382,7 +503,32 @@ class OfflineGameProvider extends ChangeNotifier {
     );
   }
 
+  Future<void> _animateHomeToStart(
+      Piece piece,
+      int startPos,
+      ) async {
 
+    final pieceIndex = GameHelper.findPieceIndex(
+      piece: piece,
+      player: currentPlayer!,
+    );
+
+    if (pieceIndex == null) return;
+
+    _updatePieceState(
+      _currentPlayerIndex,
+      pieceIndex,
+      piece.copyWith(
+        position: startPos,
+        isBeingKilled: false,
+      ),
+    );
+
+    notifyListeners();
+
+    await Future.delayed(const Duration(milliseconds: 200),
+    );
+  }
   Future<bool> _handleKill(int position) async {
     final pieceToKill = KillHelper.getPieceToKill(
       position: position,
@@ -398,6 +544,7 @@ class OfflineGameProvider extends ChangeNotifier {
     );
 
     if (playerIndex == null) return false;
+    _audio.play(AudioEvent.pawnKill);
 
     await _animateKillAndSendHome(pieceToKill, playerIndex);
     debugPrint('💀 Kill detected → extra turn');
@@ -426,6 +573,8 @@ class OfflineGameProvider extends ChangeNotifier {
       _sendPieceHome(playerIndex, pieceIndex);
       return;
     }
+    movingPieceId = piece.id;
+
 
     _updatePieceState(
       playerIndex,
@@ -434,7 +583,7 @@ class OfflineGameProvider extends ChangeNotifier {
     );
     notifyListeners();
 
-    await Future.delayed(const Duration(milliseconds: 16));
+    await Future.delayed(const Duration(milliseconds: 30));
 
     for (final pos in reversePath) {
       _updatePieceState(
@@ -446,10 +595,12 @@ class OfflineGameProvider extends ChangeNotifier {
         ),
       );
       notifyListeners();
-      await Future.delayed(const Duration(milliseconds: 40));
+      await Future.delayed(const Duration(milliseconds: 60));
     }
 
     _sendPieceHome(playerIndex, pieceIndex);
+    movingPieceId = null;
+
   }
 
   void _sendPieceHome(int playerIndex, int pieceIndex) {
@@ -514,51 +665,116 @@ class OfflineGameProvider extends ChangeNotifier {
 
     debugPrint('🔄 Turn → ${currentPlayer?.name}');
     notifyListeners();
+    _triggerBotDice();
+
   }
 
   void _checkWinner() {
     if (_players == null) return;
 
-    // 🔥 Active players = not won + not left
+    // ✅ Active players = not won + not left
     final activePlayers = _players!
         .where((p) => !p.hasWon && !p.hasLeft)
         .toList();
 
-    // 🔥 If only 1 active player left → AUTO WIN
-    if (activePlayers.length == 1) {
-      final winner = activePlayers.first;
-
-      if (!_rankings.any((r) => r.id == winner.id)) {
-        _rankings.add(winner);
-      }
-
-      _winner = winner;
-      _phase = GamePhase.gameOver;
-
-      debugPrint('🏆 AUTO WIN: ${winner.name}');
-      notifyListeners();
-      return;
-    }
-
-    // 🔥 Normal win case (piece completion)
+    // ✅ Normal win: current player ne saari pieces finish ki
     if (currentPlayer != null &&
         currentPlayer!.hasWon &&
         !_rankings.any((r) => r.id == currentPlayer!.id)) {
-
       _rankings.add(currentPlayer!);
       debugPrint('🏆 Rank ${_rankings.length}: ${currentPlayer!.name}');
     }
 
-    // 🔥 If only 1 non-winner left → game over
-    final remaining =
-    _players!.where((p) => !p.hasWon && !p.hasLeft).toList();
+    // ✅ Sirf 1 active player bacha → use AUTO RANK do
+    // Ye winner bhi ho sakta hai ya last remaining bhi
+    // Leave karne wale ko rank NAHI milta
+    if (activePlayers.length == 1) {
+      final lastRemaining = activePlayers.first;
 
-    if (remaining.length <= 1) {
+      if (!_rankings.any((r) => r.id == lastRemaining.id)) {
+        _rankings.add(lastRemaining);
+        debugPrint('🏆 Auto Rank ${_rankings.length}: ${lastRemaining.name}');
+      }
+
+      _winner = _rankings.first; // pehla finisher = true winner
       _phase = GamePhase.gameOver;
+      _botTimer?.cancel();
+      _audio.stopBgMusic();
+      debugPrint('🏆 GAME OVER | Winner: ${_winner?.name}');
+      debugPrint('📊 Rankings: ${_rankings.map((r) => r.name).join(' > ')}');
+      notifyListeners();
+      return;
+    }
+
+    // ✅ 0 active players (sab finish ya left)
+    if (activePlayers.isEmpty) {
+      if (_winner == null && _rankings.isNotEmpty) {
+        _winner = _rankings.first;
+      }
+      _phase = GamePhase.gameOver;
+      _botTimer?.cancel();
+      _audio.stopBgMusic();
+      debugPrint('🏆 GAME OVER (all done)');
       notifyListeners();
       return;
     }
   }
+
+
+  // void _checkWinner() {
+  //   if (_players == null) return;
+  //
+  //   // 🔥 Active players = not won + not left
+  //   final activePlayers = _players!
+  //       .where((p) => !p.hasWon && !p.hasLeft)
+  //       .toList();
+  //
+  //   // 🔥 If only 1 active player left → AUTO WIN
+  //   if (activePlayers.length == 1) {
+  //     final winner = activePlayers.first;
+  //
+  //     if (!_rankings.any((r) => r.id == winner.id)) {
+  //       _rankings.add(winner);
+  //     }
+  //
+  //     _winner = winner;
+  //     _phase = GamePhase.gameOver;
+  //
+  //     debugPrint('🏆 AUTO WIN: ${winner.name}');
+  //
+  //     _botTimer?.cancel();
+  //
+  //     // if (winner.id == currentPlayer?.id) {
+  //     //   _audio.play(AudioEvent.gameWin);
+  //     // } else {
+  //     //   _audio.play(AudioEvent.gameLose);
+  //     // }
+  //     debugPrint('🏆 GAME OVER | Winner: ${_winner?.name}');
+  //     debugPrint('📊 Rankings: ${_rankings.map((r) => r.name).join(' > ')}');
+  //     _audio.stopBgMusic();
+  //     notifyListeners();
+  //     return;
+  //   }
+  //
+  //   // 🔥 Normal win case (piece completion)
+  //   if (currentPlayer != null &&
+  //       currentPlayer!.hasWon &&
+  //       !_rankings.any((r) => r.id == currentPlayer!.id)) {
+  //
+  //     _rankings.add(currentPlayer!);
+  //     debugPrint('🏆 Rank ${_rankings.length}: ${currentPlayer!.name}');
+  //   }
+  //
+  //   // 🔥 If only 1 non-winner left → game over
+  //   final remaining =
+  //   _players!.where((p) => !p.hasWon && !p.hasLeft).toList();
+  //
+  //   if (remaining.length <= 1) {
+  //     _phase = GamePhase.gameOver;
+  //     notifyListeners();
+  //     return;
+  //   }
+  // }
 
   void playerLeave(PlayerColor color) {
     if (!isGameStarted) return;
@@ -574,6 +790,15 @@ class OfflineGameProvider extends ChangeNotifier {
     _players![index] = player.copyWith(eliminated: true);
 
     debugPrint('🚪 ${player.name} LEFT');
+    // ✅ Human player leave kiya → game over
+    if (player.type == PlayerType.human) {
+      debugPrint('🛑 Human left → Game Over');
+      _phase = GamePhase.gameOver;
+      _audio.stopBgMusic();
+      _botTimer?.cancel();
+      notifyListeners();
+      return;
+    }
 
     // 🔥 If current player left → move turn
     if (_currentPlayerIndex == index && _phase != GamePhase.gameOver) {

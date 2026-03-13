@@ -35,7 +35,7 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
   late AnimationController _moveController;
   late Animation<double> _jump;
   late Animation<double> _scale;
-  late AnimationController _pulse;
+  // late AnimationController _pulse;
 
 
   late AnimationController _borderRotation;
@@ -69,12 +69,12 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
 
     _scale = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 1.0, end: 1.7)
+        tween: Tween(begin: 1.0, end: 1.5)
             .chain(CurveTween(curve: Curves.easeOut)),
         weight: 40,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: 1.7, end: 1.0)
+        tween: Tween(begin: 1.5, end: 1.0)
             .chain(CurveTween(curve: Curves.easeIn)),
         weight: 40,
       ),
@@ -85,12 +85,12 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
       duration: const Duration(seconds: 2),
     );
     /// 🔥 ACTIVE PULSE
-    _pulse = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-      lowerBound: 0.93,
-      upperBound: 0.98,
-    );
+    // _pulse = AnimationController(
+    //   vsync: this,
+    //   duration: const Duration(milliseconds: 1000),
+    //   lowerBound: 0.93,
+    //   upperBound: 0.98,
+    // );
 
     /// 🔥 KILL CONTROLLER
     // _killController = AnimationController(
@@ -105,7 +105,7 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
 
     if (widget.isActive) {
 
-      _pulse.repeat(reverse: true);
+      // _pulse.repeat(reverse: true);
     }
 
     _lastPosition = widget.piece.position;
@@ -143,21 +143,21 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
       _borderRotation.stop();
     }
 
-    // Pulse
-    if (widget.isActive && !widget.piece.isBeingKilled) {
-      if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
-    } else {
-      if (_pulse.isAnimating) {
-        _pulse.stop();
-        _pulse.value = 1.0;
-      }
-    }
+    // // Pulse
+    // if (widget.isActive && !widget.piece.isBeingKilled) {
+    //   if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
+    // } else {
+    //   if (_pulse.isAnimating) {
+    //     _pulse.stop();
+    //     _pulse.value = 1.0;
+    //   }
+    // }
   }
 
   @override
   void dispose() {
     _moveController.dispose();
-    _pulse.dispose();
+    // _pulse.dispose();
     _borderRotation.dispose();
 
     super.dispose();
@@ -180,7 +180,7 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
         child: AnimatedBuilder(
           animation: Listenable.merge([
             _moveController,
-            _pulse,
+            // _pulse,
           ]),
           builder: (context, child) {
             // final double currentJump = isKilled ? 0.0 : _jump.value;
@@ -193,13 +193,15 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
             if (widget.piece.isBeingKilled ) {
               return _buildPawn(baseSize);
             }
+            double highlightScale = widget.isActive ? 1.1 : 1.0;
 
             /// 🔥 NORMAL MOVE
             return Transform.translate(
               offset: Offset(0, _jump.value),
               child: Transform.scale(
                 scale: _scale.value *
-                    (widget.isActive ? _pulse.value : 1.0),
+                    highlightScale,
+                // (widget.isActive ? _pulse.value : 1.0),
                 child: _buildPawn(baseSize),
               ),
             );

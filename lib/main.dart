@@ -1,10 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/offline/provider/game_provider.dart';
+import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
 import 'package:ludo_game/ludo_game/offline/provider/set_up_provider.dart';
 import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
 import 'package:ludo_game/ludo_game/offline/ui/ludo_board_design/offline_ludo_board.dart';
+import 'package:ludo_game/ludo_game/service/audio/audio_service.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_set_up_screen.dart';
 import 'package:ludo_game/ludo_game/ui/splash_screen.dart';
 
@@ -12,7 +13,10 @@ import 'package:provider/provider.dart';
 double screenWidth = 0;
 double screenHeight = 0;
 
-void main() {
+void main()async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await AudioService.instance.init();
   runApp(const MyApp());
 }
 

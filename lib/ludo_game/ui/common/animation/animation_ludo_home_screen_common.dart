@@ -18,8 +18,7 @@ class AnimatedFloat extends StatefulWidget {
   State<AnimatedFloat> createState() => _AnimatedFloatState();
 }
 
-class _AnimatedFloatState extends State<AnimatedFloat>
-    with SingleTickerProviderStateMixin {
+class _AnimatedFloatState extends State<AnimatedFloat> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _animation;
 

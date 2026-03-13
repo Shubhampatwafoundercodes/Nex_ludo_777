@@ -6,17 +6,19 @@ import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/piece.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
 import 'package:ludo_game/ludo_game/constant/themes/ludo_board_theme.dart';
+import 'package:ludo_game/ludo_game/constant/widget/board_home_pawn_circular_animated.dart';
+import 'package:ludo_game/ludo_game/constant/widget/pawn_widget.dart';
 
-import 'package:ludo_game/ludo_game/offline/provider/game_provider.dart';
-import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
+import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
+import 'package:ludo_game/res/const_text.dart';
 
 import 'package:provider/provider.dart';
 
-class LudoHomeLayout extends StatelessWidget {
+class OfflineLudoHomeLayout extends StatelessWidget {
   final double boardSize;
   final AssetTheme theme;
 
-  const LudoHomeLayout({
+  const OfflineLudoHomeLayout({
     super.key,
     required this.boardSize,
     required this.theme,
@@ -24,8 +26,7 @@ class LudoHomeLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double homeSize =
-    BoardConfig.calculateHomeSectionSize(boardSize);
+    final double homeSize = BoardConfig.calculateHomeSectionSize(boardSize);
     return Column(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -33,18 +34,18 @@ class LudoHomeLayout extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             // if (joinedPlayerColors.contains(PlayerColor.green))
-              LudoHomeSection(
-                boardSize: homeSize,
-                homeArea: HomeArea.green,
-                theme: theme,
-              ),
+            OfflineLudoHomeSection(
+              boardSize: homeSize,
+              homeArea: HomeArea.green,
+              theme: theme,
+            ),
 
             // if (joinedPlayerColors.contains(PlayerColor.yellow))
-              LudoHomeSection(
-                boardSize: homeSize,
-                homeArea: HomeArea.yellow,
-                theme: theme,
-              ),
+            OfflineLudoHomeSection(
+              boardSize: homeSize,
+              homeArea: HomeArea.yellow,
+              theme: theme,
+            ),
           ],
         ),
 
@@ -57,51 +58,49 @@ class LudoHomeLayout extends StatelessWidget {
         //   ),
         // ),
 
-
         // LudoCenterSection(boardSize: boardSize, theme: theme),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             // if (joinedPlayerColors.contains(PlayerColor.red))
-              LudoHomeSection(
-                boardSize: homeSize,
-                homeArea: HomeArea.red,
-                theme: theme,
-              ),
+            OfflineLudoHomeSection(
+              boardSize: homeSize,
+              homeArea: HomeArea.red,
+              theme: theme,
+            ),
 
             // if (joinedPlayerColors.contains(PlayerColor.blue))
-              LudoHomeSection(
-                boardSize: homeSize,
-                homeArea: HomeArea.blue,
-                theme: theme,
-              ),
+            OfflineLudoHomeSection(
+              boardSize: homeSize,
+              homeArea: HomeArea.blue,
+              theme: theme,
+            ),
           ],
         ),
-
-
-
       ],
     );
   }
 }
 
-
-class LudoHomeSection extends StatefulWidget {
+class OfflineLudoHomeSection extends StatefulWidget {
   final HomeArea homeArea;
   final double boardSize;
   final AssetTheme theme;
 
-  const LudoHomeSection({
+  const OfflineLudoHomeSection({
     super.key,
-    required this.homeArea, required this.boardSize, required this.theme,
+    required this.homeArea,
+    required this.boardSize,
+    required this.theme,
   });
 
   @override
-  State<LudoHomeSection> createState() => _LudoHomeSectionState();
+  State<OfflineLudoHomeSection> createState() => _OfflineLudoHomeSectionState();
 }
 
-class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProviderStateMixin {
+class _OfflineLudoHomeSectionState extends State<OfflineLudoHomeSection> with TickerProviderStateMixin {
   late final AnimationController _blink;
+  late final AnimationController _rotation;
 
   @override
   void initState() {
@@ -110,11 +109,19 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
+
+    /// 🔥 rotating dotted border
+    _rotation = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
   }
 
   @override
   void dispose() {
     _blink.dispose();
+    _rotation.dispose();
+
     super.dispose();
   }
 
@@ -127,8 +134,8 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
     // );
 
     /// 🔥 SAFE PLAYER FETCH
-    final Player? player = game.players.where(
-          (p) => GameHelper.homeAreaFromColor(p.color) == widget.homeArea,)
+    final Player? player = game.players
+        .where((p) => GameHelper.homeAreaFromColor(p.color) == widget.homeArea)
         .cast<Player?>()
         .firstOrNull;
 
@@ -143,8 +150,6 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
       return _buildLeftHome(widget.boardSize, widget.theme);
     }
 
-
-
     /// 🔥 WIN CASE (INCLUDING AUTO WIN)
     final bool hasWon = player.hasWon || game.getRankOf(player.color) != null;
     // final bool hasWon = hasPlayer && game.hasPlayerWon(player.color);
@@ -154,9 +159,6 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
       return _buildWinHome(widget.boardSize, widget.theme, rank);
     }
 
-
-
-
     final activeColor = hasPlayer
         ? GameHelper.uiColorFromPlayerColor(player.color)
         : null;
@@ -165,17 +167,16 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
 
     final Map<int, Piece> homeSlotMap = hasPlayer
         ? {
-      for (final p in player.pieces)
-        if (p.isHome && !p.isCompleted)
-          p.homeSlotIndex: p
-    }
+            for (final p in player.pieces)
+              if (p.isHome && !p.isCompleted) p.homeSlotIndex: p,
+          }
         : {};
 
-
-    final bool isActiveHome = hasPlayer &&
+    final bool isActiveHome =
+        hasPlayer &&
         game.currentPlayer != null &&
         GameHelper.homeAreaFromColor(game.currentPlayer!.color) ==
-            widget.homeArea  &&
+            widget.homeArea &&
         game.phase == GamePhase.waitingForDice;
 
     if (isActiveHome && !_blink.isAnimating) {
@@ -184,14 +185,16 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
       _blink.stop();
       _blink.value = 0;
     }
+    final bool isCurrentHuman = game.currentPlayer?.type == PlayerType.human;
+
     final bool shouldHighlightPawn =
-        hasPlayer &&
-            game.currentPlayer != null &&
-            GameHelper.homeAreaFromColor(game.currentPlayer!.color) ==
-                widget.homeArea &&
-            game.diceValue == 6 &&
-            homeSlotMap.isNotEmpty &&
-            game.phase == GamePhase.selectingPiece;
+        hasPlayer &&      isCurrentHuman &&
+        game.currentPlayer != null &&
+        GameHelper.homeAreaFromColor(game.currentPlayer!.color) ==
+            widget.homeArea &&
+        game.diceValue == 6 &&
+        homeSlotMap.isNotEmpty &&
+        game.phase == GamePhase.selectingPiece;
     return SizedBox(
       width: widget.boardSize,
       height: widget.boardSize,
@@ -213,64 +216,138 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
               /// TURN FLASH
               if (isActiveHome && showOverlay)
                 Positioned.fill(
-                  child: Container(
-                    color: activeColor!.withOpacity(0.35),
-                  ),
+                  child: Container(color: activeColor!.withOpacity(0.35)),
                 ),
 
               /// HOME PAWNS (ONLY IF PLAYER EXISTS)
               if (hasPlayer)
                 for (int slot = 0; slot < offsets.length; slot++)
                   if (homeSlotMap.containsKey(slot))
-                    Positioned(
-                      left: widget.boardSize * offsets[slot].dx,
-                      top: widget.boardSize * offsets[slot].dy,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        onTap: () {
-                          final piece = homeSlotMap[slot]!;
-                          if (game.currentPlayer?.color !=
-                              piece.color ||
-                              game.phase !=
-                                  GamePhase.selectingPiece) return;
-                          game.movePiece(piece);
-                        },
-                        child: AnimatedScale(
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeOut,
-                          scale: shouldHighlightPawn ? 1.15 : 1.0,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            clipBehavior: Clip.none,
-                            children: [
+                    Builder(
+                      builder: (_) {
+                        final piece = homeSlotMap[slot]!;
 
-                              /// 🔥 Bottom Border Ring
-                              if (shouldHighlightPawn)
-                                Positioned(
-                                  bottom: -3,
-                                  child: Container(
-                                    width: widget.boardSize * 0.12,
-                                    height: widget.boardSize * 0.12,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(50),
-                                      border: Border.all(
-                                        color: Colors.black,
-                                        width: 2,
-                                      ),
+                        final startOffset = Offset(
+                          widget.boardSize * offsets[slot].dx,
+                          widget.boardSize * offsets[slot].dy,
+                        );
+
+                        final cellSize = BoardConfig.calculateCellSize(
+                          widget.boardSize,
+                        );
+
+                        final startCell = BoardStructure.getStartingPosition(
+                          widget.homeArea,
+                        )!;
+
+                        final cellCenter = BoardConfig.getCellCenterOffset(
+                          startCell,
+                          cellSize,
+                        );
+
+                        return Stack(
+                          children: [
+                            /// HOME SLOT PAWN
+                            if (game.movingPieceId != piece.id)
+                              Positioned(
+                                left: startOffset.dx,
+                                top: startOffset.dy,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.translucent,
+                                  onTap: () {
+                                    if (game.currentPlayer?.color !=
+                                        piece.color) {
+                                      return;
+                                    }
+                                    if (game.phase != GamePhase.selectingPiece) {
+                                      return;
+                                    }
+                                    if (game.currentPlayer?.type != PlayerType.human) return; // ✅ Bot block
+
+
+                                    game.movePiece(piece);
+                                  },
+
+                                  child: AnimatedScale(
+                                    duration: const Duration(milliseconds: 250),
+                                    curve: Curves.easeOut,
+                                    scale: shouldHighlightPawn ? 1.15 : 1.0,
+
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        /// 🔥 Bottom Border Ring
+                                        if (shouldHighlightPawn)
+                                          Positioned(
+                                            bottom: -3,
+                                            child: Container(
+                                              width: widget.boardSize * 0.12,
+                                              height: widget.boardSize * 0.12,
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(50),
+                                                border: Border.all(
+                                                  color: Colors.black,
+                                                  width: 2,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+
+                                        /// 🔥 Rotating dotted border
+                                        if (shouldHighlightPawn)
+                                          Positioned(
+                                            bottom: -6,
+                                            child: RotationTransition(
+                                              turns: _rotation,
+                                              child: CustomPaint(
+                                                size: Size(
+                                                  widget.boardSize * 0.16,
+                                                  widget.boardSize * 0.16,
+                                                ),
+                                                painter: DottedCirclePainter(
+                                                  color: Colors.black,
+                                                  strokeWidth: 3,
+                                                  dashCount: 14,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+
+                                        /// Pawn Image
+                                        Image.asset(
+                                          widget.theme.getPawnImage(
+                                            widget.homeArea,
+                                          ),
+                                          width: widget.boardSize * 0.22,
+                                          height: widget.boardSize * 0.22,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
-
-                              /// Pawn Image
-                              Image.asset(
-                                widget.theme.getPawnImage(widget.homeArea),
-                                width: widget.boardSize * 0.22,
-                                height: widget.boardSize * 0.22,
                               ),
-                            ],
-                          ),
-                        ),
-                      ),
+
+                            /// 🔥 Animated pawn leaving home
+                            if (game.movingPieceId == piece.id)
+                              HomePawnAnimated(
+                                piece: piece,
+                                size: widget.boardSize * 0.22,
+                                pawnImage: widget.theme.getPawnImage(
+                                  widget.homeArea,
+                                ),
+
+                                startOffset: startOffset,
+
+                                endOffset: Offset(
+                                  cellCenter.dx - widget.boardSize * 0.11,
+                                  cellCenter.dy - widget.boardSize * 0.11,
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
             ],
           );
@@ -279,11 +356,7 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
     );
   }
 
-  Widget _buildWinHome(
-      double size,
-      AssetTheme theme,
-      int rank,
-      ) {
+  Widget _buildWinHome(double size, AssetTheme theme, int rank) {
     return SizedBox(
       width: size,
       height: size,
@@ -302,18 +375,13 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
+                ConstText(text:
                   '#$rank',
-                  style: TextStyle(
                     fontSize: size * 0.35,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
-                  ),
                 ),
-                Text(
-                  '🏆',
-                  style: TextStyle(fontSize: size * 0.2),
-                ),
+                ConstText(text: '🏆',fontSize: size * 0.2),
               ],
             ),
           ),
@@ -322,10 +390,7 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
     );
   }
 
-  Widget _buildLeftHome(
-      double size,
-      AssetTheme theme,
-      ) {
+  Widget _buildLeftHome(double size, AssetTheme theme) {
     return SizedBox(
       width: size,
       height: size,
@@ -338,27 +403,22 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
             ),
           ),
           Positioned.fill(
-            child: Container(
-                color: Colors.black.withOpacity(0.6)),
+            child: Container(color: Colors.black.withOpacity(0.6)),
           ),
           Center(
             child: Column(
-              mainAxisAlignment:
-              MainAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
                   Icons.directions_run,
                   size: size * 0.3,
                   color: Colors.redAccent,
                 ),
-                Text(
-                  "LEFT",
-                  style: TextStyle(
-                    fontSize: size * 0.18,
-                    fontWeight:
-                    FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                ConstText(
+                  text: "LEFT",
+                  fontSize: size * 0.18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
               ],
             ),
@@ -367,10 +427,8 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
       ),
     );
   }
-  Widget _buildEmptyHome(
-      double size,
-      AssetTheme theme,
-      ) {
+
+  Widget _buildEmptyHome(double size, AssetTheme theme) {
     return SizedBox(
       width: size,
       height: size,
@@ -381,5 +439,8 @@ class _LudoHomeSectionState extends State<LudoHomeSection> with SingleTickerProv
     );
   }
 }
+
+
+
 
 
