@@ -62,13 +62,77 @@ class SocketEvents {
   static const String pong             = 'pong';
 }
 
-// ── Error codes from server ──
+// ════════════════════════════════════════════════════════════════
+// SocketPayloadKeys — Payload mein use hone wali sari keys
+// ════════════════════════════════════════════════════════════════
+class SocketPayloadKeys {
+  SocketPayloadKeys._();
+
+  // ── Har event mein common ──
+  static const String roomCode           = 'roomCode';
+  static const String playerId           = 'playerId';
+  static const String socketId           = 'socketId';
+
+  // ── Room / Lobby ──
+  static const String playerName         = 'playerName';
+  static const String players            = 'players';
+  static const String hostSocketId       = 'hostSocketId';
+  static const String maxPlayers         = 'maxPlayers';
+  static const String status             = 'status';
+  static const String message            = 'message';
+  static const String errorCode          = 'errorCode';
+
+  // ── Player fields ──
+  static const String id                 = 'id';
+  static const String name               = 'name';
+  static const String color              = 'color';
+  static const String type               = 'type';
+  static const String pieces             = 'pieces';
+  static const String score              = 'score';
+  static const String isReady            = 'isReady';
+  static const String isHost             = 'isHost';
+  static const String isConnected        = 'isConnected';
+  static const String isLocalPlayer      = 'isLocalPlayer';
+  static const String eliminated         = 'eliminated';
+  static const String avatarUrl         = 'avatarUrl';
+  static const String seatIndex         = 'seatIndex';
+
+  // ── Piece fields ──
+  static const String pieceId            = 'pieceId';
+  static const String position           = 'position';
+  static const String isCompleted        = 'isCompleted';
+  static const String homeSlotIndex      = 'homeSlotIndex';
+
+  // ── Game start ──
+  static const String currentPlayerIndex = 'currentPlayerIndex';
+
+  // ── Dice ──
+  static const String diceValue          = 'diceValue';
+
+  // ── Movement ──
+  static const String positions          = 'positions';      // List<int>
+  static const String isHomeToStart      = 'isHomeToStart';  // bool
+
+  // ── Turn ──
+  static const String isExtraTurn        = 'isExtraTurn';    // bool
+
+  // ── Win / Rankings ──
+  static const String rank               = 'rank';
+  static const String rankings           = 'rankings';       // [{playerId, rank}]
+  static const String winnerId           = 'winnerId';
+}
+
+// ════════════════════════════════════════════════════════════════
+// RoomErrorCode — Server error codes
+// ════════════════════════════════════════════════════════════════
 class RoomErrorCode {
-  static const String roomNotFound     = 'ROOM_NOT_FOUND';
-  static const String roomFull         = 'ROOM_FULL';
+  RoomErrorCode._();
+
+  static const String roomNotFound       = 'ROOM_NOT_FOUND';
+  static const String roomFull           = 'ROOM_FULL';
   static const String gameAlreadyStarted = 'GAME_ALREADY_STARTED';
-  static const String notYourTurn      = 'NOT_YOUR_TURN';
-  static const String invalidMove      = 'INVALID_MOVE';
-  static const String notHost          = 'NOT_HOST';
-  static const String alreadyInRoom    = 'ALREADY_IN_ROOM';
+  static const String notYourTurn        = 'NOT_YOUR_TURN';
+  static const String invalidMove        = 'INVALID_MOVE';
+  static const String notHost            = 'NOT_HOST';
+  static const String alreadyInRoom      = 'ALREADY_IN_ROOM';
 }

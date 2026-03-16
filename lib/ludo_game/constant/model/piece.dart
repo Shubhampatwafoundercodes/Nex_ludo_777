@@ -2,7 +2,9 @@
 
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
+// ignore: unused_import
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
+import 'package:ludo_game/ludo_game/online/model/socket_events.dart';
 
 import '../board/board_structure.dart';
 
@@ -111,22 +113,24 @@ class Piece {
 
   /// ---------- OPTIONAL (FUTURE FIREBASE) ----------
   Map<String, dynamic> toMap() => {
-    'id': id,
-    'playerId': playerId,
-    'color': color.name,
-    'position': position,
-    'isCompleted': isCompleted,
-    'homeSlotIndex':homeSlotIndex
+    SocketPayloadKeys.id:           id,
+    SocketPayloadKeys.playerId:     playerId,
+    SocketPayloadKeys.color:        color.name,
+    SocketPayloadKeys.position:     position,
+    SocketPayloadKeys.isCompleted:  isCompleted,
+    SocketPayloadKeys.homeSlotIndex: homeSlotIndex,
+    // isBeingKilled, lastMoved — server ko nahi bhejna (UI only)
   };
 
   factory Piece.fromMap(Map<String, dynamic> map) {
     return Piece(
-      id: map['id'],
-      playerId: map['playerId'],
-      color: PlayerColor.values.firstWhere((e) => e.name == map['color']),
-      position: map['position'],
-      isCompleted: map['isCompleted'],
-      homeSlotIndex: map['homeSlotIndex'],
+      id:            map[SocketPayloadKeys.id]            as String,
+      playerId:      map[SocketPayloadKeys.playerId]      as String,
+      color:         PlayerColor.values.firstWhere(
+              (e) => e.name == map[SocketPayloadKeys.color]),
+      position:      map[SocketPayloadKeys.position]      as int,
+      isCompleted:   map[SocketPayloadKeys.isCompleted]   as bool,
+      homeSlotIndex: map[SocketPayloadKeys.homeSlotIndex] as int,
     );
   }
 

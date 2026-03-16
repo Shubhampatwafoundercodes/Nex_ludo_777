@@ -1,5 +1,6 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/material.dart';
+// ignore: unused_import
 import 'dart:math';
 
 /// Configuration constants for the Ludo board

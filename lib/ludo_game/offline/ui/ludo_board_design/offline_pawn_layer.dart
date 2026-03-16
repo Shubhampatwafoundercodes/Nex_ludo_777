@@ -145,8 +145,6 @@
   // }
 
 
- // this is offline
-
   class OfflinePawnLayer extends StatelessWidget {
     final double boardSize;
     const OfflinePawnLayer({super.key, required this.boardSize});
@@ -282,8 +280,7 @@
               piece: piece,
               pawnSize: pawnSize,
               isActive: false,
-              pawnImagePath:
-              theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
+              pawnImagePath: theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
               onTap: null,
             ),
           ),

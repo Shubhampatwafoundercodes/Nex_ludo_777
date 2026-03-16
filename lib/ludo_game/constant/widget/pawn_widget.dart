@@ -168,7 +168,6 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
     // final game = context.read<OfflineGameProvider>();
     // final theme = context.read<AssetThemeService>().theme;
     final baseSize = widget.pawnSize * 0.6;
-    final isKilled = widget.piece.isBeingKilled;
 
     return IgnorePointer(
       ignoring: !widget.isActive,

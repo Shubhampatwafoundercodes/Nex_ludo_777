@@ -2,7 +2,7 @@
 
 import 'dart:math';
 import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
+import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/piece.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
 
@@ -157,7 +157,6 @@ class BotAI {
     if (_isAtRiskOfBeingKilled(piece, diceValue, allPlayers, currentPlayer)) {
       score -= 50.0;
     }
-
     // Small bonus for variety (encourage moving different pieces)
     score += _random.nextDouble() * 5.0;
 
@@ -246,7 +245,7 @@ class BotAI {
   double _calculateProgressScore(Piece piece, Player currentPlayer) {
     if (piece.isHome) return 0.0;
 
-    final area = _homeAreaFromColor(currentPlayer.color);
+    final area = GameHelper.homeAreaFromColor(currentPlayer.color);
     final movementPath = BoardStructure.getMovementPath(area);
     final homePath = BoardStructure.getHomePath(area);
 
@@ -270,7 +269,7 @@ class BotAI {
     // This is a simplified version
     // In actual implementation, use MovementService
     if (piece.isHome && diceValue == 6) {
-      final area = _homeAreaFromColor(currentPlayer.color);
+      final area = GameHelper.homeAreaFromColor(currentPlayer.color);
       return BoardStructure.getStartingPosition(area) ?? piece.position;
     }
 
@@ -279,16 +278,16 @@ class BotAI {
   }
 
   /// Get home area from player color
-  HomeArea _homeAreaFromColor(PlayerColor color) {
-    switch (color) {
-      case PlayerColor.red:
-        return HomeArea.red;
-      case PlayerColor.green:
-        return HomeArea.green;
-      case PlayerColor.blue:
-        return HomeArea.blue;
-      case PlayerColor.yellow:
-        return HomeArea.yellow;
-    }
-  }
+  // HomeArea _homeAreaFromColor(PlayerColor color) {
+  //   switch (color) {
+  //     case PlayerColor.red:
+  //       return HomeArea.red;
+  //     case PlayerColor.green:
+  //       return HomeArea.green;
+  //     case PlayerColor.blue:
+  //       return HomeArea.blue;
+  //     case PlayerColor.yellow:
+  //       return HomeArea.yellow;
+  //   }
+  // }
 }

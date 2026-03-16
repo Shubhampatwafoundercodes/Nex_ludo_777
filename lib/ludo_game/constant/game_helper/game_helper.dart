@@ -20,22 +20,6 @@ class GameHelper {
   static const int MAX_PLAYERS = 4;
   static const int PIECES_PER_PLAYER = 4;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   // ==================== VALIDATION ====================
 
   /// Check if player count is valid (2-4 players)
@@ -484,7 +468,6 @@ class MovementHelper {
       // 🔥 EXACT PASS → PASSING CELL
       if (nextIndex == homePath.length) {
         return GameHelper.POSITION_FINISHED;
-        return passingCell;
       }
 
       return currentPos;

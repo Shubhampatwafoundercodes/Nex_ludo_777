@@ -255,8 +255,7 @@ class _OfflineLudoHomeSectionState extends State<OfflineLudoHomeSection> with Ti
                                 child: GestureDetector(
                                   behavior: HitTestBehavior.translucent,
                                   onTap: () {
-                                    if (game.currentPlayer?.color !=
-                                        piece.color) {
+                                    if (game.currentPlayer?.color != piece.color) {
                                       return;
                                     }
                                     if (game.phase != GamePhase.selectingPiece) {

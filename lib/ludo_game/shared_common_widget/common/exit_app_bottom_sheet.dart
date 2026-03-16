@@ -1,8 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:ludo_game/ludo_game/ui/common/app_common_bottom_sheet.dart';
-import 'package:ludo_game/ludo_game/ui/common/common_action_btn.dart';
+import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_set_up_screen.dart';
 import 'package:ludo_game/main.dart';
 import 'package:ludo_game/res/const_text.dart';
@@ -75,7 +74,8 @@ class ExitAppBottomSheet extends StatelessWidget {
 }
 
 class ExitGameBottomSheet extends StatelessWidget {
-  const ExitGameBottomSheet({super.key});
+   final VoidCallback? onTap;
+  const ExitGameBottomSheet({super.key, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +109,7 @@ class ExitGameBottomSheet extends StatelessWidget {
                   text: "EXIT",
                   color: const Color(0xFFFF8F00), // amber
                   // icon: Icons.logout,
-                  onTap: () {
+                  onTap:  onTap?? () {
 
                     Navigator.pop(context);
 

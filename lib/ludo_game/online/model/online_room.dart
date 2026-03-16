@@ -1,25 +1,23 @@
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-import 'package:ludo_game/ludo_game/online/model/online_player_model.dart';
+import 'package:ludo_game/ludo_game/constant/model/player.dart';
+import 'package:ludo_game/ludo_game/online/model/socket_events.dart';
 
-enum RoomStatus {
-  waiting,    // Players join kar rahe hain
-  ready,      // Sab ready
-  playing,    // Game chal raha hai
-  finished,   // Game khatam
-}
+// ================================================================
+// OnlineRoom — Room state model
+//
+// fromMap() / toMap() mein SocketPayloadKeys use karo
+// Player.fromMap() ko mySocketId + hostSocketId pass karo
+// → isLocalPlayer aur isHost automatically set hote hain
+// ================================================================
+
+enum RoomStatus { waiting, ready, playing, finished }
 
 class OnlineRoom {
-  final String roomCode;        // 6-digit code e.g. "AB12CD"
+  final String roomCode;
   final String hostSocketId;
-  final List<OnlinePlayer> players;
+  final List<Player> players;
   final RoomStatus status;
   final int maxPlayers;
-
-  // Game state (server se sync hoga)
   final int currentPlayerIndex;
-  final int diceValue;
-  final String? winnerPlayerId;
-  final List<String> rankingPlayerIds; // winner order
 
   const OnlineRoom({
     required this.roomCode,
@@ -28,61 +26,69 @@ class OnlineRoom {
     this.status = RoomStatus.waiting,
     this.maxPlayers = 4,
     this.currentPlayerIndex = 0,
-    this.diceValue = 1,
-    this.winnerPlayerId,
-    this.rankingPlayerIds = const [],
   });
+
+  // ════════════════════════════════════════════════════════════
+  // GETTERS
+  // ════════════════════════════════════════════════════════════
 
   bool get isFull => players.length >= maxPlayers;
   bool get canStart => players.length >= 2 && players.every((p) => p.isReady);
   bool get isGameStarted =>
       status == RoomStatus.playing || status == RoomStatus.finished;
-  OnlinePlayer? get currentPlayer =>
+  Player? get currentPlayer =>
       players.isNotEmpty ? players[currentPlayerIndex] : null;
 
+  // ════════════════════════════════════════════════════════════
+  // SERIALIZATION — SocketPayloadKeys use karo
+  // ════════════════════════════════════════════════════════════
+
   factory OnlineRoom.fromMap(Map<String, dynamic> map, String mySocketId) {
-    final playersList = (map['players'] as List? ?? [])
-        .map((p) => OnlinePlayer.fromMap(p as Map<String, dynamic>, mySocketId))
+    final hostSocketId = map[SocketPayloadKeys.hostSocketId] as String? ?? '';
+
+    // Player.fromMap() ko mySocketId + hostSocketId pass karo
+    // → isLocalPlayer = (socketId == mySocketId)
+    // → isHost        = (socketId == hostSocketId)
+    final playersList = (map[SocketPayloadKeys.players] as List? ?? [])
+        .map(
+          (p) => Player.fromMap(
+            p as Map<String, dynamic>,
+            mySocketId: mySocketId,
+            hostSocketId: hostSocketId,
+          ),
+        )
         .toList();
 
     return OnlineRoom(
-      roomCode: map['roomCode'] ?? '',
-      hostSocketId: map['hostSocketId'] ?? '',
+      roomCode: map[SocketPayloadKeys.roomCode] as String? ?? '',
+      hostSocketId: hostSocketId,
       players: playersList,
       status: RoomStatus.values.firstWhere(
-            (e) => e.name == map['status'],
+        (e) => e.name == map[SocketPayloadKeys.status],
         orElse: () => RoomStatus.waiting,
       ),
-      maxPlayers: map['maxPlayers'] ?? 4,
-      currentPlayerIndex: map['currentPlayerIndex'] ?? 0,
-      diceValue: map['diceValue'] ?? 1,
-      winnerPlayerId: map['winnerPlayerId'],
-      rankingPlayerIds: List<String>.from(map['rankingPlayerIds'] ?? []),
+      maxPlayers: map[SocketPayloadKeys.maxPlayers] as int? ?? 4,
+      currentPlayerIndex:
+          map[SocketPayloadKeys.currentPlayerIndex] as int? ?? 0,
     );
   }
 
   Map<String, dynamic> toMap() => {
-    'roomCode': roomCode,
-    'hostSocketId': hostSocketId,
-    'players': players.map((p) => p.toMap()).toList(),
-    'status': status.name,
-    'maxPlayers': maxPlayers,
-    'currentPlayerIndex': currentPlayerIndex,
-    'diceValue': diceValue,
-    'winnerPlayerId': winnerPlayerId,
-    'rankingPlayerIds': rankingPlayerIds,
+    SocketPayloadKeys.roomCode: roomCode,
+    SocketPayloadKeys.hostSocketId: hostSocketId,
+    SocketPayloadKeys.players: players.map((p) => p.toMap()).toList(),
+    SocketPayloadKeys.status: status.name,
+    SocketPayloadKeys.maxPlayers: maxPlayers,
+    SocketPayloadKeys.currentPlayerIndex: currentPlayerIndex,
   };
 
   OnlineRoom copyWith({
     String? roomCode,
     String? hostSocketId,
-    List<OnlinePlayer>? players,
+    List<Player>? players,
     RoomStatus? status,
     int? maxPlayers,
     int? currentPlayerIndex,
-    int? diceValue,
-    String? winnerPlayerId,
-    List<String>? rankingPlayerIds,
   }) {
     return OnlineRoom(
       roomCode: roomCode ?? this.roomCode,
@@ -91,9 +97,6 @@ class OnlineRoom {
       status: status ?? this.status,
       maxPlayers: maxPlayers ?? this.maxPlayers,
       currentPlayerIndex: currentPlayerIndex ?? this.currentPlayerIndex,
-      diceValue: diceValue ?? this.diceValue,
-      winnerPlayerId: winnerPlayerId ?? this.winnerPlayerId,
-      rankingPlayerIds: rankingPlayerIds ?? this.rankingPlayerIds,
     );
   }
 }

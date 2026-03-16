@@ -39,6 +39,8 @@ dependencies:
 #  audioplayers: ^6.6.0
   just_audio: ^0.10.5
   socket_io_client:
+  share_plus:
+  url_launcher:
 
 
 dev_dependencies:

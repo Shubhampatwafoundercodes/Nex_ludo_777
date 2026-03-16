@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
+import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/piece.dart';
 import 'package:ludo_game/ludo_game/constant/widget/pawn_widget.dart';
@@ -7,28 +8,22 @@ import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
 import 'package:provider/provider.dart';
 
-// ──────────────────────────────────────────────────────────
-// ONLINE PAWN LAYER
-// OfflinePawnLayer ka exact mirror
-// 🔑 Sirf 2 cheezein alag:
-//   1. context.watch<OnlineGameProvider>()
-//   2. isActive = game.canSelectPiece(piece)
-//      (isMyTurn + socketId + phase + canMove sab ek mein)
-// ──────────────────────────────────────────────────────────
+
+
 class OnlinePawnLayer extends StatelessWidget {
   final double boardSize;
+
   const OnlinePawnLayer({super.key, required this.boardSize});
 
   @override
   Widget build(BuildContext context) {
-    final game  = context.watch<OnlineGameProvider>();
+    final game = context.watch<OnlineGameProvider>();
     if (!game.isGameStarted) return const SizedBox();
-    final theme = context.read<AssetThemeService>().theme;
 
-    final cellSize     = BoardConfig.calculateCellSize(boardSize);
+    final theme = context.read<AssetThemeService>().theme;
+    final cellSize = BoardConfig.calculateCellSize(boardSize);
     final basePawnSize = BoardConfig.calculateBoardPawnSize(cellSize);
 
-    // Moving piece separately track karo
     Piece? movingPiece;
     for (final p in game.players) {
       for (final piece in p.pieces) {
@@ -40,7 +35,6 @@ class OnlinePawnLayer extends StatelessWidget {
       if (movingPiece != null) break;
     }
 
-    // Moving piece ko cellMap mein mat daalo
     final Map<int, List<Piece>> cellMap = {};
     for (final p in game.players) {
       for (final piece in p.pieces) {
@@ -51,13 +45,12 @@ class OnlinePawnLayer extends StatelessWidget {
       }
     }
 
-    // Normal pawns
     final List<Widget> pawnWidgets = cellMap.entries.expand((entry) {
       final position = entry.key;
-      final pieces   = entry.value;
+      final pieces = entry.value;
 
       final cellCenter = BoardConfig.getCellCenterOffset(position, cellSize);
-      final count      = pieces.length;
+      final count = pieces.length;
 
       double sizeFactor = 1.0;
       if (count == 2) sizeFactor = 0.8;
@@ -66,8 +59,10 @@ class OnlinePawnLayer extends StatelessWidget {
 
       final sorted = [...pieces]
         ..sort((a, b) {
-          if (a.position != b.position) return a.position.compareTo(b.position);
-          final cur     = game.currentPlayer?.color;
+          if (a.position != b.position) {
+            return a.position.compareTo(b.position);
+          }
+          final cur = game.currentPlayer?.color;
           final aActive = a.color == cur;
           final bActive = b.color == cur;
           if (aActive && !bActive) return 1;
@@ -78,12 +73,18 @@ class OnlinePawnLayer extends StatelessWidget {
       return List.generate(pieces.length, (i) {
         final piece = sorted[sorted.length - 1 - i];
 
-        // 🔑 Online mein sirf canSelectPiece use karo
-        // Offline mein isHumanTurn + isCurrentPlayerPiece + phase alag tha
-        final isActive = game.canSelectPiece(piece);
+        final isCurrentPlayerPiece = piece.color == game.currentPlayer?.color;
+        final isActive = isCurrentPlayerPiece &&
+            game.isMyTurn &&
+            game.phase == GamePhase.selectingPiece &&
+            GameHelper.canPieceMove(
+              piece: piece,
+              diceValue: game.diceValue,
+              playerColor: piece.color,
+            );
 
         final pawnSize = basePawnSize * sizeFactor;
-        final anchor   = BoardConfig.pawnFootAnchor(pawnSize);
+        final anchor = BoardConfig.pawnFootAnchor(pawnSize);
 
         final offset = piece.isFinished
             ? BoardConfig.getPassingPawnOffset(i, pieces.length, pawnSize)
@@ -100,27 +101,28 @@ class OnlinePawnLayer extends StatelessWidget {
               : const Duration(milliseconds: 250),
           curve: piece.isBeingKilled ? Curves.linear : Curves.easeOutBack,
           left: cellCenter.dx - anchor.dx + offset.dx,
-          top:  cellCenter.dy - anchor.dy + offset.dy,
+          top: cellCenter.dy - anchor.dy + offset.dy,
           child: PawnWidget(
             piece: piece,
             pawnSize: pawnSize,
             isActive: isActive,
-            pawnImagePath: theme.getPawnImage(
-              GameHelper.homeAreaFromColor(piece.color),
-            ),
+            pawnImagePath:
+            theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
+            // Sirf active (meri turn + meri piece) pe tap kaam karega
             onTap: isActive ? () => game.movePiece(piece) : null,
           ),
         );
       });
     }).toList();
 
-    // Moving pawn — sabse last (sabke upar)
     if (movingPiece != null) {
-      final piece      = movingPiece;
+      final piece = movingPiece;
       final displayPos = piece.displayPositionPassingPieces;
       final cellCenter = BoardConfig.getCellCenterOffset(displayPos, cellSize);
-      final pawnSize   = basePawnSize;
-      final anchor     = BoardConfig.pawnFootAnchor(pawnSize);
+
+      final pawnSize = basePawnSize;
+      final anchor = BoardConfig.pawnFootAnchor(pawnSize);
+      const offset = Offset.zero;
 
       pawnWidgets.add(
         AnimatedPositioned(
@@ -129,21 +131,23 @@ class OnlinePawnLayer extends StatelessWidget {
               ? const Duration(milliseconds: 35)
               : const Duration(milliseconds: 250),
           curve: piece.isBeingKilled ? Curves.linear : Curves.easeOutBack,
-          left: cellCenter.dx - anchor.dx,
-          top:  cellCenter.dy - anchor.dy,
+          left: cellCenter.dx - anchor.dx + offset.dx,
+          top: cellCenter.dy - anchor.dy + offset.dy,
           child: PawnWidget(
             piece: piece,
             pawnSize: pawnSize,
             isActive: false,
-            pawnImagePath: theme.getPawnImage(
-              GameHelper.homeAreaFromColor(piece.color),
-            ),
+            pawnImagePath:
+            theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
             onTap: null,
           ),
         ),
       );
     }
 
-    return Stack(clipBehavior: Clip.none, children: pawnWidgets);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: pawnWidgets,
+    );
   }
 }
