@@ -1,7 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:ludo_game/generated/assets.dart';
-import 'package:ludo_game/ludo_game/ui/ludo_set_up_screen.dart';
+import 'package:ludo_game/ludo_game/ui/login_screen.dart';
+import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -35,7 +36,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     /// Navigate after 3 seconds
     Future.delayed(const Duration(seconds: 3), () {
-      Navigator.pushReplacement(context, CupertinoPageRoute(builder: (context)=>LudoHomeScreen()));
+      Navigator.pushReplacement(context, CupertinoPageRoute(builder: (context)=>PremiumLudoLogin()));
     });
   }
 

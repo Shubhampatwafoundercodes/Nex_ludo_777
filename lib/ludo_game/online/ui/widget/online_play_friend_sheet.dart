@@ -10,18 +10,7 @@ import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_botto
 import 'package:ludo_game/res/const_text.dart';
 import 'package:provider/provider.dart';
 
-// ════════════════════════════════════════════════════════════════
-// OnlineFriendsSheet — "Play with Friends" bottom sheet
-//
-// NOTE: Name field removed — random name generate hoga
-// TODO: Baad mein profile API se naam aayega
-//
-// TABS:
-//   ➕ Create Room  (default)
-//   🔑 Join Room
-// ════════════════════════════════════════════════════════════════
 
-// ── Random name generator — profile API lagane tak ──
 String generateRandomName() {
   const adjectives = ['Lucky', 'Swift', 'Bold', 'Cool', 'Brave', 'Sharp', 'Wild', 'Calm'];
   const nouns      = ['Tiger', 'Eagle', 'Wolf', 'Lion', 'Hawk', 'Bear', 'Fox', 'Panda'];
@@ -39,10 +28,9 @@ class OnlineFriendsSheet extends StatefulWidget {
   State<OnlineFriendsSheet> createState() => _OnlineFriendsSheetState();
 }
 
-class _OnlineFriendsSheetState extends State<OnlineFriendsSheet>
-    with SingleTickerProviderStateMixin {
+class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTickerProviderStateMixin {
   late final TabController _tab;
-  late final String _playerName; // random — profile API aane tak
+  late final String _playerName;
 
   final _codeCtrl     = TextEditingController();
   int _selectedAmount = 0;

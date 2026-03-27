@@ -108,7 +108,6 @@ class OnlinePawnLayer extends StatelessWidget {
             isActive: isActive,
             pawnImagePath:
             theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
-            // Sirf active (meri turn + meri piece) pe tap kaam karega
             onTap: isActive ? () => game.movePiece(piece) : null,
           ),
         );

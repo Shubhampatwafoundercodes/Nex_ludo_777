@@ -249,14 +249,11 @@ class OnlineGameProvider extends ChangeNotifier {
     await _audio.stopDiceSound();
 
     if (!isMyTurn) {
-      // Remote player ki animation complete — waitingForDice nahi karo
-      // turnChanged aayega wahan se handle hoga
       _phase = GamePhase.selectingPiece;
       notifyListeners();
       return;
     }
 
-    // MY TURN — offline jaisa
     final validPieces = _getValidPieces();
 
     if (!_hasAnyValidMove()) {
@@ -548,7 +545,6 @@ class OnlineGameProvider extends ChangeNotifier {
           .firstWhere((p) => p?.color == nextColor, orElse: () => null);
 
       if (nextPlayer != null) {
-        // Offline jaisa: won ya left skip karo
         if (!nextPlayer.hasWon && !nextPlayer.hasLeft) {
           _currentPlayerIndex = players.indexOf(nextPlayer);
           break;
@@ -586,7 +582,6 @@ class OnlineGameProvider extends ChangeNotifier {
       });
     }
 
-    // Sirf 1 active player bacha → auto rank (offline jaisa)
     if (activePlayers.length == 1) {
       final lastRemaining = activePlayers.first;
       if (!_rankings.any((r) => r.id == lastRemaining.id)) {
@@ -612,7 +607,6 @@ class OnlineGameProvider extends ChangeNotifier {
       return;
     }
 
-    // 0 active players (offline jaisa)
     if (activePlayers.isEmpty) {
       if (_winner == null && _rankings.isNotEmpty) _winner = _rankings.first;
       _phase = GamePhase.gameOver;
@@ -723,7 +717,6 @@ class OnlineGameProvider extends ChangeNotifier {
       await _audio.play(AudioEvent.pawnSafe);
       await Future.delayed(const Duration(milliseconds: 200));
     } else {
-      // Step by step — offline jaisa 260ms
       for (final pos in positions) {
         _updatePiece(piece, pos, playerIdx);
         _audio.playMoveStep();
@@ -746,10 +739,10 @@ class OnlineGameProvider extends ChangeNotifier {
 
   // ── Remote piece killed ──
   Future<void> _onRemotePieceKilled(dynamic data) async {
-    if (isMyTurn) return; // mera kill already locally animate hua
+    if (isMyTurn) return;
     final map = _toMap(data); if (map == null) return;
 
-    final pieceId   = map['pieceId'] as String? ?? '';
+    final pieceId   = map[SocketPayloadKeys.pieceId] as String? ?? '';
     final playerIdx = _findPlayerIdxByPieceId(pieceId);
     if (playerIdx == null) return;
     final piece = _findPieceById(pieceId, playerIdx);
@@ -760,7 +753,6 @@ class OnlineGameProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ── Turn changed — HAMESHA SUNO (mera bhi, doosre ka bhi) ──
   void _onRemoteTurnChanged(dynamic data) {
     final map        = _toMap(data); if (map == null) return;
     final newIndex   = map['currentPlayerIndex'] as int?  ?? 0;
@@ -779,7 +771,6 @@ class OnlineGameProvider extends ChangeNotifier {
     if (isMyTurn) return;
     debugPrint('📵 [REMOTE] No valid moves');
     notifyListeners();
-    // turnChanged aayega → wahan phase reset hoga
   }
 
   // ── Remote player won ──
@@ -860,7 +851,6 @@ class OnlineGameProvider extends ChangeNotifier {
     }).toList();
     _room = _room!.copyWith(players: updatedPlayers);
 
-    // Agar eliminated player current player tha → end turn (offline jaisa)
     if (currentPlayer?.socketId == socketId &&
         isMyTurn &&
         _phase != GamePhase.gameOver) {
@@ -872,6 +862,7 @@ class OnlineGameProvider extends ChangeNotifier {
 
   // ════════════════════════════════════════════════════════════════
   // PUBLIC UI HELPERS — offline jaisi same API
+
   // ════════════════════════════════════════════════════════════════
 
   bool canSelectPiece(Piece piece) {

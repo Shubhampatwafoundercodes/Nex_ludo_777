@@ -7,7 +7,7 @@ import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/ui/ludo_board_design/online_ludo_board.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_game_setting_screen.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_winner_popup.dart';
-import 'package:ludo_game/ludo_game/ui/ludo_set_up_screen.dart';
+import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/exit_app_bottom_sheet.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/game_setting_toggle_btn_widget.dart';
 import 'package:ludo_game/res/const_text.dart';
@@ -107,7 +107,6 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>
                 // ── BOARD ──
                 const Center(child: OnlineLudoBoard()),
 
-                // ── SETTINGS BUTTON — offline jaisa ──
                 Positioned(
                   top: MediaQuery.of(context).padding.top + 12,
                   right: 16,

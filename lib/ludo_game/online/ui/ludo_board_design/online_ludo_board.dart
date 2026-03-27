@@ -55,7 +55,6 @@ class _OnlineLudoBoardState extends State<OnlineLudoBoard> {
                   aspectRatio: 1,
                   child: Stack(
                     children: [
-                      // ── GRID CELLS — offline jaisa ──
                       GridView.count(
                         crossAxisCount: BoardConfig.boardSize,
                         crossAxisSpacing: 0,
