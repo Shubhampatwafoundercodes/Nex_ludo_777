@@ -7,8 +7,8 @@ import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_common_widget.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_matching_screen.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_play_friend_sheet.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
-import 'package:ludo_game/res/const_text.dart';
 import 'package:provider/provider.dart';
 
 // ════════════════════════════════════════════════════════════════

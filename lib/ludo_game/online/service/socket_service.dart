@@ -92,6 +92,79 @@ class SocketService {
   // ================================================================
   // emit() — Server ko event bhejo
   // ================================================================
+
+
+
+  // ================================================================
+  void emitWithAck(
+      String event,
+      dynamic data, {
+        required Function(dynamic ackData) callback,
+        Duration timeout = const Duration(seconds: 8),
+        VoidCallback? onTimeout,
+      }) {
+    if (_socket == null || !_isConnected) {
+      debugPrint('⚠️ Cannot emitWithAck "$event" — not connected');
+      // Not connected pe bhi callback call karo taaki UI stuck na rahe
+      callback(null);
+      return;
+    }
+
+    debugPrint('📤 EMIT_ACK: $event | $data');
+
+    bool ackReceived = false;
+
+    final timer = Timer(timeout, () {
+      if (!ackReceived) {
+        ackReceived = true;
+        debugPrint('⏰ ACK timeout for "$event" — proceeding without ACK');
+        onTimeout?.call();
+        callback(null);
+      }
+    });
+
+    _socket!.emitWithAck(event, data, ack: (dynamic ackData) {
+      if (ackReceived) return;
+      ackReceived = true;
+      timer.cancel();
+      debugPrint('✅ ACK received for "$event" | $ackData');
+      callback(ackData);
+    });
+  }
+  // ================================================================
+  // emitWithAckFuture() — Future-based version (async/await ke liye)
+  //
+  // USAGE:
+  //   final ack = await socket.emitWithAckFuture(
+  //     SocketEvents.diceRolled,
+  //     {'roomCode': 'AB12CD', 'diceValue': 4},
+  //   );
+  //   if (ack != null) { ... }
+  // ================================================================
+  Future<dynamic> emitWithAckFuture(
+      String event,
+      dynamic data, {
+        Duration timeout = const Duration(seconds: 8),
+      }) {
+    final completer = Completer<dynamic>();
+
+    emitWithAck(
+      event,
+      data,
+      callback: (ackData) {
+        if (!completer.isCompleted) completer.complete(ackData);
+      },
+      timeout: timeout,
+      onTimeout: () {
+        if (!completer.isCompleted) completer.complete(null);
+      },
+    );
+
+    return completer.future;
+  }
+
+
+
   void emit(String event, [dynamic data]) {
     if (_socket == null || !_isConnected) {
       debugPrint('⚠️ Cannot emit "$event" — not connected');
@@ -112,14 +185,14 @@ class SocketService {
   }
 
   // ================================================================
-  // off() — Event listener hatao
+  // off() — Event listener
   // ================================================================
   void off(String event) {
     _socket?.off(event);
   }
 
   // ================================================================
-  // offAll() — Sab game listeners hatao (screen dispose pe)
+  // offAll() — Sab game listeners
   // ================================================================
   void offGameListeners() {
     final gameEvents = [

@@ -2,9 +2,9 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 
 import 'package:ludo_game/main.dart';
-import 'package:ludo_game/res/const_text.dart';
 
 
 

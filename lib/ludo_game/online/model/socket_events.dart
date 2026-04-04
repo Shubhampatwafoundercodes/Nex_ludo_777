@@ -108,6 +108,7 @@ class SocketPayloadKeys {
 
   // ── Dice ──
   static const String diceValue          = 'diceValue';
+  static const String consecutiveSixes          = 'consecutiveSixes';
 
   // ── Movement ──
   static const String positions          = 'positions';      // List<int>

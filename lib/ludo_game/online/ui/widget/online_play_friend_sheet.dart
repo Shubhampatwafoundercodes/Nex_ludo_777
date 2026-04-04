@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_common_widget.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_lobby_screen.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
-import 'package:ludo_game/res/const_text.dart';
 import 'package:provider/provider.dart';
 
 
@@ -99,7 +99,7 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
         mainAxisSize: MainAxisSize.min,
         children: [
           // ── Title ──
-          const ConstText(
+           ConstText(
             text: 'PLAY WITH FRIENDS',
             color: Color(0xFFFFD700),
             fontSize: 20,

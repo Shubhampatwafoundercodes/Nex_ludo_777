@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/animation/animation_ludo_home_screen_common.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/game_action_btn.dart';
 import 'package:ludo_game/ludo_game/ui/otp_screen.dart';
 import 'package:ludo_game/ludo_game/ui/provider/auth_provider.dart';
 import 'package:ludo_game/main.dart';
-import 'package:ludo_game/res/const_text.dart';
 
 import 'package:provider/provider.dart';
 
@@ -15,25 +15,22 @@ class PremiumLudoLogin extends StatelessWidget {
   final TextEditingController phoneCtrl = TextEditingController();
 
   Future<void> _sendOtp(BuildContext context) async {
-    final phone = phoneCtrl.text.trim();
-    final auth = context.read<AuthProvider>();
-
-    await auth.sendOtp(phone);
+    final vm = context.read<AuthProvider>();
+    await vm.sendOtp(phoneCtrl.text.trim());
 
     if (!context.mounted) return;
-    if (auth.state == AuthState.otpSent) {
+    if (vm.state == AuthState.otpSent) {
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => ChangeNotifierProvider.value(
-            value: auth,
-            child: OtpVerifyScreen(phone: phone),
+            value: vm,
+            child: OtpVerifyScreen(phone: phoneCtrl.text.trim()),
           ),
         ),
       );
     }
   }
-
   @override
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
@@ -202,18 +199,18 @@ class PremiumLudoLogin extends StatelessWidget {
                             ),
                   
                             // Error
-                            if (auth.state == AuthState.error) ...[
-                              const SizedBox(height: 8),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: ConstText(
-                                  text: auth.errorMsg,
-                                  color: Colors.redAccent,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+                            // if (auth.state == AuthState.error) ...[
+                            //   const SizedBox(height: 8),
+                            //   Align(
+                            //     alignment: Alignment.centerLeft,
+                            //     child: ConstText(
+                            //       text: auth.errorMsg,
+                            //       color: Colors.redAccent,
+                            //       fontSize: 11,
+                            //       fontWeight: FontWeight.w600,
+                            //     ),
+                            //   ),
+                            // ],
                   
                             const SizedBox(height: 24),
                   

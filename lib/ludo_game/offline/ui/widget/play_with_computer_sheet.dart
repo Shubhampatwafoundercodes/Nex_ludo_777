@@ -7,9 +7,9 @@ import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
 import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
 import 'package:ludo_game/ludo_game/offline/ui/ludo_offline_screen.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/game_action_btn.dart';
-import 'package:ludo_game/res/const_text.dart';
 import 'package:provider/provider.dart';
 
 class PlayWithComputerSheet extends StatefulWidget {
@@ -332,14 +332,6 @@ class _PlayerPreview extends StatelessWidget {
   final List<Player> players;
   const _PlayerPreview({required this.players});
 
-  String _pawnImg(PlayerColor c) {
-    switch (c) {
-      case PlayerColor.red:    return Assets.pawnsPawnRed;
-      case PlayerColor.green:  return Assets.pawnsPawnGreen;
-      case PlayerColor.blue:   return Assets.pawnsPawnBlue;
-      case PlayerColor.yellow: return Assets.pawnsPawnYellow;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -369,7 +361,7 @@ class _PlayerPreview extends StatelessWidget {
                     color: accent.withOpacity(0.15),
                     border: Border.all(color: accent.withOpacity(0.5), width: 1.5),
                   ),
-                  child: Image.asset(_pawnImg(p.color), fit: BoxFit.contain),
+                  child: Image.asset(GameHelper().pawnImage(p.color), fit: BoxFit.contain),
                 ),
                 const SizedBox(width: 10),
                 // Name

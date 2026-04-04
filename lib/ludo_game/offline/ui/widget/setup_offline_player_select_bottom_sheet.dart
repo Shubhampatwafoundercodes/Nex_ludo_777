@@ -10,9 +10,9 @@ import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart'
 import 'package:ludo_game/ludo_game/offline/provider/set_up_provider.dart' show SetupProvider;
 import 'package:ludo_game/ludo_game/offline/ui/ludo_offline_screen.dart';
 import 'package:ludo_game/ludo_game/offline/ui/widget/name_field_widget.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/game_action_btn.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
-import 'package:ludo_game/res/const_text.dart';
 import 'package:provider/provider.dart';
 
 class SetupOfflinePlayerSelectBottomSheet extends StatefulWidget {
@@ -74,10 +74,10 @@ class _SetupBottomSheetState extends State<SetupOfflinePlayerSelectBottomSheet> 
 
   String _pawnImage(PlayerColor c) {
     switch (c) {
-      case PlayerColor.red:    return Assets.pawnsPawnRed;
-      case PlayerColor.green:  return Assets.pawnsPawnGreen;
-      case PlayerColor.blue:   return Assets.pawnsPawnBlue;
-      case PlayerColor.yellow: return Assets.pawnsPawnYellow;
+      case PlayerColor.red:    return Assets.assets.images.pawns.pawnRed.path;
+      case PlayerColor.green:  return Assets.assets.images.pawns.pawnGreen.path;
+      case PlayerColor.blue:   return Assets.assets.images.pawns.pawnBlue.path;
+      case PlayerColor.yellow: return Assets.assets.images.pawns.pawnYellow.path;
     }
   }
 

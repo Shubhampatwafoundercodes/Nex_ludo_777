@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:ludo_game/generated/assets.dart';
 import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/constant/model/piece.dart';
@@ -280,7 +281,14 @@ class GameHelper {
     }
     return null;
   }
-
+  String pawnImage(PlayerColor c) {
+    switch (c) {
+      case PlayerColor.red:    return Assets.assets.images.pawns.pawnRed.path;
+      case PlayerColor.green:  return Assets.assets.images.pawns.pawnGreen.path;
+      case PlayerColor.blue:   return Assets.assets.images.pawns.pawnBlue.path;
+      case PlayerColor.yellow: return Assets.assets.images.pawns.pawnYellow.path;
+    }
+  }
 
   // ══════════════════════════════════════════════════════════
   // COLOR CONVERSION

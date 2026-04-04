@@ -10,7 +10,7 @@ import 'package:ludo_game/ludo_game/constant/widget/board_home_pawn_circular_ani
 import 'package:ludo_game/ludo_game/constant/widget/pawn_widget.dart';
 
 import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
-import 'package:ludo_game/res/const_text.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 
 import 'package:provider/provider.dart';
 

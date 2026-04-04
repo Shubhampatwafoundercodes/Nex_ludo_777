@@ -7,19 +7,28 @@ import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_lobby_provider.dart';
 import 'package:ludo_game/ludo_game/ui/provider/auth_provider.dart';
+import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
 import 'package:ludo_game/ludo_game/ui/splash_screen.dart';
 
 import 'package:provider/provider.dart';
+
+import 'ludo_game/ui/provider/user_provider.dart';
 double screenWidth = 0;
 double screenHeight = 0;
 
 void main()async {
   WidgetsFlutterBinding.ensureInitialized();
-
   await AudioService.instance.init();
   runApp(const MyApp());
 }
 
+
+
+
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+UserProvider?  globalUserProvider;
+AuthProvider?  globalAuthProvider;
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -27,20 +36,25 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => UserProvider(),),
+        ChangeNotifierProvider(create: (_) => AuthProvider(),),
+        ChangeNotifierProvider(create: (_) => ProfileProvider(),),
         ChangeNotifierProvider(create: (_) => OfflineGameProvider(),),
         ChangeNotifierProvider(create: (_) => OnlineGameProvider(),),
         ChangeNotifierProvider(create: (_) => OnlineLobbyProvider(),),
         ChangeNotifierProvider(create: (_) => SetupProvider(),),
         ChangeNotifierProvider(create: (_) => AssetThemeService(),),
-        ChangeNotifierProvider(create: (_) => AuthProvider(),),
-        ChangeNotifierProvider(create: (_) => UserProvider(),),
+
       ],
       child:  LayoutBuilder(
         builder: (context, constraints) {
          screenWidth = constraints.maxWidth;
           screenHeight = constraints.maxHeight;
+         globalUserProvider = context.read<UserProvider>();
+         globalAuthProvider = context.read<AuthProvider>();
           return MaterialApp(
             debugShowCheckedModeBanner: false,
+            navigatorKey: navigatorKey,
             title: 'Ludo Game',
             theme: ThemeData(
               useMaterial3: true,

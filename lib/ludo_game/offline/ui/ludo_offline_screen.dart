@@ -92,8 +92,10 @@ class _LudoOfflineScreenState extends State<LudoOfflineScreen> with WidgetsBindi
         child: Scaffold(
           body: Container(
             decoration: BoxDecoration(
-                image: DecorationImage(image: AssetImage(Assets.uiImageLudobg),fit: BoxFit.fill)
-            ),
+                image: DecorationImage(
+                  image: Assets.assets.uiImage.ludobg.provider(),
+                  fit: BoxFit.fill,
+                )            ),
             child: Stack(
               alignment: AlignmentGeometry.center,
               // mainAxisAlignment: MainAxisAlignment.center,

@@ -7,10 +7,10 @@ import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/ui/ludo_board_design/online_ludo_board.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_game_setting_screen.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_winner_popup.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/exit_app_bottom_sheet.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/game_setting_toggle_btn_widget.dart';
-import 'package:ludo_game/res/const_text.dart';
 import 'package:provider/provider.dart';
 
 
@@ -97,7 +97,7 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>
           body: Container(
             decoration: BoxDecoration(
               image: DecorationImage(
-                image: AssetImage(Assets.uiImageLudobg),
+                image: AssetImage(Assets.assets.uiImage.ludobg.path),
                 fit: BoxFit.fill,
               ),
             ),
@@ -129,7 +129,7 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>
                         color: Colors.red.shade700,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Row(
+                      child:  Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.wifi_off, color: Colors.white, size: 16),

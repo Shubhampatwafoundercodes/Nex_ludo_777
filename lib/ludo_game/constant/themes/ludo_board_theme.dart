@@ -154,6 +154,156 @@ class AssetTheme {
 }
 
 
+// class AssetThemes {
+//
+//   /// 🟤 CLASSIC
+//   static const AssetTheme classic = AssetTheme(
+//     name: 'Classic',
+//     description: 'Traditional Ludo board',
+//
+//     // HOMES (COMMON)
+//     redHome: Assets.homesRedHome,
+//     greenHome: Assets.homesGreenHome,
+//     blueHome: Assets.homesBlueHome,
+//     yellowHome: Assets.homesYellowHome,
+//
+//     // CENTER (THEME BASED)
+//     centerRectangle: Assets.homesCenterRectangle,
+//
+//     // ARROWS (COMMON)
+//     redArrow: Assets.arrowsRed,
+//     greenArrow: Assets.arrowsGreen,
+//     blueArrow: Assets.arrowsBlue,
+//     yellowArrow: Assets.arrowsYellow,
+//
+//     // PATH (COMMON)
+//     redPath: Assets.pathRed1,
+//     greenPath: Assets.pathGreen1,
+//     bluePath: Assets.pathBlue1,
+//     yellowPath: Assets.pathYellow1,
+//
+//     // STOPS (COMMON)
+//     commonStop: Assets.stopsCommon,
+//     redHomeStop: Assets.stopsRedHomeStop1,
+//     greenHomeStop: Assets.stopsGreenHomeStop1,
+//     blueHomeStop: Assets.stopsBlueHomeStop1,
+//     yellowHomeStop: Assets.stopsYellowHomeStop1,
+//
+//     // 🔥 PAWNS
+//     redPawn: Assets.pawnsRedPawn,
+//     greenPawn: Assets.pawnsGreenPawn,
+//     bluePawn: Assets.pawnsBluePawn,
+//     yellowPawn: Assets.pawnsYellowPawn,
+//
+//
+//
+//     pieceBackground: Assets.pathWhitePiece,
+//
+//     backgroundColor: Color(0xFFF5F5DC),
+//     boardBorderColor: Color(0xFF8B4513),
+//     pathColor: Colors.white,
+//     homeAreaColor: Color(0xFFE6E6FA),
+//     centerColor: Color(0xFFDDA0DD),
+//     playerColors: [Colors.red, Colors.green, Colors.blue, Colors.yellow],
+//   );
+//
+//   /// 🌈 COLORFUL
+//   static final AssetTheme colorful = AssetTheme(
+//     name: 'Colorful',
+//     description: 'Bright & playful board',
+//
+//     redHome: Assets.homesRedHome1,
+//     greenHome: Assets.homesGreenHome1,
+//     blueHome: Assets.homesBlueHome1,
+//     yellowHome: Assets.homesYellowHome1,
+//
+//     centerRectangle: Assets.homesCenterRectangle,
+//
+//     redArrow: Assets.arrowsRed1Arr,
+//     greenArrow: Assets.arrowsGreen1Arr,
+//     blueArrow: Assets.arrowsBlue1Arr,
+//     yellowArrow: Assets.arrowsYellow1Arr,
+//
+//     redPath: Assets.pathRed1,
+//     greenPath: Assets.pathGreen1,
+//     bluePath: Assets.pathBlue1,
+//     yellowPath: Assets.pathYellow1,
+//
+//     commonStop: Assets.stopsCommonStop1,
+//     redHomeStop: Assets.stopsRedHomeStop1,
+//     greenHomeStop: Assets.stopsGreenHomeStop1,
+//     blueHomeStop: Assets.stopsBlueHomeStop1,
+//     yellowHomeStop: Assets.stopsYellowHomeStop1,
+//
+//     redPawn: Assets.pawnsPawnRed,
+//     greenPawn: Assets.pawnsPawnGreen,
+//     bluePawn: Assets.pawnsPawnBlue,
+//     yellowPawn: Assets.pawnsPawnYellow,
+//     pieceBackground: Assets.pathWhitePiece1,
+//
+//     backgroundColor: const Color(0xFFFFF8DC),
+//     boardBorderColor: Colors.pink,
+//     pathColor: Colors.white,
+//     homeAreaColor: Colors.cyanAccent,
+//     centerColor: Colors.pinkAccent,
+//     playerColors: const [
+//       Colors.pink,
+//       Colors.greenAccent,
+//       Colors.blueAccent,
+//       Colors.amber,
+//     ],
+//   );
+//
+//   /// 🪵 WOODEN
+//   static const AssetTheme wooden = AssetTheme(
+//     name: 'Wooden',
+//     description: 'Premium wooden style',
+//
+//     redHome: Assets.homesRedHome,
+//     greenHome: Assets.homesGreenHome,
+//     blueHome: Assets.homesBlueHome,
+//     yellowHome: Assets.homesYellowHome,
+//
+//     centerRectangle: Assets.boardsClassicBoard,
+//
+//     redArrow: Assets.arrowsRed,
+//     greenArrow: Assets.arrowsGreen,
+//     blueArrow: Assets.arrowsBlue,
+//     yellowArrow: Assets.arrowsYellow,
+//
+//     redPath: Assets.pathRed1,
+//     greenPath: Assets.pathGreen1,
+//     bluePath: Assets.pathBlue1,
+//     yellowPath: Assets.pathYellow1,
+//
+//     commonStop: Assets.stopsCommon,
+//     redHomeStop: Assets.stopsRedHomeStop1,
+//     greenHomeStop: Assets.stopsGreenHomeStop1,
+//     blueHomeStop: Assets.stopsBlueHomeStop1,
+//     yellowHomeStop: Assets.stopsYellowHomeStop1,
+//
+//     // 🔥 PAWNS
+//     redPawn: Assets.pawnsPawnRed,
+//     greenPawn: Assets.pawnsPawnGreen,
+//     bluePawn: Assets.pawnsPawnBlue,
+//     yellowPawn: Assets.pawnsPawnYellow,
+//     pieceBackground: Assets.pathWhitePiece,
+//
+//     backgroundColor: Color(0xFFDEB887),
+//     boardBorderColor: Color(0xFF8B4513),
+//     pathColor: Color(0xFFF5DEB3),
+//     homeAreaColor: Color(0xFFD2B48C),
+//     centerColor: Color(0xFFCD853F),
+//     playerColors: [
+//       Color(0xFFCD5C5C),
+//       Color(0xFF6B8E23),
+//       Color(0xFF4682B4),
+//       Color(0xFFDAA520),
+//     ],
+//   );
+//
+//   static List<AssetTheme> all() => [classic, colorful, wooden];
+// }
 class AssetThemes {
 
   /// 🟤 CLASSIC
@@ -161,43 +311,41 @@ class AssetThemes {
     name: 'Classic',
     description: 'Traditional Ludo board',
 
-    // HOMES (COMMON)
-    redHome: Assets.homesRedHome,
-    greenHome: Assets.homesGreenHome,
-    blueHome: Assets.homesBlueHome,
-    yellowHome: Assets.homesYellowHome,
+    // HOMES
+    redHome:    'assets/images/homes/red_home.png',
+    greenHome:  'assets/images/homes/green_home.png',
+    blueHome:   'assets/images/homes/blue_home.png',
+    yellowHome: 'assets/images/homes/yellow_home.png',
 
-    // CENTER (THEME BASED)
-    centerRectangle: Assets.homesCenterRectangle,
+    // CENTER
+    centerRectangle: 'assets/images/homes/center_rectangle.png',
 
-    // ARROWS (COMMON)
-    redArrow: Assets.arrowsRed,
-    greenArrow: Assets.arrowsGreen,
-    blueArrow: Assets.arrowsBlue,
-    yellowArrow: Assets.arrowsYellow,
+    // ARROWS
+    redArrow:    'assets/images/arrows/red.png',
+    greenArrow:  'assets/images/arrows/green.png',
+    blueArrow:   'assets/images/arrows/blue.png',
+    yellowArrow: 'assets/images/arrows/yellow.png',
 
-    // PATH (COMMON)
-    redPath: Assets.pathRed1,
-    greenPath: Assets.pathGreen1,
-    bluePath: Assets.pathBlue1,
-    yellowPath: Assets.pathYellow1,
+    // PATH
+    redPath:    'assets/images/path/red_1.png',
+    greenPath:  'assets/images/path/green_1.png',
+    bluePath:   'assets/images/path/blue_1.png',
+    yellowPath: 'assets/images/path/yellow_1.png',
 
-    // STOPS (COMMON)
-    commonStop: Assets.stopsCommon,
-    redHomeStop: Assets.stopsRedHomeStop1,
-    greenHomeStop: Assets.stopsGreenHomeStop1,
-    blueHomeStop: Assets.stopsBlueHomeStop1,
-    yellowHomeStop: Assets.stopsYellowHomeStop1,
+    // STOPS
+    commonStop:      'assets/images/stops/common.png',
+    redHomeStop:     'assets/images/stops/red_home_stop_1.png',
+    greenHomeStop:   'assets/images/stops/green_home_stop_1.png',
+    blueHomeStop:    'assets/images/stops/blue_home_stop_1.png',
+    yellowHomeStop:  'assets/images/stops/yellow_home_stop_1.png',
 
-    // 🔥 PAWNS
-    redPawn: Assets.pawnsRedPawn,
-    greenPawn: Assets.pawnsGreenPawn,
-    bluePawn: Assets.pawnsBluePawn,
-    yellowPawn: Assets.pawnsYellowPawn,
+    // PAWNS
+    redPawn:    'assets/images/pawns/red_pawn.png',
+    greenPawn:  'assets/images/pawns/green_pawn.png',
+    bluePawn:   'assets/images/pawns/blue_pawn.png',
+    yellowPawn: 'assets/images/pawns/yellow_pawn.png',
 
-
-
-    pieceBackground: Assets.pathWhitePiece,
+    pieceBackground: 'assets/images/path/white_piece.png',
 
     backgroundColor: Color(0xFFF5F5DC),
     boardBorderColor: Color(0xFF8B4513),
@@ -212,40 +360,41 @@ class AssetThemes {
     name: 'Colorful',
     description: 'Bright & playful board',
 
-    redHome: Assets.homesRedHome1,
-    greenHome: Assets.homesGreenHome1,
-    blueHome: Assets.homesBlueHome1,
-    yellowHome: Assets.homesYellowHome1,
+    redHome:    'assets/images/homes/red_home_1.png',
+    greenHome:  'assets/images/homes/green_home_1.png',
+    blueHome:   'assets/images/homes/blue_home_1.png',
+    yellowHome: 'assets/images/homes/yellow_home_1.png',
 
-    centerRectangle: Assets.homesCenterRectangle,
+    centerRectangle: 'assets/images/homes/center_rectangle.png',
 
-    redArrow: Assets.arrowsRed1Arr,
-    greenArrow: Assets.arrowsGreen1Arr,
-    blueArrow: Assets.arrowsBlue1Arr,
-    yellowArrow: Assets.arrowsYellow1Arr,
+    redArrow:    'assets/images/arrows/red_1_arr.png',
+    greenArrow:  'assets/images/arrows/green_1_arr.png',
+    blueArrow:   'assets/images/arrows/blue_1_arr.png',
+    yellowArrow: 'assets/images/arrows/yellow_1_arr.png',
 
-    redPath: Assets.pathRed1,
-    greenPath: Assets.pathGreen1,
-    bluePath: Assets.pathBlue1,
-    yellowPath: Assets.pathYellow1,
+    redPath:    'assets/images/path/red_1.png',
+    greenPath:  'assets/images/path/green_1.png',
+    bluePath:   'assets/images/path/blue_1.png',
+    yellowPath: 'assets/images/path/yellow_1.png',
 
-    commonStop: Assets.stopsCommonStop1,
-    redHomeStop: Assets.stopsRedHomeStop1,
-    greenHomeStop: Assets.stopsGreenHomeStop1,
-    blueHomeStop: Assets.stopsBlueHomeStop1,
-    yellowHomeStop: Assets.stopsYellowHomeStop1,
+    commonStop:     'assets/images/stops/common_stop_1.png',
+    redHomeStop:    'assets/images/stops/red_home_stop_1.png',
+    greenHomeStop:  'assets/images/stops/green_home_stop_1.png',
+    blueHomeStop:   'assets/images/stops/blue_home_stop_1.png',
+    yellowHomeStop: 'assets/images/stops/yellow_home_stop_1.png',
 
-    redPawn: Assets.pawnsPawnRed,
-    greenPawn: Assets.pawnsPawnGreen,
-    bluePawn: Assets.pawnsPawnBlue,
-    yellowPawn: Assets.pawnsPawnYellow,
-    pieceBackground: Assets.pathWhitePiece1,
+    redPawn:    'assets/images/pawns/pawn_red.png',
+    greenPawn:  'assets/images/pawns/pawn_green.png',
+    bluePawn:   'assets/images/pawns/pawn_blue.png',
+    yellowPawn: 'assets/images/pawns/pawn_yellow.png',
 
-    backgroundColor: Color(0xFFFFF8DC),
+    pieceBackground: 'assets/images/path/white_piece_1.png',
+
+    backgroundColor:  Color(0xFFFFF8DC),
     boardBorderColor: Colors.pink,
-    pathColor: Colors.white,
-    homeAreaColor: Colors.cyanAccent,
-    centerColor: Colors.pinkAccent,
+    pathColor:        Colors.white,
+    homeAreaColor:    Colors.cyanAccent,
+    centerColor:      Colors.pinkAccent,
     playerColors: [
       Colors.pink,
       Colors.greenAccent,
@@ -253,47 +402,47 @@ class AssetThemes {
       Colors.amber,
     ],
   );
-
+  /// 🪵 WOODEN
   /// 🪵 WOODEN
   static const AssetTheme wooden = AssetTheme(
     name: 'Wooden',
     description: 'Premium wooden style',
 
-    redHome: Assets.homesRedHome,
-    greenHome: Assets.homesGreenHome,
-    blueHome: Assets.homesBlueHome,
-    yellowHome: Assets.homesYellowHome,
+    redHome:    'assets/images/homes/red_home.png',
+    greenHome:  'assets/images/homes/green_home.png',
+    blueHome:   'assets/images/homes/blue_home.png',
+    yellowHome: 'assets/images/homes/yellow_home.png',
 
-    centerRectangle: Assets.boardsClassicBoard,
+    centerRectangle: 'assets/images/boards/classic_board.jpg',
 
-    redArrow: Assets.arrowsRed,
-    greenArrow: Assets.arrowsGreen,
-    blueArrow: Assets.arrowsBlue,
-    yellowArrow: Assets.arrowsYellow,
+    redArrow:    'assets/images/arrows/red.png',
+    greenArrow:  'assets/images/arrows/green.png',
+    blueArrow:   'assets/images/arrows/blue.png',
+    yellowArrow: 'assets/images/arrows/yellow.png',
 
-    redPath: Assets.pathRed1,
-    greenPath: Assets.pathGreen1,
-    bluePath: Assets.pathBlue1,
-    yellowPath: Assets.pathYellow1,
+    redPath:    'assets/images/path/red_1.png',
+    greenPath:  'assets/images/path/green_1.png',
+    bluePath:   'assets/images/path/blue_1.png',
+    yellowPath: 'assets/images/path/yellow_1.png',
 
-    commonStop: Assets.stopsCommon,
-    redHomeStop: Assets.stopsRedHomeStop1,
-    greenHomeStop: Assets.stopsGreenHomeStop1,
-    blueHomeStop: Assets.stopsBlueHomeStop1,
-    yellowHomeStop: Assets.stopsYellowHomeStop1,
+    commonStop:     'assets/images/stops/common.png',
+    redHomeStop:    'assets/images/stops/red_home_stop_1.png',
+    greenHomeStop:  'assets/images/stops/green_home_stop_1.png',
+    blueHomeStop:   'assets/images/stops/blue_home_stop_1.png',
+    yellowHomeStop: 'assets/images/stops/yellow_home_stop_1.png',
 
-    // 🔥 PAWNS
-    redPawn: Assets.pawnsPawnRed,
-    greenPawn: Assets.pawnsPawnGreen,
-    bluePawn: Assets.pawnsPawnBlue,
-    yellowPawn: Assets.pawnsPawnYellow,
-    pieceBackground: Assets.pathWhitePiece,
+    redPawn:    'assets/images/pawns/pawn_red.png',
+    greenPawn:  'assets/images/pawns/pawn_green.png',
+    bluePawn:   'assets/images/pawns/pawn_blue.png',
+    yellowPawn: 'assets/images/pawns/pawn_yellow.png',
 
-    backgroundColor: Color(0xFFDEB887),
+    pieceBackground: 'assets/images/path/white_piece.png',
+
+    backgroundColor:  Color(0xFFDEB887),
     boardBorderColor: Color(0xFF8B4513),
-    pathColor: Color(0xFFF5DEB3),
-    homeAreaColor: Color(0xFFD2B48C),
-    centerColor: Color(0xFFCD853F),
+    pathColor:        Color(0xFFF5DEB3),
+    homeAreaColor:    Color(0xFFD2B48C),
+    centerColor:      Color(0xFFCD853F),
     playerColors: [
       Color(0xFFCD5C5C),
       Color(0xFF6B8E23),
@@ -301,7 +450,6 @@ class AssetThemes {
       Color(0xFFDAA520),
     ],
   );
-
   static List<AssetTheme> all() => [classic, colorful, wooden];
 }
 

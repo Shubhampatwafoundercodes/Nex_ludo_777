@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/ui/ludo_online_screen.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_common_widget.dart';
@@ -181,11 +182,11 @@ class _OnlineMatchmakingScreenState extends State<OnlineMatchmakingScreen>
     final others   = game.players.where((p) => !p.isLocalPlayer).toList();
     final maxSlots = _selectedPlayers - 1;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding:  EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: List.generate(maxSlots, (i) => OnlinePlayerSlot(
-          player: i < others.length ? others[i] : null, size: 80,
+          player: i < others.length ? others[i] : null, size: 80,roomCode: game.roomCode,
         )),
       ),
     );

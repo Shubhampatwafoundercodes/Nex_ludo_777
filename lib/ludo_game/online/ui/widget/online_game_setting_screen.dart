@@ -6,10 +6,10 @@ import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/game_setting_toggle_btn_widget.dart';
 import 'package:ludo_game/main.dart';
-import 'package:ludo_game/res/const_text.dart';
 import 'package:provider/provider.dart';
 
 

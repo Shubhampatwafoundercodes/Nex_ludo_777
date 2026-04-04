@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/animation/animation_ludo_home_screen_common.dart';
-import 'package:ludo_game/res/const_text.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -269,27 +269,43 @@ class OnlineTreasureChest extends StatelessWidget {
 class OnlinePlayerSlot extends StatelessWidget {
   final Player? player;
   final double size;
+  final String  roomCode;
 
-  const OnlinePlayerSlot({super.key, required this.player, this.size = 80});
+  const OnlinePlayerSlot({super.key, required this.player,    required this.roomCode, this.size = 80});
+
+  void _openShareSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => _ShareOptionSheet(roomCode: roomCode),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     if (player == null) {
-      return Column(
-        children: [
-          Container(
-            width: size, height: size,
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.3),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withOpacity(0.15), width: 1.5),
+      return GestureDetector(
+        onTap: (){
+
+          _openShareSheet(context);
+        },
+        child: Column(
+          children: [
+            Container(
+              width: size, height: size,
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white.withOpacity(0.3), width: 1.5),
+              ),
+              child: Icon(Icons.person_add_rounded,
+                  color: Colors.white, size: size * 0.38),
             ),
-            child: Icon(Icons.person_add_rounded,
-                color: Colors.white24, size: size * 0.38),
-          ),
-          const SizedBox(height: 4),
-           ConstText(text: 'Waiting...', color: Colors.white30, fontSize: 10),
-        ],
+            const SizedBox(height: 4),
+             ConstText(text: 'Waiting...', color: Colors.white70, fontSize: 12,fontWeight: FontWeight.w600,),
+          ],
+        ),
       );
     }
 
@@ -596,7 +612,7 @@ class _ShareOptionSheetState extends State<_ShareOptionSheet>
       content: const Row(children: [
         Icon(Icons.check_circle, color: Colors.white, size: 16),
         SizedBox(width: 8),
-        Text('Room code copied!'),
+        ConstText(text: 'Room code copied!'),
       ]),
       backgroundColor: Colors.green.shade700,
       behavior: SnackBarBehavior.floating,
@@ -652,13 +668,15 @@ class _ShareOptionSheetState extends State<_ShareOptionSheet>
               ),
 
               // ── Title + code pill ──────────────────────
+              if(widget.roomCode.isNotEmpty)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const ConstText(text: 'Share  ',
                       color: Colors.white, fontSize: 18,
                       fontWeight: FontWeight.w800),
-                  Container(
+                  if(widget.roomCode.isNotEmpty)
+                    Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 6),
                     decoration: BoxDecoration(
@@ -699,7 +717,7 @@ class _ShareOptionSheetState extends State<_ShareOptionSheet>
                 icon: _codeCopied ? Icons.check_rounded : Icons.copy_rounded,
                 iconColor: _codeCopied ? Colors.greenAccent : Colors.white,
                 bgColor: _codeCopied
-                    ? Colors.green.withOpacity(0.2)
+                    ? Colors.green.withOpacity(0.1)
                     : Colors.white.withOpacity(0.08),
                 borderColor: _codeCopied
                     ? Colors.greenAccent.withOpacity(0.5)
@@ -766,7 +784,7 @@ class _ShareOptionSheetState extends State<_ShareOptionSheet>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: bgColor,
+          // color: bgColor,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: borderColor, width: 1),
         ),

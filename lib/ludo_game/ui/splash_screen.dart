@@ -1,8 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:ludo_game/generated/assets.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/ui/login_screen.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
+import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
+import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
+import 'package:provider/provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -34,10 +38,11 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
-    /// Navigate after 3 seconds
-    Future.delayed(const Duration(seconds: 3), () {
-      Navigator.pushReplacement(context, CupertinoPageRoute(builder: (context)=>PremiumLudoLogin()));
+    WidgetsBinding.instance.addPostFrameCallback((_){
+      _checkLogin();
     });
+
+
   }
 
   @override
@@ -46,13 +51,47 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
-  @override
+
+  Future<void> _checkLogin() async {
+    await Future.delayed(const Duration(seconds: 3));
+
+    if (!mounted) return;
+
+    try {
+      final userProvider = context.read<UserProvider>();
+      final authProvider = context.read<ProfileProvider>();
+
+
+      final isLoggedIn = await userProvider.loadUser();
+
+      if (!mounted) return;
+
+      if (isLoggedIn) {
+        await authProvider.fetchProfile();
+        Navigator.pushReplacement(
+          context,
+          CupertinoPageRoute(builder: (_) => const LudoHomeScreen()),
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          CupertinoPageRoute(builder: (_) => PremiumLudoLogin()),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        CupertinoPageRoute(builder: (_) => PremiumLudoLogin()),
+      );
+    }
+  }  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: FadeTransition(
         opacity: _fadeAnimation,
         child: Container(
-          decoration: const BoxDecoration(
+          decoration:  BoxDecoration(
             gradient: LinearGradient(
               colors: [
                 Color(0xFF1E1E2C),
@@ -61,7 +100,7 @@ class _SplashScreenState extends State<SplashScreen>
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            image: DecorationImage(image: AssetImage(Assets.uiImageLudobg,),fit: BoxFit.fill)
+            image: DecorationImage(image:  Assets.assets.uiImage.ludobg.provider(),fit: BoxFit.fill)
           ),
           child: Center(
             child: Column(
@@ -72,24 +111,20 @@ class _SplashScreenState extends State<SplashScreen>
                   "assets/uiImage/ludo_logo.png",
                   width: double.infinity,
                 ),
-                 Text(
-                  "LUDO KING",
-                  style: TextStyle(
+                ConstText(text:
+                "LUDO KING",
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                     letterSpacing: 2,
-                  ),
                 ),
 
                  SizedBox(height: 10),
 
-                 Text(
+                 ConstText(text:
                   "Play • Compete • Win",
-                  style: TextStyle(
                     fontSize: 14,
                     color: Colors.white70,
-                  ),
                 ),
               ],
             ),

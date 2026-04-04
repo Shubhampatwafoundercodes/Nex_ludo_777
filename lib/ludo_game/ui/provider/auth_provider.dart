@@ -1,86 +1,284 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:ludo_game/ludo_game/repo/auth_repo.dart';
+
+import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
+import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
+
+// enum AuthState { idle, loading, otpSent, verified, error }
+//
+// // ─────────────────────────────────────────────────────
+// // AuthProvider — Login, OTP, Profile
+// // ─────────────────────────────────────────────────────
+// class AuthProvider extends ChangeNotifier {
+//   final AuthRepository _repo = AuthRepository();
+//
+//   // ── Auth state ──
+//   AuthState _state   = AuthState.idle;
+//   String _errorMsg   = '';
+//   String _phone      = '';
+//   int _resendSeconds = 0;
+//
+//   // ── Profile state ──
+//   ProfileModel? _profile;
+//   bool _profileLoading = false;
+//
+//   // ── Auth getters ──
+//   AuthState get state        => _state;
+//   String    get errorMsg     => _errorMsg;
+//   String    get phone        => _phone;
+//   int       get resendSeconds => _resendSeconds;
+//   bool      get isLoading    => _state == AuthState.loading;
+//
+//   // ── Profile getters — directly Data se ──
+//   ProfileModel? get profile       => _profile;
+//   bool          get profileLoading => _profileLoading;
+//   Data?         get profileData   => _profile?.data;
+//
+//   String get userName    => _profile?.data?.username  ?? 'Ludo King';
+//   String get userMobile  => _profile?.data?.mobile    ?? '';
+//   String get userPhone   => userMobile.isNotEmpty ? '+91 $userMobile' : '';
+//   int    get coins       => _profile?.data?.coins     ?? 0;
+//   double get walletAmount => double.tryParse(_profile?.data?.wallet ?? '0') ?? 0.0;
+//   int    get gamesPlayed => _profile?.data?.stats?.totalPlayed ?? 0;
+//   int    get gamesWon    => _profile?.data?.stats?.totalWon    ?? 0;
+//   int    get gamesLost   => _profile?.data?.stats?.totalLost   ?? 0;
+//   String get winRate     => _profile?.data?.stats?.winRate     ?? '0%';
+//   List<Avatar> get apiAvatars => _profile?.data?.avatars ?? [];
+//
+//   void _setState(AuthState s) {
+//     _state = s;
+//     notifyListeners();
+//   }
+//
+//   // ── Step 1: Send OTP ──
+//   Future<void> sendOtp(String phoneNumber) async {
+//     if (phoneNumber.length != 10) {
+//       _errorMsg = 'Enter valid 10-digit number';
+//       _setState(AuthState.error);
+//       return;
+//     }
+//     _phone = phoneNumber;
+//     _setState(AuthState.loading);
+//     try {
+//       await _repo.loginApi({'mobile': phoneNumber});
+//       _startResendTimer();
+//       _setState(AuthState.otpSent);
+//     } catch (e) {
+//       _errorMsg = e.toString();
+//       _setState(AuthState.error);
+//     }
+//   }
+//
+//   // ── Step 2: Verify OTP ──
+//   Future<bool> verifyOtp(String otp, UserProvider userProvider) async {
+//     if (otp.length < 4) return false;
+//     _setState(AuthState.loading);
+//     try {
+//       final response = await _repo.verifyOtpApi(_phone, otp);
+//       if (response['success'] == true) {
+//         final data  = response['data'];
+//         final user  = data['user'];
+//         final token = data['token'].toString();
+//         final userId = user['id'].toString();
+//
+//         // ✅ Sirf token + mobile SharedPrefs mein
+//         await userProvider.saveUser(
+//           userId: userId,
+//           token:  token,
+//           // mobile: _phone,
+//         );
+//
+//         // ✅ Profile fetch karo
+//         await fetchProfile();
+//
+//         _setState(AuthState.verified);
+//         return true;
+//       } else {
+//         _errorMsg = response['message'] ?? 'OTP failed';
+//         _setState(AuthState.error);
+//         return false;
+//       }
+//     } catch (e) {
+//       _errorMsg = e.toString();
+//       _setState(AuthState.error);
+//       return false;
+//     }
+//   }
+//
+//   // ── Profile fetch ──
+//   Future<void> fetchProfile() async {
+//     _profileLoading = true;
+//     notifyListeners();
+//     try {
+//       _profile = await _repo.profileApi();
+//     } catch (e) {
+//       if (kDebugMode) print('fetchProfile error: $e');
+//     }
+//     _profileLoading = false;
+//     notifyListeners();
+//   }
+//
+//   void _startResendTimer() {
+//     _resendSeconds = 30;
+//     notifyListeners();
+//     Future.doWhile(() async {
+//       await Future.delayed(const Duration(seconds: 1));
+//       if (_resendSeconds <= 0) return false;
+//       _resendSeconds--;
+//       notifyListeners();
+//       return _resendSeconds > 0;
+//     });
+//   }
+//
+//   void reset() {
+//     _state     = AuthState.idle;
+//     _errorMsg  = '';
+//     _profile   = null;
+//     notifyListeners();
+//   }
+//   BetValueModel? _betValueModel;
+//   bool _betLoading = false;
+//   BetValueModel? get betValueModel  => _betValueModel;
+//   bool         get betLoading     => _betLoading;
+//
+//
+//
+//   Future<void> fetchCoinPacks() async {
+//     _betLoading = true;
+//     notifyListeners();
+//     try {
+//       _betValueModel = await _repo.buyCoinsListApi();
+//     } catch (e) {
+//       if (kDebugMode) print('fetchCoinPacks error: $e');
+//     }
+//     _betLoading = false;
+//     notifyListeners();
+//   }
+//
+//
+//
+// }
+
+
+
+// ─────────────────────────────────────────────────────
+// Transaction model (wallet ke liye)
+// ─────────────────────────────────────────────────────
+
+
+import 'package:flutter/foundation.dart';
+import 'package:ludo_game/ludo_game/repo/auth_repo.dart';
+import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
 
 enum AuthState { idle, loading, otpSent, verified, error }
 
+// ─────────────────────────────────────────────────────
+//  AuthProvider — SIRF Login / OTP / Logout logic
+//  Profile ka kuch bhi nahi hai yahan
+// ─────────────────────────────────────────────────────
 class AuthProvider extends ChangeNotifier {
-  AuthState _state = AuthState.idle;
-  String _phone = '';
-  String _enteredOtp = '';
-  String _errorMsg = '';
-  int _resendSeconds = 30;
+  final AuthRepository _repo = AuthRepository();
 
-  AuthState get state => _state;
-  String get phone => _phone;
-  String get errorMsg => _errorMsg;
-  int get resendSeconds => _resendSeconds;
+  AuthState _state      = AuthState.idle;
+  String    _errorMsg   = '';
+  String    _phone      = '';
+  int       _resendSeconds = 0;
 
-  /// Step 1 → Send OTP
-  Future<void> sendOtp(String phone) async {
-    _phone = phone;
-    _state = AuthState.loading;
-    _errorMsg = '';
-    notifyListeners();
+  // ── Getters ──────────────────────────────
+  AuthState get state          => _state;
+  String    get errorMsg       => _errorMsg;
+  String    get phone          => _phone;
+  int       get resendSeconds  => _resendSeconds;
+  bool      get isLoading      => _state == AuthState.loading;
 
-    await Future.delayed(const Duration(seconds: 2)); // simulate API
-
-    if (phone.length != 10) {
-      _state = AuthState.error;
-      _errorMsg = 'Enter a valid 10-digit number';
-    } else {
-      _state = AuthState.otpSent;
-      _startResendTimer();
-    }
+  void _setState(AuthState s) {
+    _state = s;
     notifyListeners();
   }
 
-  /// Step 2 → Verify OTP
-  Future<bool> verifyOtp(String otp) async {
-    _state = AuthState.loading;
-    _errorMsg = '';
-    notifyListeners();
+  // ── Step 1: Send OTP ─────────────────────
+  Future<void> sendOtp(String phoneNumber) async {
+    if (phoneNumber.length != 10) {
+      _errorMsg = 'Enter valid 10-digit number';
+      _setState(AuthState.error);
+      return;
+    }
+    _phone = phoneNumber;
+    _setState(AuthState.loading);
+    try {
+      await _repo.loginApi({'mobile': phoneNumber});
+      _startResendTimer();
+      _setState(AuthState.otpSent);
+    } catch (e) {
+      _errorMsg = e.toString();
+      _setState(AuthState.error);
+    }
+  }
 
-    await Future.delayed(const Duration(seconds: 1)); // simulate API
+  // ── Step 2: Verify OTP ───────────────────
+  // ProfileProvider pass karo — verify hone pe profile fetch hoga
+  Future<bool> verifyOtp(
+      String otp,
+      UserProvider userProvider,
+      ProfileProvider profileProvider,
+      ) async {
+    if (otp.length < 4) return false;
+    _setState(AuthState.loading);
+    try {
+      final response = await _repo.verifyOtpApi(_phone, otp);
+      if (response['success'] == true) {
+        final data   = response['data'];
+        final user   = data['user'];
+        final token  = data['token'].toString();
+        final userId = user['id'].toString();
 
-    // Demo: accept "1234" as valid OTP
-    if (otp == '1234') {
-      _state = AuthState.verified;
-      notifyListeners();
-      return true;
-    } else {
-      _state = AuthState.error;
-      _errorMsg = 'Invalid OTP. Try 1234 for demo.';
-      notifyListeners();
+        // Token + userId save karo
+        await userProvider.saveUser(userId: userId, token: token);
+
+        await profileProvider.fetchProfile();
+
+        _setState(AuthState.verified);
+        return true;
+      } else {
+        _errorMsg = response['message'] ?? 'Invalid OTP';
+        _setState(AuthState.error);
+        return false;
+      }
+    } catch (e) {
+      _errorMsg = e.toString();
+      _setState(AuthState.error);
       return false;
     }
   }
 
   void _startResendTimer() {
     _resendSeconds = 30;
+    notifyListeners();
     Future.doWhile(() async {
       await Future.delayed(const Duration(seconds: 1));
-      if (_resendSeconds > 0) {
-        _resendSeconds--;
-        notifyListeners();
-        return true;
-      }
-      return false;
+      if (_resendSeconds <= 0) return false;
+      _resendSeconds--;
+      notifyListeners();
+      return _resendSeconds > 0;
     });
   }
 
+  // ── Reset (logout ya back) ────────────────
   void reset() {
-    _state = AuthState.idle;
-    _phone = '';
-    _enteredOtp = '';
+    _state    = AuthState.idle;
     _errorMsg = '';
+    _phone    = '';
     notifyListeners();
   }
 }
 
 
-
+// ─────────────────────────────────────────────────────
+//  Transaction model (wallet history ke liye)
+// ─────────────────────────────────────────────────────
 class Transaction {
-  final String type; // '+' or '-'
-  final int amount;
+  final String type;
+  final int    amount;
   final String desc;
   final String time;
 
@@ -92,98 +290,3 @@ class Transaction {
   });
 }
 
-class UserProvider extends ChangeNotifier {
-  // ── Profile ──────────────────────────────────────────────
-  String _userName = 'Ludo King';
-  String _userPhone = '+91 98765 43210';
-  String _avatarEmoji = '👑';
-  int _gamesPlayed = 47;
-  int _gamesWon = 23;
-
-  String get userName => _userName;
-  String get userPhone => _userPhone;
-  String get avatarEmoji => _avatarEmoji;
-  int get gamesPlayed => _gamesPlayed;
-  int get gamesWon => _gamesWon;
-
-  void updateName(String name) {
-    if (name.trim().isEmpty) return;
-    _userName = name.trim();
-    notifyListeners();
-  }
-
-  void updateAvatar(String emoji) {
-    _avatarEmoji = emoji;
-    notifyListeners();
-  }
-
-  void setPhone(String phone) {
-    _userPhone = '+91 $phone';
-    notifyListeners();
-  }
-
-  // ── Wallet ────────────────────────────────────────────────
-  int _coins = 1250;
-
-  int get coins => _coins;
-
-  final List<Transaction> _transactions = [
-    Transaction(type: '+', amount: 500, desc: 'Coins added', time: '2h ago'),
-    Transaction(type: '-', amount: 50, desc: 'Game entry fee', time: '5h ago'),
-    Transaction(type: '+', amount: 200, desc: 'Win reward', time: '1d ago'),
-    Transaction(type: '-', amount: 50, desc: 'Game entry fee', time: '1d ago'),
-    Transaction(type: '+', amount: 100, desc: 'Coins added', time: '2d ago'),
-  ];
-
-  List<Transaction> get transactions => List.unmodifiable(_transactions);
-
-  bool _buyingCoins = false;
-  bool get buyingCoins => _buyingCoins;
-
-  Future<void> buyCoins(int amount, String desc) async {
-    _buyingCoins = true;
-    notifyListeners();
-
-    await Future.delayed(const Duration(seconds: 2)); // simulate payment
-
-    _coins += amount;
-    _transactions.insert(
-      0,
-      Transaction(
-        type: '+',
-        amount: amount,
-        desc: desc,
-        time: 'Just now',
-      ),
-    );
-    _buyingCoins = false;
-    notifyListeners();
-  }
-
-  void spendCoins(int amount, String desc) {
-    if (_coins < amount) return;
-    _coins -= amount;
-    _transactions.insert(
-      0,
-      Transaction(
-        type: '-',
-        amount: amount,
-        desc: desc,
-        time: 'Just now',
-      ),
-    );
-    notifyListeners();
-  }
-
-  // ── Logout ────────────────────────────────────────────────
-  void logout() {
-    _userName = 'Ludo King';
-    _userPhone = '';
-    _avatarEmoji = '👑';
-    _gamesPlayed = 0;
-    _gamesWon = 0;
-    _coins = 0;
-    _transactions.clear();
-    notifyListeners();
-  }
-}

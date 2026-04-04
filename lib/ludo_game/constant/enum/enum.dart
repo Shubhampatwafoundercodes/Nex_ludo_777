@@ -32,3 +32,21 @@ enum GamePhase {
   turnChange,
   gameOver,
 }
+
+
+// FLOW:
+//   idle → loading → inLobby → playing → gameOver
+//
+//   idle     : User ne kuch nahi kiya
+//   loading  : API call + socket connect ho raha hai
+//   inLobby  : Room join ho gaya, players wait kar rahe hain
+//   playing  : Game chalu hai (GamePhase andar handle karta hai)
+//   gameOver : Game khatam, winner/loser show karo
+// ────────────────────────────────────────────────────────────────
+enum OnlineProviderState {
+  idle,
+  loading,
+  inLobby,
+  playing,
+  gameOver,
+}

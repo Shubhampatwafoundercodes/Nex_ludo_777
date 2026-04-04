@@ -11,7 +11,7 @@ import 'package:ludo_game/ludo_game/constant/themes/ludo_board_theme.dart';
 import 'package:ludo_game/ludo_game/constant/widget/board_home_pawn_circular_animated.dart';
 import 'package:ludo_game/ludo_game/constant/widget/pawn_widget.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
-import 'package:ludo_game/res/const_text.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:provider/provider.dart';
 
 class OnlineLudoHomeLayout extends StatelessWidget {

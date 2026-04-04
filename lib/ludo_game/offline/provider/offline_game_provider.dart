@@ -245,8 +245,26 @@ import 'package:ludo_game/ludo_game/constant/model/player.dart';
       // _diceValue=6;
       debugPrint('🎲 ${currentPlayer?.name} rolled: $_diceValue');
          _phase = GamePhase.diceRolling;
+
+           printGameState();
          notifyListeners();
 
+    }
+    void printGameState() {
+      final state = {
+        "currentPlayerIndex": _currentPlayerIndex,
+        "diceValue": _diceValue,
+        "phase": _phase.toString(),
+        "players": players.map((p) => {
+          "id": p.id,
+          "pieces": p.pieces.map((pc) => {
+            "id": pc.id,
+            "pos": pc.position
+          }).toList()
+        }).toList()
+      };
+
+      debugPrint("GAME STATE => $state");
     }
 
     Future<void> onDiceAnimationComplete() async {

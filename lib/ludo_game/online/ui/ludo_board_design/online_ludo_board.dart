@@ -47,7 +47,7 @@ class _OnlineLudoBoardState extends State<OnlineLudoBoard> {
                     width: 3,
                   ),
                   image: DecorationImage(
-                    image: AssetImage(Assets.boardsClassicBoard),
+                    image: AssetImage(Assets.assets.images.boards.classicBoard.path),
                     fit: BoxFit.fill,
                   ),
                 ),

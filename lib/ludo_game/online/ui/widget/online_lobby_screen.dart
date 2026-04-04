@@ -1,11 +1,14 @@
 // ignore_for_file: deprecated_member_use
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/ui/ludo_online_screen.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_common_widget.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/animation/animation_ludo_home_screen_common.dart';
-import 'package:ludo_game/res/const_text.dart';
+import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
 import 'package:provider/provider.dart';
 
 // ════════════════════════════════════════════════════════════════
@@ -36,6 +39,8 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
     with TickerProviderStateMixin {
   late final AnimationController _pulseCtrl;
   late final AnimationController _glowCtrl;
+  late OnlineGameProvider _gameProvider;  // ← yeh add karo
+
 
   @override
   void initState() {
@@ -73,10 +78,14 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
       ));
     }
   }
-
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _gameProvider = context.read<OnlineGameProvider>();
+  }
   @override
   void dispose() {
-    context.read<OnlineGameProvider>().removeListener(_onStateChange);
+    _gameProvider.removeListener(_onStateChange);
     _pulseCtrl.dispose();
     _glowCtrl.dispose();
     super.dispose();
@@ -84,7 +93,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
 
   void _leaveRoom() {
     context.read<OnlineGameProvider>().leaveRoom();
-    Navigator.pop(context);
+    Navigator.pushAndRemoveUntil(context, CupertinoPageRoute(builder: (context)=>LudoHomeScreen()), (_)=>false);
   }
 
   @override
@@ -154,6 +163,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 1.5,
+                            fontFamily: "Poppins"
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -208,9 +218,10 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
                           ],
                           style: TextStyle(
                             color: const Color(0xFFFFD700).withOpacity(0.85),
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.5,
+                            fontFamily: "Poppins"
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -273,7 +284,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: List.generate(3, (i) => OnlinePlayerSlot(
-          player: i < others.length ? others[i] : null, size: 82,
+          player: i < others.length ? others[i] : null, size: 82,roomCode: game.roomCode,
         )),
       ),
     );
