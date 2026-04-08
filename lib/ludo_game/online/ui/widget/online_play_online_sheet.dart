@@ -9,6 +9,7 @@ import 'package:ludo_game/ludo_game/online/ui/widget/online_matching_screen.dart
 import 'package:ludo_game/ludo_game/online/ui/widget/online_play_friend_sheet.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
+import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
 import 'package:provider/provider.dart';
 
 // ════════════════════════════════════════════════════════════════
@@ -35,7 +36,7 @@ class _OnlinePlaySheetState extends State<OnlinePlaySheet> {
   @override
   void initState() {
     super.initState();
-    _playerName = generateRandomName();
+    // _playerName = generateRandomName();
   }
 
   void _startSearch(BuildContext context) {
@@ -57,6 +58,7 @@ class _OnlinePlaySheetState extends State<OnlinePlaySheet> {
   @override
   Widget build(BuildContext context) {
     final kb = MediaQuery.of(context).viewInsets.bottom;
+    final profile = context.watch<ProfileProvider>();
 
     return AppCommonBottomSheet(
       child: Column(
@@ -84,7 +86,8 @@ class _OnlinePlaySheetState extends State<OnlinePlaySheet> {
                   const SizedBox(height: 10),
                   OnlineSheetAmountChips(
                     selected: _selectedAmount,
-                    onSelect: (v) => setState(() => _selectedAmount = v),
+                    onSelect: (v) => setState(() => _selectedAmount = v
+                    ), amounts:profile.betValueModel??[],
                   ),
                   const SizedBox(height: 20),
 
@@ -126,7 +129,7 @@ class _OnlinePlaySheetState extends State<OnlinePlaySheet> {
           // ── Action Button ──
           OnlineSheetActionBtn(
             label: '🎮  PLAY NOW',
-            enabled: true, // name field nahi → hamesha enabled
+            enabled: true,
             onTap: () => _startSearch(context),
           ),
 

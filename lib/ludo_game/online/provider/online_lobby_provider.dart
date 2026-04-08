@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/service/socket_service.dart';
@@ -21,184 +23,85 @@ class OnlineLobbyProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  void setRoomCode(String code) {
-    _enteredRoomCode = code.toUpperCase();
-    notifyListeners();
-  }
+    void setRoomCode(String code) {
+      _enteredRoomCode = code.toUpperCase();
+      notifyListeners();
+    }
 
-  void clearError() {
-    _errorMsg = null;
-    notifyListeners();
-  }
+    void clearError() {
+      _errorMsg = null;
+      notifyListeners();
+    }
 
-  // ════════════════════════════════════════════════════════════════
-  // CREATE ROOM
-  // STEP 1: API call → room reserve + bet amount deduct
-  // STEP 2: success → socket connect
-  // STEP 3: socket emit createRoom → OnlineGameProvider → state = inLobby
-  // ════════════════════════════════════════════════════════════════
-  Future<void> createRoom({
-    required String playerId,
-    required String playerName,
-    required String amount,        // bet amount
+  Future<void> proceed({
+    required String type,           // 'create' ya 'join'
     required OnlineGameProvider gameProvider,
+    String? amount,                 // create ke liye
+    String? roomCode,               // join ke liye
   }) async {
-    if (playerName.trim().isEmpty) {
-      _setError('Please enter your name');
-      return;
-    }
-    if (amount.trim().isEmpty || double.tryParse(amount) == null) {
-      _setError('Please enter valid amount');
-      return;
-    }
 
     _setLoading(true);
 
     try {
-      final Map<String, dynamic> data = {
-        'playerId':   playerId,
-        'playerName': playerName.trim(),
-        'amount':     amount.trim(),
-      };
+      String finalRoomCode = '';
+      String userId = '';
 
-      final apiResult = await _createJoinRepo.createRoomApi(data);
+      if (type == 'create') {
+        // ── CREATE ──
+        final apiResult = await _createJoinRepo.createRoomApi({
+          "bet_amount": amount ?? "0",
+        });
+        if (!apiResult.isSuccess) { _setError(apiResult.message); return; }
+        finalRoomCode = apiResult.data?['room_code'] ?? '';
+        userId = apiResult.data?['userId'].toString() ?? '';
 
-      if (apiResult == null || !apiResult.success) {
-        _setError(apiResult?.message ?? 'Failed to create room');
-        _setLoading(false);
-        return;
+      } else {
+        // ── JOIN ──
+        final apiResult = await _createJoinRepo.joinRoomApi({
+          'room_code': roomCode!.trim().toUpperCase(),
+        });
+        if (!apiResult.isSuccess) { _setError(apiResult.message); return; }
+        finalRoomCode = apiResult.data?['room_code'] ?? '';
+        userId = apiResult.data?['userId'].toString()?? '';
+
       }
 
-      debugPrint('✅ API: Room created | code: ${apiResult.roomCode}');
-      _apiRoomCode = apiResult.roomCode;
+      if (finalRoomCode.isEmpty) { _setError('Invalid room code from server'); return; }
 
-      // STEP 2: Socket connect
+      _apiRoomCode = finalRoomCode;
+
+      // ── Socket connect ──
       if (!_socket.isConnected) {
         _socket.connect();
         final connected = await _waitForConnection(timeout: 5);
-        if (!connected) {
-          _setError('Could not connect to server. Please try again.');
-          _setLoading(false);
-          return;
-        }
+        if (!connected) { _setError('Could not connect to server.'); return; }
       }
 
+      // ── GameProvider init + emit ──
       gameProvider.init();
-      gameProvider.createRoom(playerName: playerName.trim());
 
-
+      if (type == 'create') {
+        gameProvider.createRoom(roomCode: finalRoomCode,playerId: userId);
+      } else {
+        gameProvider.joinRoom(roomCode: finalRoomCode,playerId: userId);
+      }
+      _setLoading(false);
+      // ❌ _setLoading(false) NAHI — socket response aane pe band hoga
 
     } catch (e) {
-      debugPrint('❌ createRoom error: $e');
-      _setError('Something went wrong. Please try again.');
+      debugPrint('❌ proceed error: $e');
       _setLoading(false);
-    }
-  }
-
-  // ════════════════════════════════════════════════════════════════
-  // JOIN ROOM
-  // STEP 1: API call → room validate + bet amount deduct from joiner
-  // STEP 2: success → socket connect
-  // STEP 3: socket emit joinRoom → OnlineGameProvider → state = inLobby
-  // ════════════════════════════════════════════════════════════════
-
-
-  Future<void> joinRoom({
-    required String playerId,
-    required String playerName,
-    required String roomCode,
-    required OnlineGameProvider gameProvider,
-  }) async {
-    if (playerName.trim().isEmpty) {
-      _setError('Please enter your name');
-      return;
-    }
-    if (roomCode.trim().length != 6) {
-      _setError('Enter valid 6-digit room code');
-      return;
-    }
-
-    _setLoading(true);
-
-    try {
-      // STEP 1: API call — join karo, amount auto deduct hoga server pe
-      final Map<String, dynamic> data = {
-        'playerId':   playerId,
-        'playerName': playerName.trim(),
-        'roomCode':   roomCode.trim().toUpperCase(),
-      };
-
-      final apiResult = await _createJoinRepo.joinRoomApi(data);
-
-      if (apiResult == null || !apiResult.success) {
-        _setError(apiResult?.message ?? 'Room not found or full');
-        _setLoading(false);
-        return;
-      }
-
-      debugPrint('✅ API: Room joined | code: ${apiResult.roomCode}');
-      _apiRoomCode = apiResult.roomCode;
-
-      // STEP 2: Socket connect
-      if (!_socket.isConnected) {
-        _socket.connect();
-        final connected = await _waitForConnection(timeout: 5);
-        if (!connected) {
-          _setError('Could not connect to server. Please try again.');
-          _setLoading(false);
-          return;
-        }
-      }
-
-      // STEP 3: Socket emit → OnlineGameProvider state = loading → inLobby
-      gameProvider.init();
-      gameProvider.joinRoom(
-        roomCode:   roomCode.trim().toUpperCase(),
-        playerName: playerName.trim(),
-      );
-
-    } catch (e) {
-      debugPrint('❌ joinRoom error: $e');
       _setError('Something went wrong. Please try again.');
-      _setLoading(false);
     }
   }
 
-  // ════════════════════════════════════════════════════════════════
-  // CALLED FROM SCREEN — jab OnlineGameProvider state change ho
-  // ════════════════════════════════════════════════════════════════
-
-  // Screen mein gameProvider.state listen karo:
-  //
-  // ref.listen<OnlineGameProvider>(gameProviderRef, (_, game) {
-  //   if (game.state == OnlineProviderState.inLobby) {
-  //     lobbyProvider.onSocketSuccess();   // loading band karo
-  //     Navigator.push(...LobbyScreen);
-  //   } else if (game.errorMsg != null) {
-  //     lobbyProvider.onSocketError(game.errorMsg!);
-  //   }
-  // });
-
-  void onSocketSuccess() {
-    _setLoading(false);
-    notifyListeners();
-  }
-
-  void onSocketError(String msg) {
-    _setError(msg);
-    _setLoading(false);
-  }
-
-  // ════════════════════════════════════════════════════════════════
-  // RESET
-  // ════════════════════════════════════════════════════════════════
-  void reset() {
-    _enteredRoomCode = '';
-    _apiRoomCode     = null;
-    _errorMsg        = null;
-    _isLoading       = false;
-    notifyListeners();
-  }
+    void reset() {
+      _enteredRoomCode = '';
+      _apiRoomCode     = null;
+      _errorMsg        = null;
+      _isLoading       = false;
+      notifyListeners();
+    }
 
   // ════════════════════════════════════════════════════════════════
   // PRIVATE HELPERS

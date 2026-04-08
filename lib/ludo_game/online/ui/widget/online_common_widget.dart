@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
+import 'package:ludo_game/ludo_game/repo/model/buy_coins_list_model.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/animation/animation_ludo_home_screen_common.dart';
 import 'package:share_plus/share_plus.dart';
@@ -1130,36 +1131,51 @@ class OnlineSheetRoomCodeField extends StatelessWidget {
 class OnlineSheetAmountChips extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelect;
-  static const _amounts = [0, 10, 25, 50, 100, 250, 500];
+  final List<BetValueModel> amounts; // 🔥 NEW
 
   const OnlineSheetAmountChips({
-    super.key, required this.selected, required this.onSelect,
+    super.key,
+    required this.selected,
+    required this.onSelect,
+    required this.amounts,
   });
+
+  int _parseAmount(String? amount) {
+    if (amount == null) return 0;
+    return double.tryParse(amount)?.toInt() ?? 0;
+  }
 
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 8, runSpacing: 8,
-      children: _amounts.map((amt) {
+      spacing: 8,
+      runSpacing: 8,
+      children: amounts.map((pack) {
+        final amt = _parseAmount(pack.amount);
         final sel = selected == amt;
+
         return GestureDetector(
           onTap: () => onSelect(amt),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              gradient: sel ? const LinearGradient(
-                  colors: [Color(0xFFFFD700), Color(0xFFFF8C00)]) : null,
+              gradient: sel
+                  ? const LinearGradient(
+                  colors: [Color(0xFFFFD700), Color(0xFFFF8C00)])
+                  : null,
               color: sel ? null : Colors.white.withOpacity(0.08),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: sel ? Colors.transparent : Colors.white.withOpacity(0.2),
+                color:
+                sel ? Colors.transparent : Colors.white.withOpacity(0.2),
               ),
             ),
-            child: ConstText(text:
-              amt == 0 ? 'FREE' : '$amt',
-                color: sel ? Colors.black : Colors.white70,
-                fontWeight: FontWeight.w700, fontSize: 13,
+            child: ConstText(
+              text: amt == 0 ? 'FREE' : '$amt', // 🔥 FREE logic
+              color: sel ? Colors.black : Colors.white70,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
             ),
           ),
         );
@@ -1167,6 +1183,8 @@ class OnlineSheetAmountChips extends StatelessWidget {
     );
   }
 }
+
+
 
 class OnlineSheetInfoCard extends StatelessWidget {
   final String icon;
@@ -1213,12 +1231,14 @@ class OnlineSheetActionBtn extends StatelessWidget {
   final String label;
   final bool enabled;
   final VoidCallback onTap;
+  final bool isLoading;
 
   const OnlineSheetActionBtn({
     super.key,
     required this.label,
     required this.enabled,
     required this.onTap,
+    this.isLoading = false,
   });
 
   @override
@@ -1226,7 +1246,7 @@ class OnlineSheetActionBtn extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: PremiumPressEffect(
-        onTap: enabled ? onTap : () {},
+        onTap: (enabled && !(isLoading ?? false)) ? onTap : () {},
         glowColor: enabled
             ? const Color(0xFFFFD700)
             : Colors.transparent,
@@ -1254,7 +1274,20 @@ class OnlineSheetActionBtn extends StatelessWidget {
                   : Colors.white.withOpacity(0.25),
             ),
           ),          child: Center(
-            child: ConstText(
+            child:(isLoading ?? false)
+                ?  SizedBox(
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.black,
+              ),
+            )
+                :
+
+
+
+            ConstText(
               text: label,
               color: enabled ? Colors.black : Colors.white38,
               fontSize: 15,

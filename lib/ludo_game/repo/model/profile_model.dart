@@ -1,26 +1,6 @@
+
 class ProfileModel {
   ProfileModel({
-    required this.success,
-    required this.message,
-    required this.data,
-  });
-
-  final bool? success;
-  final String? message;
-  final Data? data;
-
-  factory ProfileModel.fromJson(Map<String, dynamic> json){
-    return ProfileModel(
-      success: json["success"],
-      message: json["message"],
-      data: json["data"] == null ? null : Data.fromJson(json["data"]),
-    );
-  }
-
-}
-
-class Data {
-  Data({
     required this.id,
     required this.username,
     required this.mobile,
@@ -42,8 +22,8 @@ class Data {
   final Stats? stats;
   final List<Avatar> avatars;
 
-  factory Data.fromJson(Map<String, dynamic> json){
-    return Data(
+  factory ProfileModel.fromJson(Map<String, dynamic> json){
+    return ProfileModel(
       id: json["id"],
       username: json["username"],
       mobile: json["mobile"],
@@ -94,12 +74,14 @@ class Stats {
     required this.totalWon,
     required this.totalLost,
     required this.winRate,
+    required this.level,
   });
 
-  final int? totalPlayed;
-  final int? totalWon;
-  final int? totalLost;
-  final String? winRate;
+  final dynamic totalPlayed;
+  final dynamic totalWon;
+  final dynamic totalLost;
+  final dynamic winRate;
+  final dynamic level;
 
   factory Stats.fromJson(Map<String, dynamic> json){
     return Stats(
@@ -107,6 +89,7 @@ class Stats {
       totalWon: json["total_won"],
       totalLost: json["total_lost"],
       winRate: json["win_rate"],
+      level: json["level"],
     );
   }
 

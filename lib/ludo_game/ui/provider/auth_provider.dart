@@ -199,40 +199,49 @@ class AuthProvider extends ChangeNotifier {
   // ── Step 1: Send OTP ─────────────────────
   Future<void> sendOtp(String phoneNumber) async {
     if (phoneNumber.length != 10) {
-      _errorMsg = 'Enter valid 10-digit number';
+      _errorMsg = 'Enter valid number';
       _setState(AuthState.error);
       return;
     }
+
     _phone = phoneNumber;
     _setState(AuthState.loading);
+
     try {
-      await _repo.loginApi({'mobile': phoneNumber});
-      _startResendTimer();
-      _setState(AuthState.otpSent);
+      final response = await _repo.loginApi({'mobile': phoneNumber});
+
+      if (response.isSuccess) {
+        _startResendTimer();
+        _setState(AuthState.otpSent);
+      } else {
+        _errorMsg = response.message;
+        _setState(AuthState.error);
+      }
     } catch (e) {
       _errorMsg = e.toString();
       _setState(AuthState.error);
     }
   }
 
-  // ── Step 2: Verify OTP ───────────────────
-  // ProfileProvider pass karo — verify hone pe profile fetch hoga
   Future<bool> verifyOtp(
       String otp,
       UserProvider userProvider,
       ProfileProvider profileProvider,
       ) async {
     if (otp.length < 4) return false;
+
     _setState(AuthState.loading);
+
     try {
       final response = await _repo.verifyOtpApi(_phone, otp);
-      if (response['success'] == true) {
-        final data   = response['data'];
-        final user   = data['user'];
-        final token  = data['token'].toString();
+
+      if (response.isSuccess) {
+        final data = response.data;
+
+        final user = data['user'];
+        final token = data['token'].toString();
         final userId = user['id'].toString();
 
-        // Token + userId save karo
         await userProvider.saveUser(userId: userId, token: token);
 
         await profileProvider.fetchProfile();
@@ -240,7 +249,7 @@ class AuthProvider extends ChangeNotifier {
         _setState(AuthState.verified);
         return true;
       } else {
-        _errorMsg = response['message'] ?? 'Invalid OTP';
+        _errorMsg = response.message;
         _setState(AuthState.error);
         return false;
       }

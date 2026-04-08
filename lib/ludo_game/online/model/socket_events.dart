@@ -84,13 +84,14 @@ class SocketPayloadKeys {
 
   // ── Player fields ──
   static const String id                 = 'id';
-  static const String name               = 'name';
+  // static const String name               = 'name';
+  static const String name               = 'username';
   static const String color              = 'color';
   static const String type               = 'type';
   static const String pieces             = 'pieces';
   static const String score              = 'score';
-  static const String isReady            = 'isReady';
-  static const String isHost             = 'isHost';
+  static const String isReady            = 'is_ready';
+  static const String isHost             = 'is_host';
   static const String isConnected        = 'isConnected';
   static const String isLocalPlayer      = 'isLocalPlayer';
   static const String eliminated         = 'eliminated';

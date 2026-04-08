@@ -3,7 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:ludo_game/ludo_game/helper/network/base_api_services.dart';
 import 'package:ludo_game/ludo_game/helper/network/network_api_services.dart';
 import 'package:ludo_game/ludo_game/repo/model/buy_coins_list_model.dart';
+import 'package:ludo_game/ludo_game/repo/model/get_coin_value_model.dart';
 import 'package:ludo_game/ludo_game/repo/model/profile_model.dart';
+import 'package:ludo_game/ludo_game/repo/model/transaction_history_model.dart';
 import 'package:ludo_game/ludo_game/res/api_urls.dart';
 
 
@@ -11,81 +13,121 @@ class AuthRepository{
   final BaseApiServices _apiServices = NetworkApiServices();
 
 
-  Future<dynamic> loginApi(dynamic data) async{
-    try{
-      dynamic res =
-      await _apiServices.getPostApiResponse(ApiUrls.loginUrl, data);
-      return res;
-    }  catch(e) {
-      if (kDebugMode) {
-        print('Error occurred during loginApi: $e');
-      }
-      rethrow;
-    }
-  }
-
-
-  // verifyOtpApi
-  Future<dynamic> verifyOtpApi(String number , String otp ) async {
-    Map data={
-      "mobile":number,
-      "otp":otp
-    };
+  Future<ApiResponse<dynamic>> loginApi(dynamic data) async {
     try {
-      dynamic response =
-      await _apiServices.getPostApiResponse(ApiUrls.verifyUrl,data);
-      print(response);
-      return response;
+      final response =
+      await _apiServices.getPostApiResponse(ApiUrls.loginUrl, data);
+
+      return ApiResponse.fromMap(
+        response.data,
+        response.statusCode,
+      );
     } catch (e) {
       if (kDebugMode) {
-        print('Error occurred during verifyOtpApi: $e');
+        print('Error during loginApi: $e');
       }
       rethrow;
     }
   }
 
+  // verifyOtpApi
+  Future<ApiResponse<dynamic>> verifyOtpApi(
+      String number,
+      String otp,
+      ) async {
+    final data = {
+      "mobile": number,
+      "otp": otp,
+    };
 
-  Future<ProfileModel> profileApi() async{
-    try{
-      dynamic res =
-      await _apiServices.getGetApiResponse(ApiUrls.profileUrl);
-      return ProfileModel.fromJson(res);
-    }  catch(e) {
+    try {
+      final response =
+      await _apiServices.getPostApiResponse(ApiUrls.verifyUrl, data);
+
+      return ApiResponse.fromMap(
+        response.data,
+        response.statusCode,
+      );
+    } catch (e) {
       if (kDebugMode) {
-        print('Error occurred during profileApi: $e');
+        print('Error during verifyOtpApi: $e');
       }
       rethrow;
     }
   }
+  Future<ApiResponse<ProfileModel>> profileApi() async {
+    final response =
+    await _apiServices.getGetApiResponse(ApiUrls.profileUrl);
+
+    return ApiResponse.fromMap(
+      response.data,
+      response.statusCode,
+      parser: (json) => ProfileModel.fromJson(json),
+    );
+  }
+
+  Future<ApiResponse<TransactionHistoryModel>> getTransactionHistoryApi({
+    required String page,
+    required String limit,
+  }) async {
+    final url = "${ApiUrls.getTransactionUrl}page=$page&limit=$limit";
+
+    final response = await _apiServices.getGetApiResponse(url);
+    print("dwhjdhjwkndml/s${response.data}");
+
+    return ApiResponse<TransactionHistoryModel>.fromMap(
+      response.data,
+      response.statusCode ?? 200,
+      parser: (json) {
+        return TransactionHistoryModel.fromJson(json as Map<String, dynamic>);
+      },
+    );
+  }
+
+  Future<ApiResponse<List<BetValueModel>>> buyCoinsListApi() async {
+    final response =
+    await _apiServices.getGetApiResponse(ApiUrls.betValueUrl);
+
+    return ApiResponse.fromMap(
+      response.data,
+      response.statusCode,
+      parser: (json) => (json as List? ?? [])
+          .map((e) => BetValueModel.fromJson(e))
+          .toList(),
+    );
+  }
 
 
-  Future<BetValueModel> buyCoinsListApi() async{
-    try{
-      dynamic res =
-      await _apiServices.getGetApiResponse(ApiUrls.betValueUrl);
-      return BetValueModel.fromJson(res);
-    }  catch(e) {
+
+  Future<ApiResponse<List<GetCoinValueModel>>> getCoinsValueApi() async {
+    final response =
+    await _apiServices.getGetApiResponse(ApiUrls.getCoinsValueUrl);
+
+    return ApiResponse.fromMap(
+      response.data,
+      response.statusCode,
+      parser: (json) => (json as List? ?? [])
+          .map((e) => GetCoinValueModel.fromJson(e))
+          .toList(),
+    );
+  }
+  Future<ApiResponse<dynamic>> updateProfileAPi(dynamic data) async {
+    try {
+      final response = await _apiServices.getPostApiResponse(
+        ApiUrls.updateProfileUrl,
+        data,
+      );
+
+      return ApiResponse.fromMap(
+        response.data,
+        response.statusCode,
+      );
+    } catch (e) {
       if (kDebugMode) {
-        print('Error occurred during buyCoinsListApi: $e');
+        print('Error during updateProfileAPi: $e');
       }
       rethrow;
     }
   }
-
-
-
-  Future<dynamic> updateProfileAPi(dynamic data) async{
-    try{
-      dynamic res =
-      await _apiServices.getPostApiResponse(ApiUrls.updateProfileUrl,data);
-      return res;
-    }  catch(e) {
-      if (kDebugMode) {
-        print('Error occurred during updateProfileAPi: $e');
-      }
-      rethrow;
-    }
-  }
-
 
 }

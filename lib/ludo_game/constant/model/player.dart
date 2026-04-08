@@ -131,6 +131,9 @@ class Player {
   final int score;
   final BotDifficulty botDifficulty;
 
+
+
+
   // ── 🌐 ONLINE ONLY (offline mein null/default rahega) ─────────
   /// Socket.io socket id
   final String? socketId;
@@ -172,7 +175,17 @@ class Player {
   // ══════════════════════════════════════════════════════════════
   // FACTORIES
   // ══════════════════════════════════════════════════════════════
-
+  static bool _parseBool(dynamic value) {
+    if (value is bool) return value;
+    if (value is int) return value == 1;
+    if (value is String) {
+      return value == '1' || value.toLowerCase() == 'true';
+    }
+    return false;
+  }
+  static String _parseString(dynamic value) {
+    return value?.toString() ?? '';
+  }
   /// Offline / bot player banao
   factory Player.create({
     required String id,
@@ -326,21 +339,24 @@ class Player {
     String? hostSocketId,
   }) {
 
-    final socketId = map[SocketPayloadKeys.socketId] as String?;
+    final socketId = map[SocketPayloadKeys.socketId]?.toString();
 
     // isLocalPlayer: server se aata hai ya socketId se determine karo
     final isLocalPlayer = map[SocketPayloadKeys.isLocalPlayer] as bool?
         ?? (mySocketId != null && socketId == mySocketId);
 
     // isHost: server se aata hai ya hostSocketId se determine karo
-    final isHost = map[SocketPayloadKeys.isHost] as bool?
-        ?? (hostSocketId != null && socketId == hostSocketId);
+    final isHost = _parseBool(map[SocketPayloadKeys.isHost]);
+    final isReady  = _parseBool(map[SocketPayloadKeys.isReady]);
+    // (hostSocketId != null && socketId == hostSocketId);
 
     return Player(
-      id: map[SocketPayloadKeys.id]   as String,
-      name: map[SocketPayloadKeys.name] as String,
-      color:         PlayerColor.values.firstWhere(
-              (e) => e.name == map[SocketPayloadKeys.color]),
+      id: map[SocketPayloadKeys.id]?.toString()  ??"",
+      name: map[SocketPayloadKeys.name]?.toString() ??"",
+      color: PlayerColor.values.firstWhere(
+            (e) => e.name == map[SocketPayloadKeys.color]?.toString(),
+        orElse: () => PlayerColor.red,
+      ),
       type:          PlayerType.values.firstWhere(
               (e) => e.name == map[SocketPayloadKeys.type],
           orElse: () => PlayerType.human),

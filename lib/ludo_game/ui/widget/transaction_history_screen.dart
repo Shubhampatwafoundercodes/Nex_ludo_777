@@ -1,276 +1,201 @@
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
+import 'package:intl/intl.dart';
+import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
+import 'package:provider/provider.dart';
 
-
-enum TxType { credit, debit, win, lose, entry }
-
-class TxModel {
-  final String title, subtitle, amount, time;
-  final TxType type;
-  const TxModel({
-    required this.title,
-    required this.subtitle,
-    required this.amount,
-    required this.time,
-    required this.type,
-  });
-}
 
 class TransactionHistoryScreen extends StatefulWidget {
   const TransactionHistoryScreen({super.key});
 
   @override
-  State<TransactionHistoryScreen> createState() =>
-      _TransactionHistoryScreenState();
+  State<TransactionHistoryScreen> createState() => _TransactionHistoryScreenState();
 }
 
-class _TransactionHistoryScreenState
-    extends State<TransactionHistoryScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabCtrl;
-
-  // TODO: Replace with actual API data
-  final List<TxModel> _all = [
-    TxModel(
-      title: 'Game Win',
-      subtitle: 'Ludo vs 3 players',
-      amount: '+₹150',
-      time: '2 hrs ago',
-      type: TxType.win,
-    ),
-    TxModel(
-      title: 'Game Entry',
-      subtitle: 'Room: AB12CD',
-      amount: '-₹50',
-      time: '2 hrs ago',
-      type: TxType.entry,
-    ),
-    TxModel(
-      title: 'Added Money',
-      subtitle: 'UPI Payment',
-      amount: '+₹500',
-      time: 'Yesterday',
-      type: TxType.credit,
-    ),
-    TxModel(
-      title: 'Game Loss',
-      subtitle: 'Ludo vs 2 players',
-      amount: '-₹100',
-      time: 'Yesterday',
-      type: TxType.lose,
-    ),
-    TxModel(
-      title: 'Withdrawal',
-      subtitle: 'Bank Transfer',
-      amount: '-₹300',
-      time: '3 days ago',
-      type: TxType.debit,
-    ),
-  ];
-
-  List<TxModel> get _filtered {
-    if (_tabCtrl.index == 0) return _all;
-    if (_tabCtrl.index == 1) {
-      return _all
-          .where((t) =>
-      t.type == TxType.credit || t.type == TxType.win)
-          .toList();
-    }
-    return _all
-        .where((t) =>
-    t.type == TxType.debit ||
-        t.type == TxType.lose ||
-        t.type == TxType.entry)
-        .toList();
-  }
+class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
+  final _scrollCtrl = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 3, vsync: this);
-    _tabCtrl.addListener(() => setState(() {}));
+    _scrollCtrl.addListener(_onScroll);
   }
 
-  @override
-  void dispose() {
-    _tabCtrl.dispose();
-    super.dispose();
+  void _onScroll() {
+    if (_scrollCtrl.position.pixels >= _scrollCtrl.position.maxScrollExtent * 0.8) {
+      context.read<ProfileProvider>().fetchTransactionHistory();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0D1A),
+      backgroundColor: const Color(0xFF0F0F1E),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0D0D1A),
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.arrow_back_ios_new_rounded,
-                color: Colors.white, size: 18),
-          ),
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          onPressed: () => Navigator.pop(context),
         ),
-        title: const ConstText(
-          text: '📋 Transactions',
-          color: Colors.white,
-          fontSize: 18,
-          fontWeight: FontWeight.w900,
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(52),
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.06),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: TabBar(
-              controller: _tabCtrl,
-              indicator: BoxDecoration(
-                gradient: const LinearGradient(
-                    colors: [Color(0xFFFFD700), Color(0xFFFF8C00)]),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              indicatorSize: TabBarIndicatorSize.tab,
-              dividerColor: Colors.transparent,
-              labelColor: Colors.black,
-              unselectedLabelColor: Colors.white54,
-              labelStyle: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w800,fontFamily: "Poppins"),
-              tabs: const [
-                Tab(text: 'All'),
-                Tab(text: 'Credits'),
-                Tab(text: 'Debits'),
-              ],
-            ),
-          ),
+        title: const Text(
+          'TRANSACTIONS',
+          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.2),
         ),
       ),
-      body: _filtered.isEmpty
-          ? _emptyState()
-          : ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        itemCount: _filtered.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (_, i) => _TxCard(tx: _filtered[i]),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.topLeft,
+            radius: 1.5,
+            colors: [const Color(0xFF1A1A35), const Color(0xFF0F0F1E)],
+          ),
+        ),
+        child: Consumer<ProfileProvider>(
+          builder: (_, provider, __) {
+            if (provider.txLoading && provider.transactionHistory == null) {
+              return const Center(child: CircularProgressIndicator(color: Color(0xFFFFD700)));
+            }
+
+            final list = provider.transactionHistory?.transactions ?? [];
+
+            if (list.isEmpty && !provider.txLoading) {
+              return _buildEmptyState();
+            }
+
+            return RefreshIndicator(
+              color: const Color(0xFFFFD700),
+              onRefresh: () => context.read<ProfileProvider>().fetchTransactionHistory(reset: true),
+              child: ListView.separated(
+                controller: _scrollCtrl,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                itemCount: list.length + (provider.txHasMore ? 1 : 0),
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (_, i) {
+                  if (i == list.length) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(20),
+                        child: CircularProgressIndicator(color: Color(0xFFFFD700), strokeWidth: 2),
+                      ),
+                    );
+                  }
+
+                  final tx = list[i];
+                  return ModernTxCard(
+                    title: tx.title ?? "Game Update",
+                    subtitle: tx.subtitle ?? "Ludo Match",
+                    amount: tx.amount?.toString() ?? "0",
+                    amountType: tx.amountType ?? "amount",
+                    time: tx.createdAt != null
+                        ? DateFormat('dd MMM yyyy • hh:mm a').format(tx.createdAt!)
+                        : "",
+                    isCredit: tx.type == "credit" || tx.type == "win",
+                    type: tx.type ?? "",
+                  );
+                },
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _emptyState() => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text('📭', style: TextStyle(fontSize: 48)),
-        const SizedBox(height: 12),
-        ConstText(
-          text: 'No transactions found',
-          color: Colors.white.withOpacity(0.35),
-          fontSize: 14,
-        ),
-      ],
-    ),
-  );
-}
-
-// ── Transaction Card ──
-class _TxCard extends StatelessWidget {
-  final TxModel tx;
-  const _TxCard({required this.tx});
-
-  Color get _color {
-    switch (tx.type) {
-      case TxType.win:
-      case TxType.credit:
-        return const Color(0xFF4CAF50);
-      case TxType.lose:
-      case TxType.debit:
-      case TxType.entry:
-        return Colors.redAccent;
-    }
-  }
-
-  String get _icon {
-    switch (tx.type) {
-      case TxType.win:    return '🏆';
-      case TxType.lose:   return '💔';
-      case TxType.credit: return '💰';
-      case TxType.debit:  return '🏦';
-      case TxType.entry:  return '🎮';
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.04),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
-      ),
-      child: Row(
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Icon circle
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: _color.withOpacity(0.12),
-              shape: BoxShape.circle,
-              border: Border.all(color: _color.withOpacity(0.25)),
-            ),
-            child: Center(
-              child: Text(_icon, style: const TextStyle(fontSize: 20)),
-            ),
-          ),
-          const SizedBox(width: 14),
-          // Title + subtitle
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ConstText(
-                  text: tx.title,
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-                const SizedBox(height: 3),
-                ConstText(
-                  text: tx.subtitle,
-                  color: Colors.white.withOpacity(0.4),
-                  fontSize: 12,
-                ),
-              ],
-            ),
-          ),
-          // Amount + time
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              ConstText(
-                text: tx.amount,
-                color: _color,
-                fontSize: 15,
-                fontWeight: FontWeight.w900,
-              ),
-              const SizedBox(height: 3),
-              ConstText(
-                text: tx.time,
-                color: Colors.white.withOpacity(0.3),
-                fontSize: 11,
-              ),
-            ],
-          ),
+          Icon(Icons.history_rounded, size: 80, color: Colors.white.withOpacity(0.05)),
+          const SizedBox(height: 16),
+          Text("NO RECENT ACTIVITY", style: TextStyle(color: Colors.white.withOpacity(0.3), letterSpacing: 1.5, fontWeight: FontWeight.bold)),
         ],
       ),
     );
+  }
+}
+
+class ModernTxCard extends StatelessWidget {
+  final String title, subtitle, amount, time, type, amountType;
+  final bool isCredit;
+
+  const ModernTxCard({
+    required this.title, required this.subtitle, required this.amount,
+    required this.time, required this.isCredit, required this.type, required this.amountType,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isCoin = amountType == "coins";
+    final Color themeColor = isCoin
+        ? const Color(0xFFFFD700)
+        : (isCredit ? const Color(0xFF00FF88) : const Color(0xFFFF4B4B));
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.white.withOpacity(0.08), Colors.white.withOpacity(0.03)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.1)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              height: 50, width: 50,
+              decoration: BoxDecoration(
+                color: themeColor.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: themeColor.withOpacity(0.2)),
+              ),
+              child: Icon(_getIcon(type), color: themeColor, size: 24),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text(time, style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 11)),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Row(
+                  children: [
+                    if (isCoin) const Icon(Icons.monetization_on_rounded, color: Color(0xFFFFD700), size: 14),
+                    const SizedBox(width: 4),
+                    Text(
+                      "${isCredit ? '+' : '-'} ${!isCoin ? '₹' : ''}$amount",
+                      style: TextStyle(color: themeColor, fontSize: 17, fontWeight: FontWeight.w900),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(subtitle, style: TextStyle(color: Colors.white.withOpacity(0.2), fontSize: 10, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  IconData _getIcon(String type) {
+    switch (type.toLowerCase()) {
+      case 'win': return Icons.emoji_events_rounded;
+      case 'lose': return Icons.close_rounded;
+      case 'credit': return Icons.add_circle_outline_rounded;
+      case 'debit': return Icons.remove_circle_outline_rounded;
+      default: return Icons.account_balance_wallet_rounded;
+    }
   }
 }

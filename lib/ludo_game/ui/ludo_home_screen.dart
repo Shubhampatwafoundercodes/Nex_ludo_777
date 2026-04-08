@@ -35,6 +35,7 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ProfileProvider>().fetchCoinPacks();
+      context.read<ProfileProvider>().getCoinValueApi();
     });
   }
 
@@ -66,12 +67,6 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
     ),
   ];
 
-  final List<Map<String, String>> _stats = [
-    {'icon': '🎮', 'label': 'Games', 'value': '12,483'},
-    {'icon': '👥', 'label': 'Players', 'value': '4,291'},
-    {'icon': '🏆', 'label': 'Winners', 'value': '3,102'},
-    {'icon': '🎲', 'label': 'Dice Rolls', 'value': '98,441'},
-  ];
   final List<String> _tickers = [
     '🏆  Rahul won 5 games in a row!',
     '🎲  Priya rolled 6 six times!',
@@ -131,38 +126,10 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
     );
   }
 
-
-  //
-  // void _showProfileSheet() {
-  //   showModalBottomSheet(
-  //     context: context,
-  //     isScrollControlled: true,
-  //     backgroundColor: Colors.transparent,
-  //     builder: (_) => ChangeNotifierProvider.value(
-  //       value: context.read<UserProvider>(),
-  //       child:  ProfileSheet(),
-  //     ),
-  //   );
-  // }
-
-  // void _showWalletSheet() {
-  //   showModalBottomSheet(
-  //     context: context,
-  //     isScrollControlled: true,
-  //     enableDrag: true,
-  //     isDismissible: true,
-  //     backgroundColor: Colors.transparent,
-  //     builder: (_) => ChangeNotifierProvider.value(
-  //       value: context.read<UserProvider>(),
-  //       child:  WalletSheet(),
-  //     ),
-  //   );
-  // }
-
-
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
+    final size=MediaQuery.of(context).size;
+    final profileProvider=Provider.of<ProfileProvider>(context);
 
     return PopScope(
       canPop: false,
@@ -188,9 +155,9 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
                 _buildTopBar(),
 
                 // ── HEADER: Crown + LUDO KING title ──
-                _buildHeader(size),
+                _buildHeader(),
 
-                _buildStatsRow(size),
+                _buildStatsRow(size,profileProvider),
 
                 SizedBox(height: screenHeight*0.013),
 
@@ -273,7 +240,7 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
   // ────────────────────────────────────────────
   // HEADER
   // ────────────────────────────────────────────
-  Widget _buildHeader(Size size) {
+  Widget _buildHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Column(
@@ -281,8 +248,8 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
           // Logo image
           Image.asset(
             'assets/uiImage/ludo_logo.png',
-            width: size.width * 0.28,
-            height: size.height*0.1,
+            width: screenWidth * 0.28,
+            height: screenHeight*0.1,
             fit: BoxFit.fill,
           ),
           const AnimatedShimmerText(
@@ -329,7 +296,14 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
   // ────────────────────────────────────────────
   // STATS ROW
   // ────────────────────────────────────────────
-  Widget _buildStatsRow(Size size) {
+  Widget _buildStatsRow(Size size, ProfileProvider profile) {
+    final stats = [
+      {'icon': '🎮', 'label': 'Games', 'value': '${profile.gamesPlayed}'},
+      {'icon': '👥', 'label': 'Lost', 'value': '${profile.gamesLost ?? 0}'},
+      {'icon': '🏆', 'label': 'Wins', 'value': '${profile.gamesWon}'},
+      {'icon': '⭐', 'label': 'Level', 'value': 'Lv. ${profile.level ?? 1}'},
+    ];
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: Container(
@@ -344,7 +318,7 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: _stats.map((stat) {
+          children: stats.map((stat) {
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -369,8 +343,7 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
         ),
       ),
     );
-  }
-  // ────────────────────────────────────────────
+  }  // ────────────────────────────────────────────
   // TICKER
   // ────────────────────────────────────────────
   Widget _buildTicker(Size size) {

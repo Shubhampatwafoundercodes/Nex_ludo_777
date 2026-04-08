@@ -886,6 +886,7 @@ class _StatsGrid extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 2,
+      padding: EdgeInsets.zero,
       crossAxisSpacing: 12,
       mainAxisSpacing: 12,
       childAspectRatio: 2.2,
@@ -950,6 +951,7 @@ class _AvatarPicker extends StatelessWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: profile.apiAvatars.length,
+        padding: EdgeInsets.zero,
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (_, i) {
           final av = profile.apiAvatars[i];

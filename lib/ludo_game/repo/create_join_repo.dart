@@ -7,11 +7,14 @@ class CreateJoinRepo{
 
 final BaseApiServices _apiServices =NetworkApiServices();
 
-  Future<dynamic> createRoomApi(dynamic data) async {
+  Future<ApiResponse<dynamic>> createRoomApi(dynamic data) async {
     try{
       dynamic res =
       await _apiServices.getPostApiResponse(ApiUrls.createRoomUrl, data);
-      return res;
+      return ApiResponse.fromMap(
+        res.data,
+        res.statusCode,
+      );;
     }  catch(e) {
       if (kDebugMode) {
         print('Error occurred during createRoomApi: $e');
@@ -21,11 +24,11 @@ final BaseApiServices _apiServices =NetworkApiServices();
   }
 
 
-  Future<dynamic> joinRoomApi(dynamic data) async {
+  Future<ApiResponse<dynamic>> joinRoomApi(dynamic data) async {
     try{
       dynamic res =
-      await _apiServices.getPostApiResponse(ApiUrls.createRoomUrl, data);
-      return res;
+      await _apiServices.getPostApiResponse(ApiUrls.joinRoomUrl, data);
+      return ApiResponse(statusCode: res.statusCode, message: res.message);
     }  catch(e) {
       if (kDebugMode) {
         print('Error occurred during JoinRoomApi: $e');

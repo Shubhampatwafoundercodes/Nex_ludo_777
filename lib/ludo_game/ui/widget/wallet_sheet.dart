@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
 import 'package:ludo_game/ludo_game/ui/widget/transaction_history_screen.dart';
@@ -18,8 +19,6 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
   late AnimationController _animCtrl;
   late Animation<double> _fadeAnim;
 
-  final List<String> _packEmojis = ['💰', '💎', '👑', '🚀', '🎯', '🔥'];
-
   @override
   void initState() {
     super.initState();
@@ -27,6 +26,9 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         vsync: this, duration: const Duration(milliseconds: 500));
     _fadeAnim = CurvedAnimation(parent: _animCtrl, curve: Curves.easeOut);
     _animCtrl.forward();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ProfileProvider>().fetchTransactionHistory(reset: true);
+    });
   }
 
   @override
@@ -36,207 +38,249 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0D0D1A),
-      appBar: AppBar(
+    Widget build(BuildContext context) {
+      return Scaffold(
         backgroundColor: const Color(0xFF0D0D1A),
-        elevation: 0,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.arrow_back_ios_new_rounded,
-                color: Colors.white, size: 18),
-          ),
-        ),
-        title: const ConstText(
-          text: '💰 Wallet',
-          color: Colors.white,
-          fontSize: 18,
-          fontWeight: FontWeight.w900,
-        ),
-        actions: [
-          GestureDetector(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (_) => const TransactionHistoryScreen()),
-            ),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0D0D1A),
+          elevation: 0,
+          leading: GestureDetector(
+            onTap: () => Navigator.pop(context),
             child: Container(
               margin: const EdgeInsets.all(8),
-              padding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.06),
+                color: Colors.white.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(12),
-                border:
-                Border.all(color: Colors.white.withOpacity(0.12)),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.history_rounded,
-                      color: Colors.white.withOpacity(0.7), size: 14),
-                  const SizedBox(width: 5),
-                  ConstText(
-                    text: 'History',
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ],
-              ),
+              child: const Icon(Icons.arrow_back_ios_new_rounded,
+                  color: Colors.white, size: 18),
             ),
           ),
-        ],
-      ),
-      body: Consumer<ProfileProvider>(
-        builder: (ctx, profile, _) {
-          return FadeTransition(
-            opacity: _fadeAnim,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ── Balance Cards Row ──
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _BalanceCard(
-                          emoji: '🪙',
-                          value: '${profile.coins}',
-                          label: 'Coins',
-                          color: const Color(0xFFFFD700),
+          title: const ConstText(
+            text: '💰 Wallet',
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+          ),
+          actions: [
+            GestureDetector(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const TransactionHistoryScreen()),
+              ),
+              child: Container(
+                margin: const EdgeInsets.all(8),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.06),
+                  borderRadius: BorderRadius.circular(12),
+                  border:
+                  Border.all(color: Colors.white.withOpacity(0.12)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.history_rounded,
+                        color: Colors.white.withOpacity(0.7), size: 14),
+                    const SizedBox(width: 5),
+                    ConstText(
+                      text: 'History',
+                      color: Colors.white.withOpacity(0.7),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        body: Consumer<ProfileProvider>(
+          builder: (ctx, profile, _) {
+            return FadeTransition(
+              opacity: _fadeAnim,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── Balance Cards Row ──
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _BalanceCard(
+                            emoji: '🪙',
+                            value: '${profile.coins}',
+                            label: 'Coins',
+                            color: const Color(0xFFFFD700),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _BalanceCard(
-                          emoji: '💵',
-                          value:
-                          '₹${profile.walletAmount.toStringAsFixed(2)}',
-                          label: 'Wallet',
-                          color: const Color(0xFF4CAF50),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _BalanceCard(
+                            emoji: '💵',
+                            value:
+                            '₹${profile.walletAmount.toStringAsFixed(2)}',
+                            label: 'Wallet',
+                            color: const Color(0xFF4CAF50),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
 
-                  const SizedBox(height: 28),
+                    const SizedBox(height: 28),
 
-                  // ── Quick Actions ──
-                  _sectionLabel('QUICK ACTIONS'),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _ActionBtn(
-                          icon: Icons.add_rounded,
-                          label: 'Add Money',
-                          color: const Color(0xFF4CAF50),
-                          onTap: () => _showAddMoneySheet(context),
+                    // ── Quick Actions ──
+                    _sectionLabel('QUICK ACTIONS'),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ActionBtn(
+                            icon: Icons.add_rounded,
+                            label: 'Add Money',
+                            color: const Color(0xFF4CAF50),
+                            onTap: () => _showAddMoneySheet(context),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ActionBtn(
-                          icon: Icons.account_balance_wallet_rounded,
-                          label: 'Withdraw',
-                          color: const Color(0xFF42A5F5),
-                          onTap: () => _showWithdrawSheet(context),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ActionBtn(
+                            icon: Icons.account_balance_wallet_rounded,
+                            label: 'Withdraw',
+                            color: const Color(0xFF42A5F5),
+                            onTap: () => _showWithdrawSheet(context),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
 
-                  const SizedBox(height: 28),
+                    const SizedBox(height: 28),
 
-                  // ── Buy Coins Packs ──
-                  _sectionLabel('BUY COINS'),
-                  const SizedBox(height: 12),
+                    // ── Buy Coins Packs ──
+                    _sectionLabel('BUY COINS'),
+                    const SizedBox(height: 12),
 
-                  if (profile.betLoading)
-                    const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(30),
-                        child: CircularProgressIndicator(
-                            color: Color(0xFFFFD700)),
+                    if (profile.betLoading)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(30),
+                          child: CircularProgressIndicator(
+                              color: Color(0xFFFFD700)),
+                        ),
+                      )
+                    else if (profile.getCoinsValueModel == null ||
+                        profile.getCoinsValueModel!.isEmpty)
+                      _EmptyState(
+                          icon: '📦', message: 'No packs available')
+                    else
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: profile.betValueModel!.length,
+                        gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 1.6,
+                        ),
+                        itemBuilder: (_, i) {
+                          final pack = profile.getCoinsValueModel![i];
+                          final amount = pack.amount ?? "0";
+                          final coins = pack.coins?.toString() ?? "0";
+                          final emoji = pack.name ?? "🎁"; // 🔥 API emoji
+
+                          return _PackCard(
+                            emoji: emoji,
+                            coins: coins,        // 🔥 actual coins
+                            price: amount,       // 🔥 price
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              _showBuyConfirm(context, amount, emoji);
+                            },
+                          );
+                        },
                       ),
-                    )
-                  else if (profile.betValueModel == null ||
-                      profile.betValueModel!.data.isEmpty)
-                    _EmptyState(
-                        icon: '📦', message: 'No packs available')
-                  else
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: profile.betValueModel!.data.length,
-                      gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.6,
-                      ),
-                      itemBuilder: (_, i) {
-                        final pack = profile.betValueModel!.data[i];
-                        final amount = pack.amount ?? '0';
-                        final emoji = i < _packEmojis.length
-                            ? _packEmojis[i]
-                            : '🎁';
-                        return _PackCard(
-                          emoji: emoji,
-                          coins: amount,
-                          price: amount,
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            _showBuyConfirm(context, amount, emoji);
+
+                    const SizedBox(height: 28),
+
+                    // ── Recent Transactions preview ──
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _sectionLabel('RECENT TRANSACTIONS'),
+                        GestureDetector(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) =>
+                                const TransactionHistoryScreen()),
+                          ),
+                          child: const ConstText(
+                            text: 'See all →',
+                            color: Color(0xFFFFD700),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Consumer<ProfileProvider>(
+                      builder: (_, provider, __) {
+                        // 1. Agar data load ho raha hai aur pehle se kuch nahi hai
+                        if (provider.txLoading && provider.transactionHistory == null) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(20),
+                              child: CircularProgressIndicator(color: Color(0xFFFFD700), strokeWidth: 2),
+                            ),
+                          );
+                        }
+
+                        // 2. Recent 4 transactions nikalna
+                        final fullList = provider.transactionHistory?.transactions ?? [];
+                        final recentList = fullList.take(4).toList(); // Sirf top 4 data lega
+
+                        // 3. Agar list empty hai
+                        if (recentList.isEmpty) {
+                          return const _EmptyState(icon: '📋', message: 'No recent transactions');
+                        }
+
+                        // 4. Recent Transactions List
+                        return ListView.separated(
+                          shrinkWrap: true, // Zaroori hai kyunki ye ScrollView ke andar hai
+                          physics: const NeverScrollableScrollPhysics(), // Scroll parent sambhalega
+                          itemCount: recentList.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          itemBuilder: (_, i) {
+                            final tx = recentList[i];
+                            return ModernTxCard(
+                              title: tx.title ?? "Game Update",
+                              subtitle: tx.subtitle ?? "Ludo Match",
+                              amount: tx.amount?.toString() ?? "0",
+                              amountType: tx.amountType ?? "amount",
+                              time: tx.createdAt != null
+                                  ? DateFormat('dd MMM, hh:mm a').format(tx.createdAt!)
+                                  : "",
+                              isCredit: tx.type == "credit" || tx.type == "win",
+                              type: tx.type ?? "",
+                            );
                           },
                         );
                       },
                     ),
-
-                  const SizedBox(height: 28),
-
-                  // ── Recent Transactions preview ──
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _sectionLabel('RECENT TRANSACTIONS'),
-                      GestureDetector(
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) =>
-                              const TransactionHistoryScreen()),
-                        ),
-                        child: const ConstText(
-                          text: 'See all →',
-                          color: Color(0xFFFFD700),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _EmptyState(
-                      icon: '📋', message: 'No recent transactions'),
-                ],
+                  ],
+                ),
               ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+            );
+          },
+        ),
+      );
+    }
 
   Widget _sectionLabel(String text) => ConstText(
     text: text,

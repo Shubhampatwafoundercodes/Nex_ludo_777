@@ -1085,219 +1085,221 @@ import 'dart:math';
 
 
 
-class OnlineGameProvider extends ChangeNotifier {
-  final _socket = SocketService.instance;
-  final _audio  = AudioService.instance;
-  final _random = Random();
+  class OnlineGameProvider extends ChangeNotifier {
+    final _socket = SocketService.instance;
+    final _audio  = AudioService.instance;
+    final _random = Random();
 
-  // ════════════════════════════════════════════════════════════════
-  // ROOM STATE
-  // ════════════════════════════════════════════════════════════════
+    // ════════════════════════════════════════════════════════════════
+    // ROOM STATE
+    // ════════════════════════════════════════════════════════════════
 
-  OnlineRoom? _room;
-  OnlineRoom? get room => _room;
-  String get roomCode  => _room?.roomCode ?? '';
+    OnlineRoom? _room;
+    OnlineRoom? get room => _room;
+    String get roomCode  => _room?.roomCode ?? '';
 
-  List<Player> get players => _room?.players ?? [];
-  bool get isGameStarted   => _room?.isGameStarted ?? false;
+    List<Player> get players => _room?.players ?? [];
+    bool get isGameStarted   => _room?.isGameStarted ?? false;
 
-  Player? get localPlayer =>
-      players.where((p) => p.isLocalPlayer).cast<Player?>().firstOrNull;
-  bool get isLocalPlayerHost => localPlayer?.isHost ?? false;
+    Player? get localPlayer =>
+        players.where((p) => p.isLocalPlayer).cast<Player?>().firstOrNull;
+    bool get isLocalPlayerHost => localPlayer?.isHost ?? false;
 
-  // ════════════════════════════════════════════════════════════════
-  // GAME STATE
-  // ════════════════════════════════════════════════════════════════
+    // ════════════════════════════════════════════════════════════════
+    // GAME STATE
+    // ════════════════════════════════════════════════════════════════
 
-  int _currentPlayerIndex = 0;
+    int _currentPlayerIndex = 0;
 
-  Player? get currentPlayer =>
-      players.isNotEmpty && _currentPlayerIndex < players.length
-          ? players[_currentPlayerIndex]
-          : null;
+    Player? get currentPlayer =>
+        players.isNotEmpty && _currentPlayerIndex < players.length
+            ? players[_currentPlayerIndex]
+            : null;
 
-  bool get isMyTurn => currentPlayer?.isLocalPlayer ?? false;
+    bool get isMyTurn => currentPlayer?.isLocalPlayer ?? false;
 
-  int _diceValue = 1;
-  int get diceValue => _diceValue;
+    int _diceValue = 1;
+    int get diceValue => _diceValue;
 
-  int  _consecutiveSixes = 0;
-  bool _killThisTurn     = false;
+    int  _consecutiveSixes = 0;
+    bool _killThisTurn     = false;
 
-  bool _isWaitingForAck = false;
-  bool get isWaitingForAck => _isWaitingForAck;
+    bool _isWaitingForAck = false;
+    bool get isWaitingForAck => _isWaitingForAck;
 
-  GamePhase _phase = GamePhase.waitingForDice;
-  GamePhase get phase => _phase;
+    GamePhase _phase = GamePhase.waitingForDice;
+    GamePhase get phase => _phase;
 
-  Player? _winner;
-  Player? get winner => _winner;
+    Player? _winner;
+    Player? get winner => _winner;
 
-  final List<Player> _rankings = [];
-  List<Player> get rankings => _rankings;
+    final List<Player> _rankings = [];
+    List<Player> get rankings => _rankings;
 
-  Player? get loser {
-    if (_phase != GamePhase.gameOver) return null;
-    return players.cast<Player?>().firstWhere(
-          (p) => !_rankings.any((r) => r.id == p!.id),
-      orElse: () => players.isNotEmpty ? players.last : null,
-    );
-  }
+    Player? get loser {
+      if (_phase != GamePhase.gameOver) return null;
+      return players.cast<Player?>().firstWhere(
+            (p) => !_rankings.any((r) => r.id == p!.id),
+        orElse: () => players.isNotEmpty ? players.last : null,
+      );
+    }
 
-  String? movingPieceId;
+    String? movingPieceId;
 
-  static const List<PlayerColor> _boardTurnOrder = [
-    PlayerColor.blue,
-    PlayerColor.red,
-    PlayerColor.green,
-    PlayerColor.yellow,
-  ];
+    static const List<PlayerColor> _boardTurnOrder = [
+      PlayerColor.blue,
+      PlayerColor.red,
+      PlayerColor.green,
+      PlayerColor.yellow,
+    ];
 
-  // ════════════════════════════════════════════════════════════════
-  // PROVIDER / UI STATE
-  // ════════════════════════════════════════════════════════════════
+    // ════════════════════════════════════════════════════════════════
+    // PROVIDER / UI STATE
+    // ════════════════════════════════════════════════════════════════
 
-  OnlineProviderState _state = OnlineProviderState.idle;
-  OnlineProviderState get state => _state;
+    OnlineProviderState _state = OnlineProviderState.idle;
+    OnlineProviderState get state => _state;
 
-  bool get isConnected => _socket.isConnected;
+    bool get isConnected => _socket.isConnected;
 
-  String? _errorMsg;
-  String? get errorMsg => _errorMsg;
+    String? _errorMsg;
+    String? get errorMsg => _errorMsg;
 
-  final Set<String> _disconnectedSocketIds = {};
-  bool isPlayerDisconnected(String socketId) =>
-      _disconnectedSocketIds.contains(socketId);
+    final Set<String> _disconnectedSocketIds = {};
+    bool isPlayerDisconnected(String socketId) =>
+        _disconnectedSocketIds.contains(socketId);
 
-  bool _disposed = false;
+    bool _disposed = false;
 
-  // ════════════════════════════════════════════════════════════════
-  // INIT
-  // ════════════════════════════════════════════════════════════════
+    // ════════════════════════════════════════════════════════════════
+    // INIT
+    // ════════════════════════════════════════════════════════════════
 
-  void init() {
-    if (!_socket.isConnected) _socket.connect();
-    _socket.connectionStream.listen((_) => notifyListeners());
-    _registerListeners();
-    debugPrint('🌐 OnlineGameProvider initialized');
-  }
+    void init() {
+      if (!_socket.isConnected) _socket.connect();
+      _socket.connectionStream.listen((_) => notifyListeners());
+      _registerListeners();
+      debugPrint('🌐 OnlineGameProvider initialized');
+    }
 
-  void _registerListeners() {
-    // Lobby
-    _socket.on(SocketEvents.roomCreated,        _onRoomCreated);
-    _socket.on(SocketEvents.roomJoined,         _onRoomJoined);
-    _socket.on(SocketEvents.roomUpdated,        _onRoomUpdated);
-    _socket.on(SocketEvents.roomError,          _onRoomError);
-    _socket.on(SocketEvents.playerLeft,         _onPlayerLeft);
-    _socket.on(SocketEvents.playerDisconnected, _onPlayerDisconnected);
-    _socket.on(SocketEvents.playerReconnected,  _onPlayerReconnected);
-    _socket.on(SocketEvents.gameStarted,        _onGameStarted);
+    void _registerListeners() {
+      // Lobby
+      // _socket.on(SocketEvents.roomCreated,        _onRoomCreated);
+      _socket.on(SocketEvents.roomJoined,         _onRoomJoined);
+      _socket.on(SocketEvents.roomUpdated,        _onRoomUpdated);
+      _socket.on(SocketEvents.roomError,          _onRoomError);
+      _socket.on(SocketEvents.playerLeft,         _onPlayerLeft);
+      _socket.on(SocketEvents.playerDisconnected, _onPlayerDisconnected);
+      _socket.on(SocketEvents.playerReconnected,  _onPlayerReconnected);
+      _socket.on(SocketEvents.gameStarted,        _onGameStarted);
 
-    // Game — remote players ke events
-    _socket.on(SocketEvents.diceRolled,   _onRemoteDiceRolled);
-    _socket.on(SocketEvents.pieceMoved,   _onRemotePieceMoved);
-    _socket.on(SocketEvents.pieceKilled,  _onRemotePieceKilled);
-    _socket.on(SocketEvents.turnChanged,  _onRemoteTurnChanged);
-    _socket.on(SocketEvents.noValidMoves, _onRemoteNoValidMoves);
-    _socket.on(SocketEvents.playerWon,    _onRemotePlayerWon);
-    _socket.on(SocketEvents.gameOver,     _onRemoteGameOver);
-  }
+      // Game — remote players ke events
+      _socket.on(SocketEvents.diceRolled,   _onRemoteDiceRolled);
+      _socket.on(SocketEvents.pieceMoved,   _onRemotePieceMoved);
+      _socket.on(SocketEvents.pieceKilled,  _onRemotePieceKilled);
+      _socket.on(SocketEvents.turnChanged,  _onRemoteTurnChanged);
+      _socket.on(SocketEvents.noValidMoves, _onRemoteNoValidMoves);
+      _socket.on(SocketEvents.playerWon,    _onRemotePlayerWon);
+      _socket.on(SocketEvents.gameOver,     _onRemoteGameOver);
+    }
 
-  // ════════════════════════════════════════════════════════════════
-  // LOBBY ACTIONS
-  // ════════════════════════════════════════════════════════════════
+    // ════════════════════════════════════════════════════════════════
+    // LOBBY ACTIONS
+    // ════════════════════════════════════════════════════════════════
 
-  void createRoom({required String playerName}) {
-    if (playerName.trim().isEmpty) { _setError('Please enter your name'); return; }
-    _setState(OnlineProviderState.loading);
-    _socket.emit(SocketEvents.createRoom, {SocketPayloadKeys.playerName: playerName.trim()});
-  }
+    void createRoom({required String roomCode, required String playerId,}) {
+      print(" sjdddd $roomCode");
+      _setState(OnlineProviderState.loading);
+      _socket.emit(SocketEvents.joinRoom, {
+        SocketPayloadKeys.roomCode:roomCode,
+        SocketPayloadKeys.playerId:playerId
 
-  void joinRoom({required String roomCode, required String playerName}) {
-    if (playerName.trim().isEmpty) { _setError('Please enter your name'); return; }
-    if (roomCode.trim().length != 6) { _setError('Enter valid 6-digit room code'); return; }
-    _setState(OnlineProviderState.loading);
-    _socket.emit(SocketEvents.joinRoom, {
-      SocketPayloadKeys.roomCode:   roomCode.trim().toUpperCase(),
-      SocketPayloadKeys.playerName: playerName.trim(),
-    });
-  }
 
-  void setReady() {
-    if (_room == null) return;
-    _socket.emit(SocketEvents.setReady, {'roomCode': roomCode});
-  }
+      });
+    }
 
-  void startGame() {
-    if (_room == null) return;
-    if (!isLocalPlayerHost) { _setError('Only host can start'); return; }
-    if (!(_room!.canStart))  { _setError('All players must be ready'); return; }
-    _socket.emit(SocketEvents.startGame, {'roomCode': roomCode});
-  }
+    void joinRoom({required String roomCode,required String playerId}) {
+      if (roomCode.trim().length != 6) { _setError('Enter valid 6-digit room code'); return; }
+      _setState(OnlineProviderState.loading);
+      _socket.emit(SocketEvents.joinRoom, {
+        SocketPayloadKeys.roomCode:   roomCode,
+        SocketPayloadKeys.playerId:   playerId,
+      });
+    }
 
-  void leaveRoom() {
-    if (_room == null) return;
-    _socket.emit(SocketEvents.leaveRoom, {'roomCode': roomCode});
-    _clearState();
-  }
+    void setReady() {
+      if (_room == null) return;
+      _socket.emit(SocketEvents.setReady, {'roomCode': roomCode});
+    }
 
-  // ════════════════════════════════════════════════════════════════
-  // GAME ACTIONS — MY TURN ONLY
-  // ════════════════════════════════════════════════════════════════
+    void startGame() {
+      if (_room == null) return;
+      if (!isLocalPlayerHost) { _setError('Only host can start'); return; }
+      if (!(_room!.canStart))  { _setError('All players must be ready'); return; }
+      _socket.emit(SocketEvents.startGame, {'roomCode': roomCode});
+    }
 
-  // ── ROLL DICE — ACK approach ──
-  // 1. Local mein dice generate karo
-  // 2. emitWithAck karo
-  // 3. ACK aane pe _diceValue set karo → animation chalu
-  void rollDice() {
-    if (!isGameStarted) return;
-    if (_phase != GamePhase.waitingForDice) return;
-    if (!isMyTurn) return;
-    if (_isWaitingForAck) return; // double tap prevent
+    void leaveRoom() {
+      if (_room == null) return;
+      _socket.emit(SocketEvents.leaveRoom, {'roomCode': roomCode});
+      _clearState();
+    }
 
-    // Local generate — consecutive sixes logic
-    final int localDice = _consecutiveSixes >= 2
-        ? _random.nextInt(5) + 1  // 1-5 (6 blocked)
-        : _random.nextInt(6) + 1; // 1-6
+    // ════════════════════════════════════════════════════════════════
+    // GAME ACTIONS — MY TURN ONLY
+    // ════════════════════════════════════════════════════════════════
 
-    _isWaitingForAck = true;
-    notifyListeners(); // UI ko pata chale ACK wait ho raha hai
+    // ── ROLL DICE — ACK approach ──
 
-    debugPrint('🎲 [MY TURN] Emit diceRolled: $localDice');
+    void rollDice() {
+      if (!isGameStarted) return;
+      if (_phase != GamePhase.waitingForDice) return;
+      if (!isMyTurn) return;
+      if (_isWaitingForAck) return; // double tap prevent
 
-    _socket.emitWithAck(
-      SocketEvents.diceRolled,
-      {
-        SocketPayloadKeys.roomCode:        roomCode,
-        SocketPayloadKeys.playerId:        localPlayer?.id,
-        SocketPayloadKeys.diceValue:       localDice,
-        SocketPayloadKeys.consecutiveSixes: _consecutiveSixes,
-      },
-      callback: (dynamic ackData) {
-        if (_disposed) return;
+      // Local generate — consecutive sixes logic
+      final int localDice = _consecutiveSixes >= 2
+          ? _random.nextInt(5) + 1  // 1-5 (6 blocked)
+          : _random.nextInt(6) + 1; // 1-6
 
-        _isWaitingForAck = false;
+      _isWaitingForAck = true;
+      notifyListeners(); // UI ko pata chale ACK wait ho raha hai
 
-        final ack = _toMap(ackData);
+      debugPrint('🎲 [MY TURN] Emit diceRolled: $localDice');
 
-        // ACK se confirmed value lo — server jo bheje wahi use karo
-        _diceValue = (ack?['diceValue'] as int?) ?? localDice;
+      _socket.emitWithAck(
+        SocketEvents.diceRolled,
+        {
+          SocketPayloadKeys.roomCode:        roomCode,
+          SocketPayloadKeys.playerId:        localPlayer?.id,
+          SocketPayloadKeys.diceValue:       localDice,
+          SocketPayloadKeys.consecutiveSixes: _consecutiveSixes,
+        },
+        callback: (dynamic ackData) {
+          if (_disposed) return;
 
-        // consecutiveSixes update
-        if (_diceValue == GameHelper.DICE_VALUE_TO_START) {
-          _consecutiveSixes++;
-        } else {
-          _consecutiveSixes = 0;
-        }
+          _isWaitingForAck = false;
 
-        // Ab animation chalu karo
-        _audio.playDiceStart();
-        _phase = GamePhase.diceRolling;
-        debugPrint('🎲 [ACK] Dice confirmed: $_diceValue | consecutiveSixes: $_consecutiveSixes');
-        notifyListeners();
-      },
-    );
-  }
+          final ack = _toMap(ackData);
+
+          // ACK se confirmed value lo — server jo bheje wahi use karo
+          _diceValue = (ack?['diceValue'] as int?) ?? localDice;
+
+          // consecutiveSixes update
+          if (_diceValue == GameHelper.DICE_VALUE_TO_START) {
+            _consecutiveSixes++;
+          } else {
+            _consecutiveSixes = 0;
+          }
+
+          // Ab animation chalu karo
+          _audio.playDiceStart();
+          _phase = GamePhase.diceRolling;
+          debugPrint('🎲 [ACK] Dice confirmed: $_diceValue | consecutiveSixes: $_consecutiveSixes');
+          notifyListeners();
+        },
+      );
+    }
 
   // ── DICE ANIMATION COMPLETE ──
   // DiceWidget ka onRollComplete callback yahan aata hai
@@ -1354,9 +1356,7 @@ class OnlineGameProvider extends ChangeNotifier {
   }
 
   // ── MOVE PIECE — ACK approach ──
-  // 1. Positions pehle calculate karo (locally)
-  // 2. emitWithAck karo
-  // 3. ACK aane pe step-by-step animate karo
+
   Future<void> movePiece(Piece piece) async {
     if (_phase != GamePhase.selectingPiece) return;
     if (currentPlayer == null) return;

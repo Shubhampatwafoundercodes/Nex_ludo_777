@@ -137,16 +137,23 @@ class NetworkApiServices extends BaseApiServices {
       print('📥 Status: ${response.statusCode}');
       print('📥 Body: ${response.body}');
     }
+    final decoded = response.body.isNotEmpty
+        ? jsonDecode(response.body)
+        : null;
 
     switch (response.statusCode) {
       case 200:
       case 201:
       case 202:
-        return jsonDecode(response.body);
-
+      return   ApiResponse.fromMap(
+        decoded,
+        response.statusCode,
+      );
       case 400:
-        throw BadRequestException(response.body.toString());
-
+        return ApiResponse.fromMap(
+          decoded,
+          response.statusCode,
+        );
       case 401:
       case 403:
       // ✅ Token expire — logout + login screen pe auto navigate
@@ -197,4 +204,80 @@ class NetworkApiServices extends BaseApiServices {
           (_) => false,
     );
   }
+}
+
+
+
+
+class ApiResponse<T> {
+  final int statusCode;
+  final String message;
+  final T? data;
+
+  ApiResponse({required this.statusCode, required this.message, this.data});
+
+  bool get isSuccess => statusCode == 200 || statusCode == 201;
+
+  factory ApiResponse.fromMap(
+      dynamic map,
+      int statusCode, {
+        T Function(dynamic json)? parser,
+      }) {
+    if (map == null) return ApiResponse<T>(statusCode: statusCode, message: "No data found");
+
+    final msg = (map is Map) ? (map['message'] ?? map['msg'] ?? "Success") : "Success";
+    final rawData = (map is Map && map.containsKey('data')) ? map['data'] : map;
+
+    try {
+      if (parser != null && rawData != null) {
+        return ApiResponse<T>(
+          statusCode: statusCode,
+          message: msg,
+          data: parser(rawData),
+        );
+      }
+      return ApiResponse<T>(
+        statusCode: statusCode,
+        message: msg,
+        data: rawData as T?,
+      );
+    } catch (e) {
+      print("❌ PARSING ERROR: $e");
+      return ApiResponse<T>(statusCode: statusCode, message: "Parse Error: $e");
+    }
+  }
+
+  //
+  // factory ApiResponse.fromMap(
+  //     dynamic map,
+  //     int statusCode, {
+  //       T Function(dynamic json)? parser,
+  //     })
+  // {
+  //   if (map == null) {
+  //     return ApiResponse<T>(statusCode: statusCode, message: "No data found");
+  //   }
+  //
+  //   // // Agar direct list hai
+  //   if (map is List) {
+  //     return ApiResponse<T>(
+  //       statusCode: statusCode,
+  //       message: "Success",
+  //       data: parser != null ? parser(map) : map as T?,
+  //     );
+  //   }
+  //   print("model data=>: $map");
+  //   // print("message is: ${map['data']}");
+  //   // Normal Map: {"message": "...", "data": {...}}
+  //   final msg = map['message'] ?? map['msg'] ?? "Success......";
+  //   final rawData = map['data'];
+  //
+  //   return ApiResponse<T>(
+  //     statusCode: statusCode,
+  //     message: msg,
+  //     data: (parser != null && rawData != null)
+  //         ? parser(rawData)
+  //         : rawData as T?,
+  //   );
+  // }
 }

@@ -34,7 +34,7 @@ class SocketService {
   // Production:  'https://your-server.com'
 
 
-  static const String _serverUrl = 'http://YOUR_SERVER_IP:3000';
+  static const String _serverUrl = 'https://root.oxymillion.online';
 
   // ================================================================
   // connect()

@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:ludo_game/ludo_game/repo/auth_repo.dart';
 import 'package:ludo_game/ludo_game/repo/model/buy_coins_list_model.dart';
+import 'package:ludo_game/ludo_game/repo/model/get_coin_value_model.dart';
 import 'package:ludo_game/ludo_game/repo/model/profile_model.dart';
+import 'package:ludo_game/ludo_game/repo/model/transaction_history_model.dart';
 import 'package:ludo_game/ludo_game/res/api_urls.dart';
-
 
 // ─────────────────────────────────────────────────────
 class ProfileProvider extends ChangeNotifier {
@@ -11,40 +12,41 @@ class ProfileProvider extends ChangeNotifier {
 
   // ── Profile state ─────────────────────────
   ProfileModel? _profile;
-  bool          _profileLoading = false;
+  bool _profileLoading = false;
 
   // ── Edit profile state ────────────────────
-  bool    _editLoading = false;
-  bool    _editSuccess = false;
+  bool _editLoading = false;
+  bool _editSuccess = false;
   // ── Avatar state ──────────────────────────
-  bool    _avatarLoading = false;
+  bool _avatarLoading = false;
 
   // ── Coin packs state ─────────────────────
-  BetValueModel? _betValueModel;
-  bool           _betLoading = false;
+  List<BetValueModel>? _betValueModel;
+  List<GetCoinValueModel>? _getCoinsValueModel;
+  bool _betLoading = false;
 
   // ═════════════════════════════════════════
   //  GETTERS — Profile
   // ═════════════════════════════════════════
-  ProfileModel? get profile        => _profile;
-  bool          get profileLoading => _profileLoading;
-  Data?         get profileData    => _profile?.data;
+  bool get profileLoading => _profileLoading;
+  ProfileModel? get profileData => _profile;
 
   // Common shortcuts
-  String get userName     => _profile?.data?.username ?? 'Ludo King';
-  String get userMobile   => _profile?.data?.mobile   ?? '';
-  String get userPhone    => userMobile.isNotEmpty ? '+91 $userMobile' : '';
-  int    get coins        => _profile?.data?.coins    ?? 0;
-  double get walletAmount => double.tryParse(_profile?.data?.wallet ?? '0') ?? 0.0;
+  String get userName => _profile?.username ?? 'Ludo King';
+  String get userMobile => _profile?.mobile ?? '';
+  String get userPhone => userMobile.isNotEmpty ? '+91 $userMobile' : '';
+  dynamic get coins => _profile?.coins ?? 0;
+  double get walletAmount => double.tryParse(_profile?.wallet ?? '0') ?? 0.0;
 
   // Stats shortcuts
-  int    get gamesPlayed => _profile?.data?.stats?.totalPlayed ?? 0;
-  int    get gamesWon    => _profile?.data?.stats?.totalWon    ?? 0;
-  int    get gamesLost   => _profile?.data?.stats?.totalLost   ?? 0;
-  String get winRate     => _profile?.data?.stats?.winRate     ?? '0%';
+  dynamic get gamesPlayed => _profile?.stats?.totalPlayed ?? 0;
+  dynamic get gamesWon => _profile?.stats?.totalWon ?? 0;
+  dynamic get gamesLost => _profile?.stats?.totalLost ?? 0;
+  dynamic get level => _profile?.stats?.level ?? 0;
+  String get winRate => _profile?.stats?.winRate ?? '0%';
 
   // Avatars
-  List<Avatar> get apiAvatars     => _profile?.data?.avatars ?? [];
+  List<Avatar> get apiAvatars => _profile?.avatars ?? [];
 
   Avatar? _selectedAvatar;
 
@@ -55,12 +57,12 @@ class ProfileProvider extends ChangeNotifier {
     if (selected.isNotEmpty) return selected.first;
     return apiAvatars.first;
   }
+
   String avatarUrl(String? path) {
     if (path == null || path.isEmpty) return '';
     if (path.startsWith('http')) return path;
     return '${ApiUrls.baseUrl}$path';
   }
-
 
   String get currentAvatarUrl => avatarUrl(selectedAvatar?.avatar);
 
@@ -69,22 +71,17 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-
-
-
-
-
-
   // ── Edit profile getters ──────────────────
-  bool    get editLoading => _editLoading;
-  bool    get editSuccess => _editSuccess;
+  bool get editLoading => _editLoading;
+  bool get editSuccess => _editSuccess;
 
   // ── Avatar getters ────────────────────────
-  bool    get avatarLoading => _avatarLoading;
+  bool get avatarLoading => _avatarLoading;
 
   // ── Coin pack getters ─────────────────────
-  BetValueModel? get betValueModel => _betValueModel;
-  bool           get betLoading    => _betLoading;
+  List<BetValueModel>? get betValueModel => _betValueModel;
+  List<GetCoinValueModel>? get getCoinsValueModel => _getCoinsValueModel;
+  bool get betLoading => _betLoading;
 
   // ═════════════════════════════════════════
   //  FETCH PROFILE
@@ -93,7 +90,10 @@ class ProfileProvider extends ChangeNotifier {
     _profileLoading = true;
     notifyListeners();
     try {
-      _profile = await _repo.profileApi();
+      final data = await _repo.profileApi();
+      if (data.statusCode == 200) {
+        _profile = data.data;
+      } else {}
     } catch (e) {
       if (kDebugMode) print('fetchProfile error: $e');
     }
@@ -101,25 +101,17 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-
-
   // ── Refresh (pull-to-refresh etc) ─────────
   Future<void> refreshProfile() => fetchProfile();
 
-
-  Future<bool> updateProfile({
-    String? username,
-  }) async
-  {
+  Future<bool> updateProfile({String? username}) async {
     if (selectedAvatar == null) return false;
 
     _editLoading = true;
     _editSuccess = false;
     notifyListeners();
     try {
-      final body = <String, dynamic>{
-        'avatar_id': selectedAvatar!.id,
-      };
+      final body = <String, dynamic>{'avatar_id': selectedAvatar!.id};
       if (username != null && username.trim().isNotEmpty) {
         body['username'] = username.trim();
       }
@@ -141,31 +133,58 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-
-
-
-
   // ═════════════════════════════════════════
   //  COIN PACKS
   // ═════════════════════════════════════════
   Future<void> fetchCoinPacks() async {
     _betLoading = true;
     notifyListeners();
+
     try {
-      _betValueModel = await _repo.buyCoinsListApi();
+      final response = await _repo.buyCoinsListApi();
+
+      if (response.isSuccess) {
+        _betValueModel = response.data;
+      } else {
+        if (kDebugMode) {
+          print("Coin Error: ${response.message}");
+        }
+      }
     } catch (e) {
       if (kDebugMode) print('fetchCoinPacks error: $e');
     }
+
     _betLoading = false;
     notifyListeners();
   }
 
+  Future<void> getCoinValueApi() async {
+    _betLoading = true;
+    notifyListeners();
+
+    try {
+      final response = await _repo.getCoinsValueApi();
+
+      if (response.isSuccess) {
+        _getCoinsValueModel = response.data;
+      } else {
+        if (kDebugMode) {
+          print("Coin Error: ${response.message}");
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) print('fetchCoinPacks error: $e');
+    }
+
+    _betLoading = false;
+    notifyListeners();
+  }
   // ═════════════════════════════════════════
   //  LOCAL COIN UPDATE
 
   // ═════════════════════════════════════════
   void updateCoinsLocally(int newCoins) {
-    if (_profile?.data == null) return;
+    if (_profile == null) return;
     // _profile!.data!.coins = newCoins;
     notifyListeners();
   }
@@ -173,10 +192,78 @@ class ProfileProvider extends ChangeNotifier {
   // ═════════════════════════════════════════
   //  CLEAR — Logout pe call karo
   // ═════════════════════════════════════════
+
   void clear() {
-    _profile       = null;
-    _editSuccess   = false;
+    _profile = null;
+    _editSuccess = false;
     _betValueModel = null;
+    _getCoinsValueModel = null;
     notifyListeners();
+  }
+
+  // ── Transaction History State ──
+  TransactionHistoryModel? _transactionHistory;
+  TransactionHistoryModel? get transactionHistory => _transactionHistory;
+
+  bool _txLoading = false;
+  bool get txLoading => _txLoading;
+
+  bool _txHasMore = true; // aur pages hain?
+  bool get txHasMore => _txHasMore;
+
+  int _txCurrentPage = 1;
+  final int _txLimit = 20;
+
+  Future<void> fetchTransactionHistory({bool reset = false}) async {
+    if (_txLoading) return;
+
+    if (reset) {
+      _txCurrentPage = 1;
+      _txHasMore = true;
+    }
+
+    if (!_txHasMore) return;
+
+    _txLoading = true;
+    notifyListeners();
+
+    try {
+      final response = await _repo.getTransactionHistoryApi(
+        page: _txCurrentPage.toString(),
+        limit: _txLimit.toString(),
+      );
+      print(response.data?.transactions.length);
+      print(response);
+
+      if (response.isSuccess && response.data != null) {
+        final newData = response.data!;
+
+        if (reset || _transactionHistory == null) {
+          _transactionHistory = newData;
+        } else {
+          final existingList = _transactionHistory?.transactions ?? [];
+          final incomingList = newData.transactions;
+
+          _transactionHistory = TransactionHistoryModel(
+            transactions: [...existingList, ...incomingList],
+            meta: newData.meta,
+          );
+        }
+
+        if (newData.transactions.length < _txLimit) {
+          _txHasMore = false;
+        } else {
+          _txCurrentPage++;
+        }
+      } else {
+        if (kDebugMode) print('TX Error: ${response.message}');
+      }
+    } catch (e) {
+      // Isse aapko exact line mil jayegi console mein
+      if (kDebugMode) print('fetchTransactionHistory error: $e');
+    } finally {
+      _txLoading = false;
+      notifyListeners();
+    }
   }
 }
