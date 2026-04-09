@@ -12,6 +12,8 @@ import 'package:ludo_game/ludo_game/online/model/socket_events.dart';
 import 'package:ludo_game/ludo_game/online/service/socket_service.dart';
 import 'dart:math';
 
+import 'package:ludo_game/main.dart';
+
 
 
 // ================================================================
@@ -1101,8 +1103,9 @@ import 'dart:math';
     List<Player> get players => _room?.players ?? [];
     bool get isGameStarted   => _room?.isGameStarted ?? false;
 
-    Player? get localPlayer =>
-        players.where((p) => p.isLocalPlayer).cast<Player?>().firstOrNull;
+    Player? get localPlayer => players.where((p) => p.isLocalPlayer).cast<Player?>().firstOrNull;
+
+
     bool get isLocalPlayerHost => localPlayer?.isHost ?? false;
 
     // ════════════════════════════════════════════════════════════════
@@ -1810,21 +1813,31 @@ import 'dart:math';
   // SOCKET EVENT HANDLERS — Remote players ke events
   // ════════════════════════════════════════════════════════════════
 
-  void _onRoomCreated(dynamic data) {
-    final map = _toMap(data); if (map == null) return;
-    _room = OnlineRoom.fromMap(map, _socket.mySocketId ?? '');
-    _setState(OnlineProviderState.inLobby);
-  }
+  // void _onRoomCreated(dynamic data) {
+  //   final map = _toMap(data); if (map == null) return;
+  //   _room = OnlineRoom.fromMap(map, _socket.mySocketId ?? '');
+  //   _setState(OnlineProviderState.inLobby);
+  // }
 
   void _onRoomJoined(dynamic data) {
     final map = _toMap(data); if (map == null) return;
-    _room = OnlineRoom.fromMap(map, _socket.mySocketId ?? '');
+    final mySavedId = globalUserProvider?.userId??"";
+    _room = OnlineRoom.fromMap(map,mySocketId:_socket.mySocketId ?? '', myUserId: mySavedId,);
     _setState(OnlineProviderState.inLobby);
+    debugPrint('✅ Room joined');
+
+    print("On  ROom joind edhdhebdedede");
   }
 
   void _onRoomUpdated(dynamic data) {
     final map = _toMap(data); if (map == null) return;
-    _room = OnlineRoom.fromMap(map, _socket.mySocketId ?? '');
+    final mySavedId = globalUserProvider?.userId??"";
+    _room = OnlineRoom.fromMap(map,mySocketId:_socket.mySocketId ?? '', myUserId: mySavedId,);
+    if (_state == OnlineProviderState.loading ||
+        _state == OnlineProviderState.idle) {
+      _setState(OnlineProviderState.inLobby);
+    } else {
+    }
     notifyListeners();
   }
 
@@ -1836,7 +1849,11 @@ import 'dart:math';
 
   void _onGameStarted(dynamic data) {
     final map = _toMap(data); if (map == null) return;
-    _room               = OnlineRoom.fromMap(map, _socket.mySocketId ?? '');
+
+    final mySavedId = globalUserProvider?.userId??"";
+
+
+    _room               = OnlineRoom.fromMap(map,mySocketId:_socket.mySocketId ?? '', myUserId: mySavedId,);
     _currentPlayerIndex = map['currentPlayerIndex'] as int? ?? 0;
     _diceValue          = 1;
     _consecutiveSixes   = 0;
@@ -1851,8 +1868,6 @@ import 'dart:math';
     debugPrint('🎮 Game started! My turn: $isMyTurn | ${currentPlayer?.name}');
   }
 
-  // ── Remote dice rolled — sirf doosre players ka ──
-  // (mera apna rollDice ACK mein handle hota hai)
   void _onRemoteDiceRolled(dynamic data) {
     if (isMyTurn) return;
     final map = _toMap(data); if (map == null) return;

@@ -218,31 +218,51 @@ class OnlinePlayerAvatar extends StatelessWidget {
       animation: glowAnim,
       builder: (_, __) => Column(
         children: [
-          Container(
-            width: size, height: size,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Color.lerp(color.withOpacity(0.4), color, glowAnim.value)!,
-                width: 2.5,
+          Column(
+            children: [
+              Container(
+                width: size, height: size,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Color.lerp(color.withOpacity(0.4), color, glowAnim.value)!,
+                    width: 2.5,
+                  ),
+                  boxShadow: [BoxShadow(
+                    color: color.withOpacity(0.25 + glowAnim.value * 0.25),
+                    blurRadius: 16,
+                  )],
+                  color: color.withOpacity(0.2),
+                ),
+                child: Center(
+                  child: ConstText(text:
+                    name.isNotEmpty ? name[0].toUpperCase() : 'Y',
+                    color: color, fontSize: size * 0.38,
+                        fontWeight: FontWeight.w900,
+                  ),
+                ),
               ),
-              boxShadow: [BoxShadow(
-                color: color.withOpacity(0.25 + glowAnim.value * 0.25),
-                blurRadius: 16,
-              )],
-              color: color.withOpacity(0.2),
-            ),
-            child: Center(
-              child: ConstText(text:
-                name.isNotEmpty ? name[0].toUpperCase() : 'Y',
-                color: color, fontSize: size * 0.38,
-                    fontWeight: FontWeight.w900,
-              ),
-            ),
+              // if (player!.isHost)
+                // Positioned(bottom: 0, left: 0, right: 0,
+                //   child: Container(
+                //     padding: const EdgeInsets.symmetric(vertical: 2),
+                //     decoration: BoxDecoration(
+                //       color: const Color(0xFFFFD700).withOpacity(0.9),
+                //       borderRadius: const BorderRadius.only(
+                //         bottomLeft: Radius.circular(10),
+                //         bottomRight: Radius.circular(10),
+                //       ),
+                //     ),
+                //     child:  ConstText(text: 'HOST', textAlign: TextAlign.center,
+                //         color: Colors.black, fontSize: 9,
+                //         fontWeight: FontWeight.w900, letterSpacing: 1),
+                //   ),
+                // ),
+
+            ],
           ),
           const SizedBox(height: 6),
-          ConstText(text: name,
-              color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
+          ConstText(text: name, color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
         ],
       ),
     );
@@ -495,7 +515,7 @@ class _OnlineRoomCodeBoxState extends State<OnlineRoomCodeBox> {
               ],
             ),
 
-            const SizedBox(height: 6),
+            const SizedBox(height: 3),
 
              ConstText(text:
               'Share this room code with friends and ask them to join',
@@ -503,7 +523,7 @@ class _OnlineRoomCodeBoxState extends State<OnlineRoomCodeBox> {
               color: Colors.white60, fontSize: 11, letterHeight: 1.3,
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 07),
 
             // ── Bottom Icons row ──────────────────────────
             // Tap pe share sheet opens
@@ -515,7 +535,7 @@ class _OnlineRoomCodeBoxState extends State<OnlineRoomCodeBox> {
                   onTap: _openShareSheet,
                   glowColor: const Color(0xFF1E88E5),
                   child: Container(
-                    width: 52, height: 52,
+                    width: 40, height: 40,
                     decoration: BoxDecoration(
                       color: const Color(0xFF1E88E5).withOpacity(0.15),
                       shape: BoxShape.circle,
@@ -535,7 +555,7 @@ class _OnlineRoomCodeBoxState extends State<OnlineRoomCodeBox> {
                   onTap: _openWhatsAppSheet,
                   glowColor: const Color(0xFF25D366),
                   child: Container(
-                    width: 52, height: 52,
+                    width: 40, height: 40,
                     decoration: BoxDecoration(
                       color: const Color(0xFF25D366).withOpacity(0.15),
                       shape: BoxShape.circle,

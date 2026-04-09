@@ -46,6 +46,10 @@ dependencies:
   shared_preferences:
   cached_network_image:
   intl:
+  agora_rtc_engine:
+  permission_handler:
+
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -38,4 +38,20 @@ final BaseApiServices _apiServices =NetworkApiServices();
   }
 
 
+  Future<ApiResponse<dynamic>> cancelRoomApi(dynamic data) async {
+    try{
+      dynamic res =
+      await _apiServices.getPostApiResponse(ApiUrls.cancelRoomUrl, data);
+      return ApiResponse(statusCode: res.statusCode, message: res.message);
+    }  catch(e) {
+      if (kDebugMode) {
+        print('Error occurred during cancelRoomApi: $e');
+      }
+      rethrow;
+    }
+  }
+
+
+
+
 }

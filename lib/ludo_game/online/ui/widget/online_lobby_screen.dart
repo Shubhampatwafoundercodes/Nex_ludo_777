@@ -11,15 +11,6 @@ import 'package:ludo_game/ludo_game/shared_common_widget/animation/animation_lud
 import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
 import 'package:provider/provider.dart';
 
-// ════════════════════════════════════════════════════════════════
-// OnlineLobbyScreen — Premium feel
-//
-// Animation widgets used:
-//   AnimatedShimmerText  → "ONLINE MULTIPLAYER" title
-//   AnimatedFloat        → chest + my avatar floating
-//   PremiumPressEffect   → Start Game / I'm Ready buttons
-//   AutoTicker           → waiting messages cycle
-// ════════════════════════════════════════════════════════════════
 
 class OnlineLobbyScreen extends StatefulWidget {
   final bool isCreator;
@@ -35,11 +26,10 @@ class OnlineLobbyScreen extends StatefulWidget {
   State<OnlineLobbyScreen> createState() => _OnlineLobbyScreenState();
 }
 
-class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
-    with TickerProviderStateMixin {
+class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProviderStateMixin {
   late final AnimationController _pulseCtrl;
   late final AnimationController _glowCtrl;
-  late OnlineGameProvider _gameProvider;  // ← yeh add karo
+  late OnlineGameProvider _gameProvider;
 
 
   @override
@@ -153,7 +143,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
                           ),
                         ),
 
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
 
                         // ── Title — AnimatedShimmerText ───────
                         AnimatedShimmerText(
@@ -170,7 +160,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
 
                         // ── Game Mode row (compact) ───────────
                         _buildGameModeRow(),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 15),
 
                         // ── My Avatar — AnimatedFloat ─────────
                         AnimatedFloat(
@@ -202,7 +192,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
                           offset: 5,
                           child: OnlineTreasureChest(anim: _pulseCtrl),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
 
                         // ── Other Player Slots ────────────────
                         _buildOtherSlots(game),
@@ -240,11 +230,12 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
 
                 // ── Bottom Button — PremiumPressEffect ────────
                 _buildBottomButton(game),
-                SizedBox(height: MediaQuery.of(context).padding.bottom + 10),
+                SizedBox(height: MediaQuery.of(context).padding.bottom + 15),
               ],
             ),
           ),
         ),
+        // floatingActionButton: FloatingActionButton(,onPressed: (){),
       ),
     );
   }
@@ -301,7 +292,9 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
       child: isHost
           ? PremiumPressEffect(
         onTap: canStart ? game.startGame : () {},
-        glowColor: const Color(0xFF00C853),
+        glowColor: isReady
+            ? Colors.green.withOpacity(0.6)
+            : const Color(0xFF1E88E5),
         child: _StartBtn(canStart: canStart),
       )
           : PremiumPressEffect(
@@ -390,27 +383,49 @@ class _StartBtn extends StatelessWidget {
         gradient: canStart
             ? const LinearGradient(
             colors: [Color(0xFF69F0AE), Color(0xFF00C853)])
-            : null,
-        color: canStart ? null : Colors.white.withOpacity(0.1),
+            : LinearGradient(
+          colors: [
+            Colors.white.withOpacity(0.08),
+            Colors.white.withOpacity(0.05),
+          ],
+        ),
+
         borderRadius: BorderRadius.circular(14),
+
+        /// 🔥 SHADOW FIX
+        boxShadow: canStart
+            ? [
+          BoxShadow(
+            color: Colors.green.withOpacity(0.5),
+            blurRadius: 12,
+            spreadRadius: 1,
+          )
+        ]
+            : [], // ❌ disabled me shadow remove
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.play_arrow_rounded,
-              color: canStart ? Colors.black : Colors.white24, size: 26),
+          Icon(
+            Icons.play_arrow_rounded,
+            color: canStart ? Colors.black : Colors.white70,
+            size: 26,
+          ),
           const SizedBox(width: 8),
+
+          /// 🔥 TEXT FIX
           ConstText(
-            text: canStart ? 'START GAME' : 'Waiting for players...',
-            color: canStart ? Colors.black : Colors.white24,
-            fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1,
+            text: canStart ? 'START GAME' : 'Waiting for players',
+            color: canStart ? Colors.black : Colors.white70,
+            fontSize: 15,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1,
           ),
         ],
       ),
     );
   }
 }
-
 // // ── Ready button inner ────────────────────────────────────────
 // class _ReadyBtn extends StatelessWidget {
 //   final bool isReady;

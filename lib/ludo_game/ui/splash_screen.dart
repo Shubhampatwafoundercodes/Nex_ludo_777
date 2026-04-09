@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:ludo_game/generated/assets.dart';
+import 'package:ludo_game/ludo_game/online/service/agora_service.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/ui/login_screen.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
@@ -53,8 +54,8 @@ class _SplashScreenState extends State<SplashScreen>
 
 
   Future<void> _checkLogin() async {
-    await Future.delayed(const Duration(seconds: 3));
-
+     await Future.delayed(const Duration(seconds: 3));
+     await AgoraManager().initAgora();
     if (!mounted) return;
 
     try {

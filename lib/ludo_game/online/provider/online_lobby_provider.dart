@@ -34,11 +34,13 @@ class OnlineLobbyProvider extends ChangeNotifier {
     }
 
   Future<void> proceed({
-    required String type,           // 'create' ya 'join'
+    required String type,
     required OnlineGameProvider gameProvider,
-    String? amount,                 // create ke liye
-    String? roomCode,               // join ke liye
-  }) async {
+    required VoidCallback       onSuccess,
+    String? amount,
+    String? roomCode,
+  }) async
+  {
 
     _setLoading(true);
 
@@ -81,12 +83,13 @@ class OnlineLobbyProvider extends ChangeNotifier {
       gameProvider.init();
 
       if (type == 'create') {
-        gameProvider.createRoom(roomCode: finalRoomCode,playerId: userId);
+      gameProvider.createRoom(roomCode: finalRoomCode,playerId: userId);
       } else {
         gameProvider.joinRoom(roomCode: finalRoomCode,playerId: userId);
       }
+      onSuccess();
       _setLoading(false);
-      // ❌ _setLoading(false) NAHI — socket response aane pe band hoga
+
 
     } catch (e) {
       debugPrint('❌ proceed error: $e');
@@ -94,6 +97,44 @@ class OnlineLobbyProvider extends ChangeNotifier {
       _setError('Something went wrong. Please try again.');
     }
   }
+
+  bool _isCancelLoading = false;
+  bool get isCancelLoading => _isCancelLoading;
+  Future<void> cancelRoomAPi(dynamic data)async{
+      _isCancelLoading=true;
+      notifyListeners();
+      try{
+       _createJoinRepo.cancelRoomApi({}).then((v){
+         if(v.isSuccess){
+
+
+
+
+         }else{
+
+
+           debugPrint(v.message);
+         }
+         _isCancelLoading=false;
+         notifyListeners();
+
+       });
+
+
+
+      }catch(e){
+
+        debugPrint("Error During cancelRoomAPi $e");
+        _isCancelLoading=false;
+        notifyListeners();
+      }
+
+
+  }
+
+
+
+
 
     void reset() {
       _enteredRoomCode = '';

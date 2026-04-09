@@ -120,8 +120,8 @@ import 'piece.dart';
 
 /// ════════════════════════════════════════════════════════════════
 class Player {
-  // ── CORE (offline + online dono) ─────────────────────────────
   final String id;
+  final String? userId;
   final String name;
   final PlayerColor color;
   final PlayerType type;
@@ -134,7 +134,6 @@ class Player {
 
 
 
-  // ── 🌐 ONLINE ONLY (offline mein null/default rahega) ─────────
   /// Socket.io socket id
   final String? socketId;
 
@@ -163,24 +162,21 @@ class Player {
     this.eliminated = false,
     this.score = 0,
     this.botDifficulty = BotDifficulty.medium,
-    // online — sab optional, offline mein touch nahi karna
     this.socketId,
     this.isReady = false,
     this.isConnected = true,
     this.isHost = false,
     this.avatarUrl,
     this.seatIndex,
+    this.userId
   });
 
   // ══════════════════════════════════════════════════════════════
   // FACTORIES
-  // ══════════════════════════════════════════════════════════════
   static bool _parseBool(dynamic value) {
     if (value is bool) return value;
     if (value is int) return value == 1;
-    if (value is String) {
-      return value == '1' || value.toLowerCase() == 'true';
-    }
+    if (value is String) return value == '1' || value.toLowerCase() == 'true';
     return false;
   }
   static String _parseString(dynamic value) {
@@ -212,6 +208,7 @@ class Player {
     required String name,
     required PlayerColor color,
     required String socketId,
+    required String myUserId,
     required bool isLocalPlayer,
     bool isHost = false,
     String? avatarUrl,
@@ -226,10 +223,11 @@ class Player {
       pieces: _generatePieces(id, color),
       socketId: socketId,
       isHost: isHost,
-      isReady: false,
+        isReady: isHost ? true : false,
       isConnected: true,
       avatarUrl: avatarUrl,
       seatIndex: seatIndex,
+      userId: myUserId
     );
   }
 
@@ -268,9 +266,17 @@ class Player {
   // ══════════════════════════════════════════════════════════════
   // COPY WITH — ek hi copyWith, sab kuch handle karta hai
   // ══════════════════════════════════════════════════════════════
+  String get readyLabel {
+    if (isHost) return 'Host';
+    if (isReady) return 'Ready';
+    return 'Waiting';
+  }
+
+  bool get showReadyBadge => isHost || isReady;
 
   Player copyWith({
     String? id,
+    String? userId,
     String? name,
     PlayerColor? color,
     PlayerType? type,
@@ -289,6 +295,8 @@ class Player {
   }) {
     return Player(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
+
       name: name ?? this.name,
       color: color ?? this.color,
       type: type ?? this.type,
@@ -318,6 +326,7 @@ class Player {
 // ═══════════════════════════════════════════════════════════
   Map<String, dynamic> toMap() => {
     SocketPayloadKeys.id:            id,
+    "user_id":                       userId,
     SocketPayloadKeys.name:          name,
     SocketPayloadKeys.color:         color.name,
     SocketPayloadKeys.type:          type.name,
@@ -332,53 +341,148 @@ class Player {
     SocketPayloadKeys.isHost:        isHost,
     SocketPayloadKeys.avatarUrl:     avatarUrl,
     SocketPayloadKeys.seatIndex:     seatIndex,
+    // Agar botDifficulty bhi server ko bhejna hai:
+    "botDifficulty":                 botDifficulty.name,
   };
+  // factory Player.fromMap(Map<String, dynamic> map,{
+  //   String? mySocketId,
+  //   String? hostSocketId,
+  // }) {
+  //
+  //
+  //   final id = map['id']?.toString()
+  //       ?? map[SocketPayloadKeys.id]?.toString()
+  //       ?? '';
+  //   final socketId = map[SocketPayloadKeys.socketId]?.toString();
+  //
+  //   // isLocalPlayer: server se aata hai ya socketId se determine karo
+  //   final isLocalPlayer = map[SocketPayloadKeys.isLocalPlayer] as bool?
+  //       ?? (mySocketId != null && socketId == mySocketId);
+  //
+  //   final avatarUrl = map['avatar'] as String?
+  //       ?? map[SocketPayloadKeys.avatarUrl] as String?;
+  //   final piecesRaw = map[SocketPayloadKeys.pieces] as List?;
+  //   final piecesList = (piecesRaw != null && piecesRaw.isNotEmpty)
+  //       ? piecesRaw.map((p) => Piece.fromMap(p as Map<String, dynamic>)).toList()
+  //       : _generatePieces(id, color);
+  //
+  //   // isHost: server se aata hai ya hostSocketId se determine karo
+  //   final isHost = _parseBool(map[SocketPayloadKeys.isHost]);
+  //   final isReady  = _parseBool(map[SocketPayloadKeys.isReady]);
+  //   // (hostSocketId != null && socketId == hostSocketId);
+  //
+  //   return Player(
+  //     id: id,
+  //     name: map[SocketPayloadKeys.name]?.toString() ??"",
+  //     color: PlayerColor.values.firstWhere(
+  //           (e) => e.name == map[SocketPayloadKeys.color]?.toString(),
+  //       orElse: () => PlayerColor.red,
+  //     ),
+  //     type:          PlayerType.values.firstWhere(
+  //             (e) => e.name == map[SocketPayloadKeys.type],
+  //         orElse: () => PlayerType.human),
+  //     isLocalPlayer: isLocalPlayer,
+  //     pieces:   piecesList,
+  //     eliminated: _parseBool(map[SocketPayloadKeys.eliminated] ?? map['eliminated']),
+  //     score:         map[SocketPayloadKeys.score]        as int?    ?? 0,
+  //     botDifficulty: BotDifficulty.values.firstWhere(
+  //             (e) => e.name == (map['botDifficulty'] ?? 'medium'),
+  //         orElse: () => BotDifficulty.medium),
+  //     // online
+  //     socketId: socketId,
+  //     isReady:     isReady,
+  //     isConnected:   map[SocketPayloadKeys.isConnected]  as bool?   ?? true,
+  //     isHost: isHost,
+  //     avatarUrl:   avatarUrl,
+  //     seatIndex:     map[SocketPayloadKeys.seatIndex]    as int?,
+  //   );
+  // }
+  factory Player.fromMap(
+      Map<String, dynamic> map, {
+        String? mySocketId,
+        String? hostSocketId,
+        String? myUserId,
+      }) {
+    final id = map['id']?.toString()
+        ?? map[SocketPayloadKeys.id]?.toString()
+        ?? '';
 
-  factory Player.fromMap(Map<String, dynamic> map,{
-    String? mySocketId,
-    String? hostSocketId,
-  }) {
 
-    final socketId = map[SocketPayloadKeys.socketId]?.toString();
+    final name = map['username']?.toString()
+        ?? map[SocketPayloadKeys.name]?.toString()
+        ?? 'Player';
+    final serverUserId = map['user_id']?.toString()
+        ?? map['userId']?.toString()
+        ?? '';
 
-    // isLocalPlayer: server se aata hai ya socketId se determine karo
-    final isLocalPlayer = map[SocketPayloadKeys.isLocalPlayer] as bool?
-        ?? (mySocketId != null && socketId == mySocketId);
 
-    // isHost: server se aata hai ya hostSocketId se determine karo
-    final isHost = _parseBool(map[SocketPayloadKeys.isHost]);
-    final isReady  = _parseBool(map[SocketPayloadKeys.isReady]);
-    // (hostSocketId != null && socketId == hostSocketId);
+
+    final socketId = map[SocketPayloadKeys.socketId]?.toString()
+        ?? map['socket_id']?.toString();
+
+    // final isLocalPlayer = _parseBool(map[SocketPayloadKeys.isLocalPlayer]) ||
+    //     (mySocketId != null && socketId == mySocketId);
+    // final bool isLocalPlayer =
+    //     (myUserId != null && myUserId.isNotEmpty && myUserId == serverUserId) ||
+    //         (mySocketId != null &&
+    //             mySocketId.isNotEmpty &&
+    //             socketId == mySocketId) ||
+    //         _parseBool(map[SocketPayloadKeys.isLocalPlayer]);
+    final bool isLocalPlayer = (myUserId != null && myUserId == serverUserId) ||
+        (mySocketId != null && socketId == mySocketId) ||
+        _parseBool(map[SocketPayloadKeys.isLocalPlayer]);
+
+    final isHostRaw = map['is_host'] ?? map[SocketPayloadKeys.isHost];
+    final isHost = _parseBool(isHostRaw) ||
+        (hostSocketId != null && socketId == hostSocketId);
+
+    final isReadyRaw = map['is_ready'] ?? map[SocketPayloadKeys.isReady];
+    final isReady = _parseBool(isReadyRaw);
+
+    final colorStr = map['color']?.toString()
+        ?? map[SocketPayloadKeys.color]?.toString()
+        ?? 'blue';
+
+    final color = PlayerColor.values.firstWhere(
+          (e) => e.name == colorStr,
+      orElse: () => PlayerColor.blue,
+    );
+
+    final avatarUrl = map['avatar']?.toString()
+        ?? map[SocketPayloadKeys.avatarUrl]?.toString();
+
+
+
+    final piecesRaw = map[SocketPayloadKeys.pieces] as List?;
+    final piecesList = (piecesRaw != null && piecesRaw.isNotEmpty)
+        ? piecesRaw.map((p) => Piece.fromMap(p as Map<String, dynamic>)).toList()
+        : _generatePieces(id, color);
 
     return Player(
-      id: map[SocketPayloadKeys.id]?.toString()  ??"",
-      name: map[SocketPayloadKeys.name]?.toString() ??"",
-      color: PlayerColor.values.firstWhere(
-            (e) => e.name == map[SocketPayloadKeys.color]?.toString(),
-        orElse: () => PlayerColor.red,
+      id: id,
+      name: name,
+      color: color,
+      userId: serverUserId,
+      type: PlayerType.values.firstWhere(
+            (e) => e.name == (map[SocketPayloadKeys.type]?.toString() ?? ''),
+        orElse: () => PlayerType.human,
       ),
-      type:          PlayerType.values.firstWhere(
-              (e) => e.name == map[SocketPayloadKeys.type],
-          orElse: () => PlayerType.human),
       isLocalPlayer: isLocalPlayer,
-      pieces:        (map[SocketPayloadKeys.pieces] as List)
-          .map((p) => Piece.fromMap(p as Map<String, dynamic>))
-          .toList(),
-      eliminated:    map[SocketPayloadKeys.eliminated]  as bool?   ?? false,
-      score:         map[SocketPayloadKeys.score]        as int?    ?? 0,
+      pieces: piecesList,
+      eliminated: _parseBool(map[SocketPayloadKeys.eliminated] ?? map['eliminated']),
+      score: map[SocketPayloadKeys.score] as int? ?? 0,
       botDifficulty: BotDifficulty.values.firstWhere(
-              (e) => e.name == (map['botDifficulty'] ?? 'medium'),
-          orElse: () => BotDifficulty.medium),
-      // online
+            (e) => e.name == (map['botDifficulty'] ?? 'medium'),
+        orElse: () => BotDifficulty.medium,
+      ),
       socketId: socketId,
-      isReady:       map[SocketPayloadKeys.isReady]      as bool?   ?? false,
-      isConnected:   map[SocketPayloadKeys.isConnected]  as bool?   ?? true,
+      isReady: isReady,
+      isConnected: _parseBool(map[SocketPayloadKeys.isConnected] ?? map['is_connected'] ?? true),
       isHost: isHost,
-      avatarUrl:     map[SocketPayloadKeys.avatarUrl]    as String?,
-      seatIndex:     map[SocketPayloadKeys.seatIndex]    as int?,
+      avatarUrl: avatarUrl,
+      seatIndex: map[SocketPayloadKeys.seatIndex] as int?,
     );
   }
-
   @override
   String toString() =>
       'Player($name color:$color local:$isLocalPlayer socket:$socketId)';

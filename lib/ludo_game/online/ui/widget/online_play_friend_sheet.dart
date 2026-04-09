@@ -72,6 +72,8 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
 
   }
 
+
+
   @override
   void dispose() {
     _tab.dispose();
@@ -88,11 +90,29 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
     final game  = context.read<OnlineGameProvider>();
     final lobby = context.read<OnlineLobbyProvider>();
 
+    void onSuccess() {
+      if (!mounted) return;
+      Navigator.pop(context); // sheet band
+      Navigator.push(
+        context,
+        CupertinoPageRoute(
+          builder: (_) => ChangeNotifierProvider.value(
+            value: game,
+            child: OnlineLobbyScreen(
+              isCreator:   _tab.index == 0,
+              entryAmount: _selectedAmount,
+            ),
+          ),
+        ),
+      );
+    }
+
     if (_tab.index == 0) {
       await lobby.proceed(
         type: 'create',
         gameProvider: game,
         amount: _selectedAmount == 0 ? "0" : _selectedAmount.toString(),
+        onSuccess: onSuccess
       );
     } else {
       final code = _codeCtrl.text.trim().toUpperCase();
@@ -108,6 +128,8 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
         type: 'join',
         gameProvider: game,
         roomCode: code,
+          onSuccess: onSuccess
+
       );
     }
   }
