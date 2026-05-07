@@ -9,6 +9,7 @@ import 'package:ludo_game/ludo_game/online/ui/widget/online_common_widget.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/animation/animation_ludo_home_screen_common.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
+import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
 import 'package:provider/provider.dart';
 
 
@@ -50,6 +51,44 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
   void _onStateChange() {
     if (!mounted) return;
     final game = context.read<OnlineGameProvider>();
+         print("${game.room?.isClosed}ddddddddd");
+    if (game.room?.isClosed == true) {
+      print("RoomCLosed");
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        print("RoomCLosed1");
+
+        if (!mounted) return;
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => CommonPopUp(
+            title: "Room Closed",
+            message: "The host has closed the room. Returning to home...",
+            primaryLabel: "OK",
+            primaryIcon: Icons.check,
+            onPrimary: () {
+              Navigator.of(context).pop();
+              Navigator.pushAndRemoveUntil(
+                context,
+                CupertinoPageRoute(builder: (_) => LudoHomeScreen()),
+                    (_) => false,
+              );
+            },
+            // onSecondary: () {
+            //   Navigator.of(context).pop();
+            //   Navigator.pushAndRemoveUntil(
+            //     context,
+            //     CupertinoPageRoute(builder: (_) => LudoHomeScreen()),
+            //         (_) => false,
+            //   );
+            // },
+          ),
+        );
+
+      });
+      return;
+    }
+
     if (game.state == OnlineProviderState.playing) {
       Navigator.pushReplacement(
         context,
@@ -60,6 +99,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
         ),
       );
     }
+
     if (game.errorMsg != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(game.errorMsg!),
@@ -82,9 +122,33 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
   }
 
   void _leaveRoom() {
-    context.read<OnlineGameProvider>().leaveRoom();
+  final userId=  context.read<UserProvider>().userId;
+    context.read<OnlineGameProvider>().leaveRoom(userId);
     Navigator.pushAndRemoveUntil(context, CupertinoPageRoute(builder: (context)=>LudoHomeScreen()), (_)=>false);
   }
+
+  void _showExitPopup() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CommonPopUp(
+        title: "Exit Game",
+        message: "Are you sure you want to leave the game?",
+        primaryLabel: "Yes",
+        primaryIcon: Icons.exit_to_app,
+        onPrimary: () {
+          Navigator.of(context).pop(); // dialog close
+          _leaveRoom();                // actual exit
+        },
+        secondaryLabel: "Cancel",
+        secondaryIcon: Icons.close,
+        onSecondary: () {
+          Navigator.of(context).pop();
+        },
+      ),
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +156,10 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
 
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (_, __) => _leaveRoom(),
+      onPopInvokedWithResult: (_, __) {
+        _showExitPopup();
+
+      },
       child: Scaffold(
         backgroundColor: const Color(0xFF3E0000),
         body: Container(
@@ -107,7 +174,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
               children: [
                 // ── Top Bar ──────────────────────────────────
                 OnlineTopBar(
-                  onBack: _leaveRoom,
+                  onBack: _showExitPopup,
                   isConnected: game.isConnected,
                   pulseAnim: _pulseCtrl,
                 ),
@@ -148,7 +215,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
                         // ── Title — AnimatedShimmerText ───────
                         AnimatedShimmerText(
                           text: 'ONLINE MULTIPLAYER',
-                          style: const TextStyle(
+                          style:  TextStyle(
                             color: Color(0xFFFFD700),
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
@@ -281,7 +348,6 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
     );
   }
 
-  // ── Bottom button with PremiumPressEffect ─────────────────────
   Widget _buildBottomButton(OnlineGameProvider game) {
     final isHost   = game.isLocalPlayerHost;
     final canStart = game.room?.canStart ?? false;
@@ -291,48 +357,20 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: isHost
           ? PremiumPressEffect(
-        onTap: canStart ? game.startGame : () {},
+        onTap: canStart ? (){
+          final userId=  context.read<UserProvider>().userId;
+          game.startGame(userId.toString());
+        } : () {},
         glowColor: isReady
             ? Colors.green.withOpacity(0.6)
             : const Color(0xFF1E88E5),
         child: _StartBtn(canStart: canStart),
       )
-          : PremiumPressEffect(
-        onTap: isReady ? () {} : game.setReady,
-        glowColor: isReady ? Colors.green : const Color(0xFF1E88E5),
-        child:AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          height: 54,
-          decoration: BoxDecoration(
-            gradient: isReady
-                ? LinearGradient(
-                colors: [Colors.green.shade400, Colors.green.shade700])
-                : const LinearGradient(
-                colors: [Color(0xFF1E88E5), Color(0xFF1565C0)]),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                isReady ? Icons.check_circle_rounded : Icons.thumb_up_alt_rounded,
-                color: Colors.white, size: 22,
-              ),
-              const SizedBox(width: 10),
-              ConstText(
-                text: isReady ? '✓  READY' : "I'M READY",
-                color: Colors.white,
-                fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1,
-              ),
-            ],
-          ),
-        ),
-      ),
+          : const SizedBox.shrink(),
     );
   }
 }
 
-// ── Room code loading placeholder ────────────────────────────
 class _RoomCodeLoading extends StatelessWidget {
   final bool isCreator;
   const _RoomCodeLoading({super.key, required this.isCreator});
@@ -369,7 +407,6 @@ class _RoomCodeLoading extends StatelessWidget {
   }
 }
 
-// ── Start button inner ────────────────────────────────────────
 class _StartBtn extends StatelessWidget {
   final bool canStart;
   const _StartBtn({required this.canStart});
@@ -426,38 +463,3 @@ class _StartBtn extends StatelessWidget {
     );
   }
 }
-// // ── Ready button inner ────────────────────────────────────────
-// class _ReadyBtn extends StatelessWidget {
-//   final bool isReady;
-//   const _ReadyBtn({required this.isReady});
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return AnimatedContainer(
-//       duration: const Duration(milliseconds: 250),
-//       height: 54,
-//       decoration: BoxDecoration(
-//         gradient: isReady
-//             ? LinearGradient(
-//             colors: [Colors.green.shade400, Colors.green.shade700])
-//             : const LinearGradient(
-//             colors: [Color(0xFF1E88E5), Color(0xFF1565C0)]),
-//         borderRadius: BorderRadius.circular(14),
-//       ),
-//       child: Row(
-//         mainAxisAlignment: MainAxisAlignment.center,
-//         children: [
-//           Icon(
-//             isReady ? Icons.check_circle_rounded : Icons.thumb_up_alt_rounded,
-//             color: Colors.white, size: 22,
-//           ),
-//           const SizedBox(width: 10),
-//           ConstText(
-//             text: isReady ? '✓  READY' : "I'M READY",
-//             color: Colors.white,
-//             fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1,
-//           ),
-//         ],
-//       ),
-//     );
-//   }

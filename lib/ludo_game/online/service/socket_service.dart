@@ -1,25 +1,16 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/online/model/socket_events.dart';
+import 'package:ludo_game/ludo_game/res/api_urls.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 
 
-// ================================================================
-// SocketService — Singleton socket connection manager
-//
-// USAGE:
-//   final socket = SocketService.instance;
-//   socket.connect();
-//   socket.on(SocketEvents.roomUpdated, (data) { ... });
-//   socket.emit(SocketEvents.rollDice, {'roomCode': 'AB12CD'});
-// ================================================================
 class SocketService {
   SocketService._();
   static final SocketService instance = SocketService._();
 
   IO.Socket? _socket;
 
-  // ✅ Connection state stream — UI subscribe kar sakti hai
   final _connectionController = StreamController<bool>.broadcast();
   Stream<bool> get connectionStream => _connectionController.stream;
 
@@ -29,16 +20,13 @@ class SocketService {
   String? _mySocketId;
   String? get mySocketId => _mySocketId;
 
-  // ── Server URL — apna URL yahan daalo ──
-  // Development: 'http://192.168.x.x:3000'
-  // Production:  'https://your-server.com'
 
 
-  static const String _serverUrl = 'https://root.oxymillion.online';
 
-  // ================================================================
-  // connect()
-  // ================================================================
+  // static const String _serverUrl = 'https://root.oxymillion.online';
+  static const String _serverUrl = ApiUrls.baseUrl;
+
+
   void connect() {
     if (_socket != null && _isConnected) {
       debugPrint('🔌 Already connected: $_mySocketId');
@@ -89,10 +77,6 @@ class SocketService {
     });
   }
 
-  // ================================================================
-  // emit() — Server ko event bhejo
-  // ================================================================
-
 
 
   // ================================================================
@@ -105,7 +89,6 @@ class SocketService {
       }) {
     if (_socket == null || !_isConnected) {
       debugPrint('⚠️ Cannot emitWithAck "$event" — not connected');
-      // Not connected pe bhi callback call karo taaki UI stuck na rahe
       callback(null);
       return;
     }
@@ -131,16 +114,7 @@ class SocketService {
       callback(ackData);
     });
   }
-  // ================================================================
-  // emitWithAckFuture() — Future-based version (async/await ke liye)
-  //
-  // USAGE:
-  //   final ack = await socket.emitWithAckFuture(
-  //     SocketEvents.diceRolled,
-  //     {'roomCode': 'AB12CD', 'diceValue': 4},
-  //   );
-  //   if (ack != null) { ... }
-  // ================================================================
+
   Future<dynamic> emitWithAckFuture(
       String event,
       dynamic data, {

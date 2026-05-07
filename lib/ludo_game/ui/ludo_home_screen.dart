@@ -13,7 +13,6 @@ import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/animation/animation_ludo_home_screen_common.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/exit_app_bottom_sheet.dart';
 import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
-import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
 import 'package:ludo_game/ludo_game/ui/widget/profile_sheet.dart';
 import 'package:ludo_game/ludo_game/ui/widget/wallet_sheet.dart';
 import 'package:ludo_game/main.dart';
@@ -88,7 +87,10 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
           child:  OnlineFriendsSheet(),
         ),
       );
+
+      // Navigator.push(context, CupertinoPageRoute(builder: (context)=>VoiceCallTestScreen()));
     }
+
 
     if (index == 1) {
       // Offline
@@ -159,7 +161,7 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
 
                 _buildStatsRow(size,profileProvider),
 
-                SizedBox(height: screenHeight*0.013),
+                SizedBox(height: screenHeight*0.011),
 
                 Expanded(
                   child: Padding(
@@ -167,7 +169,7 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
                     child: Column(
                       children: [
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.only(bottom: 6),
                           child: Row(
                             children: [
                               Container(
@@ -616,9 +618,6 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
 
 
 
-// ────────────────────────────────────────────
-// MODE CARD  (same as before, kept clean)
-// ────────────────────────────────────────────
 class _CardData {
   final String label;
   final String imagePath;

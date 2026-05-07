@@ -60,9 +60,7 @@ class _AppCommonBottomSheetState extends State<AppCommonBottomSheet> with Single
             constraints: BoxConstraints(
               maxHeight: screenHeight * 0.85,
             ),
-
             padding: const EdgeInsets.all(18),
-
             decoration: const BoxDecoration(
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               gradient: LinearGradient(
@@ -90,7 +88,10 @@ class _AppCommonBottomSheetState extends State<AppCommonBottomSheet> with Single
                 ),
 
                 /// child content
-                Expanded(child: widget.child),
+                Flexible(
+                  child: widget.child,
+                ),
+
               ],
             ),
           ),

@@ -128,7 +128,7 @@ class _GameOfflineSettingSheetState extends State<GameOfflineSettingSheet> {
             onToggle: () async {
               AudioService.instance.playButtonSound();
               await _audio.toggleBgMusic();
-              setState(() {});
+              // setState(() {});
             },
           ),
 

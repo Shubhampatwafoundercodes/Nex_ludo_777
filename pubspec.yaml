@@ -48,6 +48,7 @@ dependencies:
   intl:
   agora_rtc_engine:
   permission_handler:
+  fluttertoast: ^9.0.0
 
 
 dev_dependencies:
@@ -95,4 +96,5 @@ flutter:
     - assets/images/dices/red_dices/movement/dice_rolling.gif
     - assets/uiImage/
     - assets/font/
+    - assets/images/icon/
 

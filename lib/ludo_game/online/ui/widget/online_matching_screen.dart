@@ -6,6 +6,7 @@ import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/ui/ludo_online_screen.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_common_widget.dart';
+import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
 import 'package:ludo_game/main.dart';
 import 'package:provider/provider.dart';
 
@@ -72,7 +73,9 @@ class _OnlineMatchmakingScreenState extends State<OnlineMatchmakingScreen>
   }
 
   void _cancel() {
-    context.read<OnlineGameProvider>().leaveRoom();
+    final userId=  context.read<UserProvider>().userId;
+
+    context.read<OnlineGameProvider>().leaveRoom(userId);
     Navigator.pop(context);
   }
 

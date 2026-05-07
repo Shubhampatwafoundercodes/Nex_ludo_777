@@ -16,8 +16,7 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
 
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
@@ -55,7 +54,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _checkLogin() async {
      await Future.delayed(const Duration(seconds: 3));
-     await AgoraManager().initAgora();
+     // await AgoraManager().initAgora();
     if (!mounted) return;
 
     try {

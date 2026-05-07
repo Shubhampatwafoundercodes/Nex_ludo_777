@@ -210,18 +210,35 @@ class BoardConfig {
       pawnSize * pawnBottomAnchor,  // Y = foot
     );
   }
+  //
 
-  /// Curve for pawn movement along path
-  static const Curve pawnMoveCurve = Curves.easeInOut;
+  static EdgeInsets getDicePadding({
+    required double boardSize,
+    required double shortestSide,
+    required Alignment alignment,
+  }) {
+    double h;
+    double v;
 
-  /// Curve for pawn jump animation
-  static const Curve pawnJumpCurve = Curves.easeOutQuad;
+    if (shortestSide < 360) {
+      h = boardSize * 0.04;
+      v = boardSize * 0.2;
+    } else if (shortestSide < 400) {
+      h = boardSize * 0.05;
+      v = boardSize * 0.27;
+    } else {
+      h = boardSize * 0.035;
+      v = boardSize * 0.3;
+    }
 
-  /// Curve for pawn capture/elimination
-  static const Curve pawnCaptureCurve = Curves.easeInBack;
-
-  /// Curve for pawn entering board from home
-  static const Curve pawnEnterCurve = Curves.elasticOut;
-
-
+    if (alignment == Alignment.bottomLeft) {
+      return EdgeInsets.only(left: h, bottom: v);
+    } else if (alignment == Alignment.topLeft) {
+      return EdgeInsets.only(left: h, top: v);
+    } else if (alignment == Alignment.topRight) {
+      return EdgeInsets.only(right: h, top: v);
+    } else {
+      return EdgeInsets.only(right: h, bottom: v);
+    }
+  }
 }

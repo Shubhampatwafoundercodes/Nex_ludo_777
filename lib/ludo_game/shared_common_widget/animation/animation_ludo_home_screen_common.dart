@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:ludo_game/ludo_game/res/const_text.dart';
 
 class AnimatedFloat extends StatefulWidget {
   final Widget child;
@@ -345,3 +346,203 @@ class _AutoTickerState extends State<AutoTicker>
     );
   }
 }
+
+
+class CommonPopUp extends StatefulWidget {
+  final String title;
+  final String message;
+  final String primaryLabel;
+  final IconData primaryIcon;
+  final VoidCallback onPrimary;
+
+  final String? secondaryLabel;     // optional
+  final IconData? secondaryIcon;    // optional
+  final VoidCallback? onSecondary;  // optional
+
+  const CommonPopUp({
+    super.key,
+    required this.title,
+    required this.message,
+    required this.primaryLabel,
+    required this.primaryIcon,
+    required this.onPrimary,
+    this.secondaryLabel,
+    this.secondaryIcon,
+    this.onSecondary,
+  });
+
+  @override
+  State<CommonPopUp> createState() => _CommonPopUpState();
+}
+
+class _CommonPopUpState extends State<CommonPopUp>
+    with TickerProviderStateMixin {
+  late AnimationController _ctrl;
+  late Animation<double> _scale;
+  late Animation<double> _fade;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _scale = CurvedAnimation(parent: _ctrl, curve: Curves.elasticOut);
+    _fade  = CurvedAnimation(parent: _ctrl, curve: Curves.easeIn);
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _fade,
+      child: Center(
+        child: ScaleTransition(
+          scale: _scale,
+          child: Dialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            backgroundColor: Colors.transparent,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 15),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF1A3A7A), Color(0xFF0D1E4A)],
+                ),
+                border: Border.all(
+                  color: const Color(0xFF3D72C8).withAlpha(110),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF1E88E5).withAlpha(60),
+                    blurRadius: 40,
+                    spreadRadius: 5,
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Header
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Column(
+                      children: [
+                        const ConstText(text: '⚠️', fontSize: 40),
+                        const SizedBox(height: 6),
+                        ConstText(
+                          text: widget.title,
+                          color: const Color(0xFFFFD700),
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 2,
+                        ),
+                        const SizedBox(height: 6),
+                        ConstText(
+                          text: widget.message,
+                          color: Colors.white.withAlpha(180),
+                          fontSize: 14,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  Divider(color: Colors.white.withAlpha(20), height: 1),
+
+                  // Buttons
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: widget.onPrimary,
+                            child: Container(
+                              height: 48,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF1E88E5), Color(0xFF1565C0)],
+                                ),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Center(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(widget.primaryIcon,
+                                        color: Colors.white, size: 18),
+                                    const SizedBox(width: 6),
+                                    ConstText(
+                                      text: widget.primaryLabel,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // Secondary button only if provided
+                        if (widget.secondaryLabel != null &&
+                            widget.secondaryIcon != null &&
+                            widget.onSecondary != null) ...[
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: widget.onSecondary,
+                              child: Container(
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withAlpha(80),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Center(
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(widget.secondaryIcon,
+                                          color: Colors.white.withAlpha(70),
+                                          size: 18),
+                                      const SizedBox(width: 6),
+                                      ConstText(
+                                        text: widget.secondaryLabel!,
+                                        color: Colors.white.withAlpha(140),
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  )
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

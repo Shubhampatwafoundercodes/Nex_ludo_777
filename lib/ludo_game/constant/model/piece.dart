@@ -19,8 +19,11 @@ class Piece {
 
   /// -1 = home
   /// >=0 = board position (BoardStructure based)
+
+
+
   final int position; // -1=home, -2=finished, >=0=board
-  final int homeSlotIndex; // 0, 1, 2, or 3 - which slot in home area
+  final int homeSlotIndex; // 0, 1, 2, or 3
   final bool isCompleted;
   final DateTime? lastMoved;
 
@@ -122,15 +125,49 @@ class Piece {
     // isBeingKilled, lastMoved — server ko nahi bhejna (UI only)
   };
 
+
+
+
+
   factory Piece.fromMap(Map<String, dynamic> map) {
+    // id — "red_piece_0", "blue_piece_2" etc
+    final id = map[SocketPayloadKeys.id]?.toString()
+        ?? map['id']?.toString()
+        ?? '';
+
+    // color — server se nahi aaya toh piece id se nikalo
+    // "red_piece_0" → "red"
+    final colorStr = map[SocketPayloadKeys.color]?.toString()
+        ?? map['color']?.toString()
+        ?? id.split('_').first; // fallback
+
+    final color = PlayerColor.values.firstWhere(
+          (e) => e.name == colorStr,
+      orElse: () => PlayerColor.red,
+    );
+
+    final playerId = map[SocketPayloadKeys.playerId]?.toString()
+        ?? map['playerId']?.toString()
+        ?? map['player_id']?.toString()
+        ?? colorStr; // last fallback
+
+    // homeSlotIndex — "red_piece_2" → 2
+    final homeSlotIndex = map[SocketPayloadKeys.homeSlotIndex] as int?
+        ?? map['homeSlotIndex'] as int?
+        ?? int.tryParse(id.split('_').last)
+        ?? 0;
+
     return Piece(
-      id:            map[SocketPayloadKeys.id]            as String,
-      playerId:      map[SocketPayloadKeys.playerId]      as String,
-      color:         PlayerColor.values.firstWhere(
-              (e) => e.name == map[SocketPayloadKeys.color]),
-      position:      map[SocketPayloadKeys.position]      as int,
-      isCompleted:   map[SocketPayloadKeys.isCompleted]   as bool,
-      homeSlotIndex: map[SocketPayloadKeys.homeSlotIndex] as int,
+      id:            id,
+      playerId:      playerId,
+      color:         color,
+      position:      map[SocketPayloadKeys.position] as int?
+          ?? map['position'] as int?
+          ?? GameHelper.POSITION_HOME,
+      isCompleted:   map[SocketPayloadKeys.isCompleted] as bool?
+          ?? map['isCompleted'] as bool?
+          ?? false,
+      homeSlotIndex: homeSlotIndex,
     );
   }
 

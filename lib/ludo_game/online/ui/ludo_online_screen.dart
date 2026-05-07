@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:ludo_game/generated/assets.dart';
+import 'package:ludo_game/ludo_game/constant/audio/audio_provider.dart';
 import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
@@ -11,6 +12,7 @@ import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/exit_app_bottom_sheet.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/game_setting_toggle_btn_widget.dart';
+import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
 import 'package:provider/provider.dart';
 
 
@@ -21,8 +23,7 @@ class OnlineLudoScreen extends StatefulWidget {
   State<OnlineLudoScreen> createState() => _OnlineLudoScreenState();
 }
 
-class _OnlineLudoScreenState extends State<OnlineLudoScreen>
-    with WidgetsBindingObserver {
+class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindingObserver {
 
   @override
   void initState() {
@@ -33,9 +34,6 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>
     }
   }
 
-  // ── ONLINE DIFFERENCE: leaveRoom emit ──
-  // Offline mein: sirf Navigator.pop()
-  // Online mein:  game.leaveRoom() → server ko batao → phir pop
   void _onBackPressed() {
     showModalBottomSheet(
       context: context,
@@ -44,10 +42,49 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>
       builder: (_) => ExitGameBottomSheet(
         onTap: () {
           final game = context.read<OnlineGameProvider>();
-          game.leaveRoom();
+          final userId = context.read<UserProvider>();
+
+          game.leaveRoom(userId.userId);
           Navigator.pushReplacement(context,CupertinoPageRoute(builder: (context)=>LudoHomeScreen()));
         },
       ),
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     );
   }
 
@@ -57,7 +94,12 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (_) => GameOnlineSettingSheet(),
+      builder: (ctx) {
+        return ChangeNotifierProvider.value(
+          value: context.read<AudioProvider>(),
+          child: const GameOnlineSettingSheet(),
+        );
+      },
     );
   }
 

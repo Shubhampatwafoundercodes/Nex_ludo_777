@@ -23,6 +23,10 @@ class OnlinePawnLayer extends StatelessWidget {
     final theme = context.read<AssetThemeService>().theme;
     final cellSize = BoardConfig.calculateCellSize(boardSize);
     final basePawnSize = BoardConfig.calculateBoardPawnSize(cellSize);
+    final localPlayer = game.players.cast<dynamic>().firstWhere((p) => p.isLocalPlayer, orElse: () => null);
+    final localColor = localPlayer?.color as PlayerColor?;
+    final boardAngle = GameHelper.getBoardRotationAngle(localColor);
+    final counterAngle = -boardAngle;
 
     Piece? movingPiece;
     for (final p in game.players) {
@@ -74,13 +78,27 @@ class OnlinePawnLayer extends StatelessWidget {
         final piece = sorted[sorted.length - 1 - i];
 
         final isCurrentPlayerPiece = piece.color == game.currentPlayer?.color;
+        // final isActive = isCurrentPlayerPiece &&
+        //     game.isMyTurn &&
+        //     game.phase == GamePhase.selectingPiece &&
+        //     GameHelper.canPieceMove(
+        //       piece: piece,
+        //       diceValue: game.diceValue,
+        //       playerColor: piece.color,
+        //     );
+        final canMove = game.diceValue > 0
+            ? GameHelper.canPieceMove(
+          piece:       piece,
+          diceValue:   game.diceValue,
+          playerColor: piece.color,
+        )
+            : false;
         final isActive = isCurrentPlayerPiece &&
             game.isMyTurn &&
-            game.phase == GamePhase.selectingPiece &&
-            GameHelper.canPieceMove(
-              piece: piece,
-              diceValue: game.diceValue,
-              playerColor: piece.color,
+            canMove &&
+            (
+                game.phase == GamePhase.selectingPiece ||
+                    game.movingPieceId == piece.id   // 🔥 IMPORTANT FIX
             );
 
         final pawnSize = basePawnSize * sizeFactor;
@@ -109,14 +127,17 @@ class OnlinePawnLayer extends StatelessWidget {
             pawnImagePath:
             theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
             onTap: isActive ? () => game.movePiece(piece) : null,
+            counterRotation: 0.0,
           ),
         );
       });
     }).toList();
 
-    if (movingPiece != null) {
+    if (movingPiece != null && !movingPiece.isHome) {
       final piece = movingPiece;
-      final displayPos = piece.displayPositionPassingPieces;
+      final displayPos = piece.isFinished
+          ? piece.displayPositionPassingPieces
+          : piece.position;
       final cellCenter = BoardConfig.getCellCenterOffset(displayPos, cellSize);
 
       final pawnSize = basePawnSize;
@@ -128,10 +149,10 @@ class OnlinePawnLayer extends StatelessWidget {
           key: ValueKey(piece.id),
           duration: piece.isBeingKilled
               ? const Duration(milliseconds: 35)
-              : const Duration(milliseconds: 250),
+              : const Duration(milliseconds: 160),
           curve: piece.isBeingKilled ? Curves.linear : Curves.easeOutBack,
-          left: cellCenter.dx - anchor.dx + offset.dx,
-          top: cellCenter.dy - anchor.dy + offset.dy,
+          left: cellCenter.dx - anchor.dx ,
+          top: cellCenter.dy - anchor.dy ,
           child: PawnWidget(
             piece: piece,
             pawnSize: pawnSize,
@@ -139,6 +160,8 @@ class OnlinePawnLayer extends StatelessWidget {
             pawnImagePath:
             theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
             onTap: null,
+            counterRotation: 0.0,
+
           ),
         ),
       );

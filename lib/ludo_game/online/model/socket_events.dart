@@ -23,10 +23,10 @@ class SocketEvents {
   static const String connectError     = 'connect_error';
 
   // ── Room: Client → Server ──
-  static const String createRoom       = 'create_room';
+  // static const String createRoom       = 'create_room';
   static const String joinRoom         = 'join_room';
   static const String leaveRoom        = 'leave_room';
-  static const String setReady         = 'set_ready';
+  // static const String setReady         = 'set_ready';
   static const String startGame        = 'start_game';
 
   // ── Room: Server → Client ──

@@ -209,62 +209,69 @@ class OnlinePlayerAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name  = player?.name ?? fallbackName;
-    final color = player != null
+
+
+    final Color baseColor = (player != null)
         ? GameHelper.uiColorFromPlayerColor(player!.color)
         : Colors.blueAccent;
 
     return AnimatedBuilder(
       animation: glowAnim,
-      builder: (_, __) => Column(
+      builder: (_, __){
+        if (player == null) return const SizedBox();
+
+        final String name = player!.isLocalPlayer ? 'You' : (player!.name.isEmpty ? fallbackName : player!.name);
+        final playerColor = GameHelper.uiColorFromPlayerColor(player!.color);
+        return  Column(
         children: [
-          Column(
+          Stack(
             children: [
               Container(
                 width: size, height: size,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: Color.lerp(color.withOpacity(0.4), color, glowAnim.value)!,
+                    color: Color.lerp(playerColor.withOpacity(0.4), playerColor, glowAnim.value)!,
                     width: 2.5,
                   ),
                   boxShadow: [BoxShadow(
-                    color: color.withOpacity(0.25 + glowAnim.value * 0.25),
+                    color: playerColor.withOpacity(0.25 + glowAnim.value * 0.25),
                     blurRadius: 16,
                   )],
-                  color: color.withOpacity(0.2),
+                  color: playerColor.withOpacity(0.2),
                 ),
                 child: Center(
                   child: ConstText(text:
                     name.isNotEmpty ? name[0].toUpperCase() : 'Y',
-                    color: color, fontSize: size * 0.38,
+                    color: playerColor, fontSize: size * 0.38,
                         fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
-              // if (player!.isHost)
-                // Positioned(bottom: 0, left: 0, right: 0,
-                //   child: Container(
-                //     padding: const EdgeInsets.symmetric(vertical: 2),
-                //     decoration: BoxDecoration(
-                //       color: const Color(0xFFFFD700).withOpacity(0.9),
-                //       borderRadius: const BorderRadius.only(
-                //         bottomLeft: Radius.circular(10),
-                //         bottomRight: Radius.circular(10),
-                //       ),
-                //     ),
-                //     child:  ConstText(text: 'HOST', textAlign: TextAlign.center,
-                //         color: Colors.black, fontSize: 9,
-                //         fontWeight: FontWeight.w900, letterSpacing: 1),
-                //   ),
-                // ),
+
+              if (player?.isHost == true)
+                Positioned(bottom: 0, left: 0, right: 0,
+                  child: Container(
+                    padding:  EdgeInsets.symmetric(vertical: 2),
+                    decoration: BoxDecoration(
+                      color:  Color(0xFFFFD700).withOpacity(0.9),
+                      borderRadius:  BorderRadius.only(
+                        bottomLeft: Radius.circular(10),
+                        bottomRight: Radius.circular(10),
+                      ),
+                    ),
+                    child:  ConstText(text: 'HOST', textAlign: TextAlign.center,
+                        color: Colors.black, fontSize: 9,
+                        fontWeight: FontWeight.w900, letterSpacing: 1),
+                  ),
+                ),
 
             ],
           ),
-          const SizedBox(height: 6),
+           SizedBox(height: 6),
           ConstText(text: name, color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
         ],
-      ),
+      );}
     );
   }
 }
@@ -391,15 +398,8 @@ class OnlinePlayerSlot extends StatelessWidget {
   }
 }
 
-// ════════════════════════════════════════════════════════════════
-// OnlineRoomCodeBox — Premium version
-//
-// Code row: Room Code label + code pill + copy button
-// Bottom icons: Share icon + WhatsApp icon
-//   → tap pe _ShareOptionSheet bottom sheet opens (premium)
-//   → PremiumPressEffect on each icon
-//   → AnimatedShimmerText on code text
-// ════════════════════════════════════════════════════════════════
+
+
 class OnlineRoomCodeBox extends StatefulWidget {
   final String roomCode;
   const OnlineRoomCodeBox({super.key, required this.roomCode});
@@ -1108,10 +1108,10 @@ class OnlineSheetNameField extends StatelessWidget {
 
 class OnlineSheetRoomCodeField extends StatelessWidget {
   final TextEditingController controller;
-  final ValueChanged<String> onChanged;
+  // final ValueChanged<String> onChanged;
 
   const OnlineSheetRoomCodeField({
-    super.key, required this.controller, required this.onChanged,
+    super.key, required this.controller,
   });
 
   @override
@@ -1124,10 +1124,13 @@ class OnlineSheetRoomCodeField extends StatelessWidget {
       ),
       child: TextField(
         controller: controller,
-        onChanged: (v) => onChanged(v.toUpperCase()),
-        textCapitalization: TextCapitalization.characters,
+        // onChanged: (v) => onChanged(),
+        // textCapitalization: TextCapitalization.characters,
+        textCapitalization: TextCapitalization.none, // ← yeh add karo
+
         maxLength: 6,
         textAlign: TextAlign.center,
+        keyboardType: TextInputType.text,
         style: const TextStyle(
           color: Color(0xFFFFD700), fontSize: 28,
           fontWeight: FontWeight.w900, letterSpacing: 6,

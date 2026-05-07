@@ -88,11 +88,27 @@ import 'package:ludo_game/ludo_game/constant/model/player.dart';
         return;
       }
 
+      /// 🔥 BEFORE SORT (original order)
+      debugPrint("🟡 BEFORE SORT:");
+      for (var p in players) {
+        debugPrint("Player: ${p.name} | userId: ${p.userId} | color: ${p.color.name}");
+      }
+
+      /// 🔥 SORT BY BOARD ORDER
       players.sort((a, b) {
         final indexA = _boardTurnOrder.indexOf(a.color);
         final indexB = _boardTurnOrder.indexOf(b.color);
         return indexA.compareTo(indexB);
       });
+
+      /// 🔥 AFTER SORT (final turn order)
+      debugPrint("🟢 AFTER SORT (TURN ORDER):");
+      for (int i = 0; i < players.length; i++) {
+        final p = players[i];
+        debugPrint(
+          "Turn ${i + 1} → ${p.name} (userId: ${p.userId}) | Color: ${p.color.name}",
+        );
+      }
 
       _players = players;
 
@@ -105,13 +121,12 @@ import 'package:ludo_game/ludo_game/constant/model/player.dart';
 
       _phase = GamePhase.waitingForDice;
       _winner = null;
+
       _audio.playBgMusic();
 
-      DebugHelper.printGameState(
-        players: _players!,
-        currentPlayer: currentPlayer,
-        diceValue: _diceValue,
-        phase: _phase.toString(),
+      /// 🔥 CURRENT PLAYER
+      debugPrint(
+        "🎯 FIRST TURN PLAYER: ${currentPlayer?.name} | Color: ${currentPlayer?.color.name}",
       );
 
       notifyListeners();
@@ -119,21 +134,7 @@ import 'package:ludo_game/ludo_game/constant/model/player.dart';
 
     /// Reset the game
 
-    // void resetGame() {
-    //   if (!isGameStarted) return;
-    //
-    //   final playerColors = _players!.map((p) => p.color).toList();
-    //   final newPlayers = playerColors.asMap().entries.map((entry) {
-    //     return Player.create(
-    //       id: 'p${entry.key + 1}',
-    //       name: 'Player ${entry.key + 1}',
-    //       color: entry.value,
-    //       isLocalPlayer: entry.key == 0,
-    //     );
-    //   }).toList();
-    //
-    //   startGame(newPlayers);
-    // }
+
     void resetGame() {
       if (!isGameStarted || _players == null) return;
       final fresh = _players!.map((p) => Player.create(
@@ -451,11 +452,13 @@ import 'package:ludo_game/ludo_game/constant/model/player.dart';
       /// 🔴 KILL CHECK
       _killThisTurn = await _handleKill(currentPos);
       movingPieceId = null;
+      final rolledSix = _diceValue == GameHelper.DICE_VALUE_TO_START;
 
       /// 🎯 TURN DECISION
-      if (_diceValue == GameHelper.DICE_VALUE_TO_START || _killThisTurn) {
+      if (rolledSix || _killThisTurn) {
         debugPrint("🔁 Extra Turn");
         // _audio.play(AudioEvent.extraTurn);
+        debugPrint("🔁 Extra Turn (six=$rolledSix, kill=$_killThisTurn)");
 
         _phase = GamePhase.waitingForDice;
         _triggerBotDice(delayMs: 500);
@@ -644,7 +647,7 @@ import 'package:ludo_game/ludo_game/constant/model/player.dart';
     /// End current turn and move to next player
 
     void _endTurn() {
-      _diceValue = 0;
+      // _diceValue = 0;
       _consecutiveSixes = 0;
       _killThisTurn = false;
 
@@ -688,15 +691,68 @@ import 'package:ludo_game/ludo_game/constant/model/player.dart';
 
     }
 
+    // void _checkWinner() {
+    //   if (_players == null) return;
+    //
+    //   // ✅ Active players = not won + not left
+    //   final activePlayers = _players!
+    //       .where((p) => !p.hasWon && !p.hasLeft)
+    //       .toList();
+    //
+    //   // ✅ Normal win: current player ne saari pieces finish ki
+    //   if (currentPlayer != null &&
+    //       currentPlayer!.hasWon &&
+    //       !_rankings.any((r) => r.id == currentPlayer!.id)) {
+    //     _rankings.add(currentPlayer!);
+    //     debugPrint('🏆 Rank ${_rankings.length}: ${currentPlayer!.name}');
+    //   }
+    //   final totalNotLeft = _players!.where((p) => !p.hasLeft).toList();
+    //   final stillPlaying = totalNotLeft.where((p) => !p.hasWon).toList();
+    //   if (activePlayers.length == 1) {
+    //     final lastRemaining = activePlayers.first;
+    //     final totalEverActive = _players!.where((p) => !p.hasLeft || p.hasWon).length;
+    //
+    //     if (!_rankings.any((r) => r.id == lastRemaining.id)) {
+    //       _rankings.add(lastRemaining);
+    //       debugPrint('🏆 Auto Rank ${_rankings.length}: ${lastRemaining.name}');
+    //     }
+    //
+    //     _winner = _rankings.first; // pehla finisher = true winner
+    //     _phase = GamePhase.gameOver;
+    //     _botTimer?.cancel();
+    //     _audio.stopBgMusic();
+    //     debugPrint('🏆 GAME OVER | Winner: ${_winner?.name}');
+    //     debugPrint('📊 Rankings: ${_rankings.map((r) => r.name).join(' > ')}');
+    //     notifyListeners();
+    //     return;
+    //   }
+    //
+    //   // ✅ 0 active players (sab finish ya left)
+    //   if (activePlayers.isEmpty) {
+    //     if (_winner == null && _rankings.isNotEmpty) {
+    //       _winner = _rankings.first;
+    //     }
+    //     _phase = GamePhase.gameOver;
+    //     _botTimer?.cancel();
+    //     _audio.stopBgMusic();
+    //     debugPrint('🏆 GAME OVER (all done)');
+    //     notifyListeners();
+    //     return;
+    //   }
+    // }
+// ================================================================
+// FIX 3: _checkWinner() — 2 player game mein jaldi game over rok
+// ================================================================
+
     void _checkWinner() {
       if (_players == null) return;
 
-      // ✅ Active players = not won + not left
+      // Active = not won + not left
       final activePlayers = _players!
           .where((p) => !p.hasWon && !p.hasLeft)
           .toList();
 
-      // ✅ Normal win: current player ne saari pieces finish ki
+      // Current player ne saari pieces finish ki → rank do
       if (currentPlayer != null &&
           currentPlayer!.hasWon &&
           !_rankings.any((r) => r.id == currentPlayer!.id)) {
@@ -704,28 +760,35 @@ import 'package:ludo_game/ludo_game/constant/model/player.dart';
         debugPrint('🏆 Rank ${_rankings.length}: ${currentPlayer!.name}');
       }
 
-      // ✅ Sirf 1 active player bacha → use AUTO RANK do
-      // Ye winner bhi ho sakta hai ya last remaining bhi
-      // Leave karne wale ko rank NAHI milta
+      // ✅ FIX: Sirf tab game over karo jab total players - left players <= 1
+      // Matlab sirf 1 ya 0 real players bacha ho (jo left nahi hue)
+      final totalNotLeft = _players!.where((p) => !p.hasLeft).toList();
+      final stillPlaying = totalNotLeft.where((p) => !p.hasWon).toList();
+
+      // Agar sirf 1 active player bacha (aur wo left nahi hua)
       if (activePlayers.length == 1) {
         final lastRemaining = activePlayers.first;
 
-        if (!_rankings.any((r) => r.id == lastRemaining.id)) {
-          _rankings.add(lastRemaining);
-          debugPrint('🏆 Auto Rank ${_rankings.length}: ${lastRemaining.name}');
-        }
+        // ✅ Sirf game over karo agar total non-left players > 1 the shuru mein
+        // Matlab: koi genuinely finish/left hua hai
+        final totalEverActive = _players!.where((p) => !p.hasLeft || p.hasWon).length;
 
-        _winner = _rankings.first; // pehla finisher = true winner
-        _phase = GamePhase.gameOver;
-        _botTimer?.cancel();
-        _audio.stopBgMusic();
-        debugPrint('🏆 GAME OVER | Winner: ${_winner?.name}');
-        debugPrint('📊 Rankings: ${_rankings.map((r) => r.name).join(' > ')}');
-        notifyListeners();
-        return;
+        if (totalEverActive > 1) {
+          if (!_rankings.any((r) => r.id == lastRemaining.id)) {
+            _rankings.add(lastRemaining);
+            debugPrint('🏆 Auto Rank ${_rankings.length}: ${lastRemaining.name}');
+          }
+
+          _winner = _rankings.first;
+          _phase = GamePhase.gameOver;
+          _botTimer?.cancel();
+          _audio.stopBgMusic();
+          debugPrint('🏆 GAME OVER | Winner: ${_winner?.name}');
+          notifyListeners();
+          return;
+        }
       }
 
-      // ✅ 0 active players (sab finish ya left)
       if (activePlayers.isEmpty) {
         if (_winner == null && _rankings.isNotEmpty) {
           _winner = _rankings.first;
@@ -738,63 +801,6 @@ import 'package:ludo_game/ludo_game/constant/model/player.dart';
         return;
       }
     }
-
-
-    // void _checkWinner() {
-    //   if (_players == null) return;
-    //
-    //   // 🔥 Active players = not won + not left
-    //   final activePlayers = _players!
-    //       .where((p) => !p.hasWon && !p.hasLeft)
-    //       .toList();
-    //
-    //   // 🔥 If only 1 active player left → AUTO WIN
-    //   if (activePlayers.length == 1) {
-    //     final winner = activePlayers.first;
-    //
-    //     if (!_rankings.any((r) => r.id == winner.id)) {
-    //       _rankings.add(winner);
-    //     }
-    //
-    //     _winner = winner;
-    //     _phase = GamePhase.gameOver;
-    //
-    //     debugPrint('🏆 AUTO WIN: ${winner.name}');
-    //
-    //     _botTimer?.cancel();
-    //
-    //     // if (winner.id == currentPlayer?.id) {
-    //     //   _audio.play(AudioEvent.gameWin);
-    //     // } else {
-    //     //   _audio.play(AudioEvent.gameLose);
-    //     // }
-    //     debugPrint('🏆 GAME OVER | Winner: ${_winner?.name}');
-    //     debugPrint('📊 Rankings: ${_rankings.map((r) => r.name).join(' > ')}');
-    //     _audio.stopBgMusic();
-    //     notifyListeners();
-    //     return;
-    //   }
-    //
-    //   // 🔥 Normal win case (piece completion)
-    //   if (currentPlayer != null &&
-    //       currentPlayer!.hasWon &&
-    //       !_rankings.any((r) => r.id == currentPlayer!.id)) {
-    //
-    //     _rankings.add(currentPlayer!);
-    //     debugPrint('🏆 Rank ${_rankings.length}: ${currentPlayer!.name}');
-    //   }
-    //
-    //   // 🔥 If only 1 non-winner left → game over
-    //   final remaining =
-    //   _players!.where((p) => !p.hasWon && !p.hasLeft).toList();
-    //
-    //   if (remaining.length <= 1) {
-    //     _phase = GamePhase.gameOver;
-    //     notifyListeners();
-    //     return;
-    //   }
-    // }
-
     void playerLeave(PlayerColor color) {
       if (!isGameStarted) return;
 

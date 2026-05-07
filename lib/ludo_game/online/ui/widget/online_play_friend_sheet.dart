@@ -11,6 +11,7 @@ import 'package:ludo_game/ludo_game/online/ui/widget/online_lobby_screen.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
 import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
+import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
 import 'package:provider/provider.dart';
 
 
@@ -36,59 +37,32 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
     _tab = TabController(length: 2, vsync: this);
     _tab.addListener(() => setState(() {}));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final game = context.read<OnlineGameProvider>();
-      // final lobby = context.read<OnlineLobbyProvider>();
-      //
-      // game.addListener(() {
-      //   if (!mounted) return;
-      //   if (game.state == OnlineProviderState.inLobby) {
-      //
-      //     Navigator.pop(context);
-      //
-      //     Navigator.push(
-      //       context,
-      //       CupertinoPageRoute(
-      //         builder: (_) => ChangeNotifierProvider.value(
-      //           value: game,
-      //           child: OnlineLobbyScreen(
-      //             isCreator: _tab.index == 0,
-      //             entryAmount: _selectedAmount,
-      //           ),
-      //         ),
-      //       ),
-      //     );
-      //   }
-      //
-      //   // ❌ ERROR
-      //   if (game.errorMsg != null) {
-      //     // lobby.onSocketError(game.errorMsg!);
-      //     //
-      //     // ScaffoldMessenger.of(context).showSnackBar(
-      //     //   SnackBar(content: Text(game.errorMsg!)),
-      //     // );
-      //   }
-      // });
+      _codeCtrl.addListener(_onCodeChanged);
     });
 
   }
 
-
+  void _onCodeChanged() {
+    setState(() {});
+  }
 
   @override
   void dispose() {
     _tab.dispose();
     _codeCtrl.dispose();
+    _codeCtrl.removeListener(_onCodeChanged);
     super.dispose();
   }
 
   bool get _canProceed {
-    if (_tab.index == 1 && _codeCtrl.text.trim().length != 6) return false;
-    return true;
+    if (_tab.index == 0) return true; // create room always enabled
+    return _codeCtrl.text.trim().length == 6; // join room: 6 digit chahiye
   }
 
   Future<void> _proceed(BuildContext context) async {
     final game  = context.read<OnlineGameProvider>();
     final lobby = context.read<OnlineLobbyProvider>();
+    final userId = context.read<UserProvider>().userId;
 
     void onSuccess() {
       if (!mounted) return;
@@ -111,11 +85,12 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
       await lobby.proceed(
         type: 'create',
         gameProvider: game,
+        userId: userId,
         amount: _selectedAmount == 0 ? "0" : _selectedAmount.toString(),
         onSuccess: onSuccess
       );
     } else {
-      final code = _codeCtrl.text.trim().toUpperCase();
+      final code = _codeCtrl.text.trim();
       if (code.length != 6) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: const Text('Enter valid 6-digit room code'),
@@ -127,6 +102,7 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
       await lobby.proceed(
         type: 'join',
         gameProvider: game,
+        userId: userId,
         roomCode: code,
           onSuccess: onSuccess
 
@@ -165,14 +141,10 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
   Widget build(BuildContext context) {
     final kb = MediaQuery.of(context).viewInsets.bottom;
     final lobby = context.watch<OnlineLobbyProvider>();
-    final game = context.watch<OnlineGameProvider>();
-
-    _handleStateChange(context, game);
     return AppCommonBottomSheet(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // ── Title ──
            ConstText(
             text: 'PLAY WITH FRIENDS',
             color: Color(0xFFFFD700),
@@ -199,6 +171,7 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
               ),
             ],
           ),
+
           const SizedBox(height: 20),
 
           // ── Content ──
@@ -216,14 +189,11 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
                     : _JoinRoomContent(
                   key: const ValueKey('join'),
                   codeCtrl: _codeCtrl,
-                  onChanged: () => setState(() {}),
+                  onChanged:(){},
                 ),
               ),
             ),
           ),
-
-          const SizedBox(height: 16),
-
           // ── Action Button ──
           OnlineSheetActionBtn(
             label: _tab.index == 0 ? '🏠  CREATE ROOM' : '🚪  JOIN ROOM',
@@ -231,8 +201,7 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
             onTap: () => _proceed(context),
             isLoading: lobby.isLoading,
           ),
-
-          SizedBox(height: kb > 0 ? 8 : MediaQuery.of(context).padding.bottom + 12),
+          // SizedBox(height: kb > 0 ? 8 : MediaQuery.of(context).padding.bottom ),
         ],
       ),
     );
@@ -301,7 +270,7 @@ class _JoinRoomContent extends StatelessWidget {
         const SizedBox(height: 8),
         OnlineSheetRoomCodeField(
           controller: codeCtrl,
-          onChanged: (_) => onChanged(),
+          // onChanged: (_) => onChanged(),
         ),
         const SizedBox(height: 16),
         const OnlineSheetInfoCard(
@@ -309,7 +278,7 @@ class _JoinRoomContent extends StatelessWidget {
           title: "Join a friend's room",
           subtitle: 'Enter the 6-digit room code shared by your friend',
         ),
-        const SizedBox(height: 8),
+        // const SizedBox(height: 8),
       ],
     );
   }

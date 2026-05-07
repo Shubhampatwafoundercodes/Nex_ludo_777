@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -349,8 +350,75 @@ class GameHelper {
   static String colorName(PlayerColor c) =>
       c.name.toUpperCase();
 
+  static double getBoardRotationAngle(PlayerColor? localColor) {
+    switch (localColor) {
+      case PlayerColor.red:    return 0.0;
+      case PlayerColor.blue:   return pi / 2;        // 90°
+      case PlayerColor.yellow: return pi;             // 180°
+      case PlayerColor.green:  return 3 * pi / 2;    // 270°
+      default:                 return 0.0;
+    }
 
+    switch (localColor) {
+      case PlayerColor.red:
+        return 0.0;
+      case PlayerColor.green:
+        return pi / 2;          // 90° CW → green top-left comes to bottom-left
+      case PlayerColor.yellow:
+        return pi;              // 180°
+      case PlayerColor.blue:
+        return 3*pi / 2;       // 90° CCW → blue bottom-right comes to bottom-left
+      default:
+        return 0.0;
+    }
+  }
 
+  static double getPawnCounterRotationAngle(PlayerColor? localColor) {
+    return -getBoardRotationAngle(localColor);
+  }
+  static Alignment rotateCW(Alignment a) {
+    if (a == Alignment.bottomLeft)  return Alignment.topLeft;
+    if (a == Alignment.topLeft)     return Alignment.topRight;
+    if (a == Alignment.topRight)    return Alignment.bottomRight;
+    if (a == Alignment.bottomRight) return Alignment.bottomLeft;
+    return a;
+  }
+
+  static Alignment getRotatedAlignment(
+      PlayerColor color,
+      PlayerColor? localColor,
+      ) {
+    const original = {
+      PlayerColor.red:    Alignment.bottomLeft,
+      PlayerColor.green:  Alignment.topLeft,
+      PlayerColor.yellow: Alignment.topRight,
+      PlayerColor.blue:   Alignment.bottomRight,
+    };
+
+    int steps = switch (localColor) {
+      PlayerColor.red    => 0,
+      PlayerColor.blue   => 1,
+      PlayerColor.yellow => 2,
+      PlayerColor.green  => 3,
+      _ => 0,
+    };
+
+    Alignment a = original[color]!;
+
+    for (int i = 0; i < steps; i++) {
+      a = rotateCW(a);
+    }
+
+    return a;
+  }
+
+  static String getPlayerName(player) {
+    return player.isLocalPlayer ? 'You' : player.name;
+  }
+
+  static int safeDiceValue(int value) {
+    return value <= 0 ? 1 : value;
+  }
 
 
 

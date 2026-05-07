@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/service/socket_service.dart';
 import 'package:ludo_game/ludo_game/repo/create_join_repo.dart';
+import 'package:ludo_game/ludo_game/res/utils.dart';
+
+import '../../constant/enum/enum.dart';
 
 
 class OnlineLobbyProvider extends ChangeNotifier {
   final _socket = SocketService.instance;
   final _createJoinRepo = CreateJoinRepo();
-
 
   String? _errorMsg;
   String? get errorMsg => _errorMsg;
@@ -36,61 +38,89 @@ class OnlineLobbyProvider extends ChangeNotifier {
   Future<void> proceed({
     required String type,
     required OnlineGameProvider gameProvider,
-    required VoidCallback       onSuccess,
+    required VoidCallback onSuccess,
     String? amount,
     String? roomCode,
-  }) async
-  {
-
+    String? userId,
+  }) async {
     _setLoading(true);
 
     try {
       String finalRoomCode = '';
-      String userId = '';
-
+      // String userId = '';
+          if(userId==null){
+            print("userId is comes to null");
+            return;
+          }
       if (type == 'create') {
-        // ── CREATE ──
         final apiResult = await _createJoinRepo.createRoomApi({
           "bet_amount": amount ?? "0",
         });
-        if (!apiResult.isSuccess) { _setError(apiResult.message); return; }
-        finalRoomCode = apiResult.data?['room_code'] ?? '';
-        userId = apiResult.data?['userId'].toString() ?? '';
+        if (!apiResult.isSuccess) {
+          _setError(apiResult.message);
+           toastMsg(apiResult.message);
+          _setLoading(false);
+          return;
+        }
+        print("Join API Data: ${apiResult.data}");
+        print("Room Code: ${apiResult.data?['room_code']}");
+        finalRoomCode = apiResult.data?['room_code'];
 
       } else {
         // ── JOIN ──
         final apiResult = await _createJoinRepo.joinRoomApi({
-          'room_code': roomCode!.trim().toUpperCase(),
+          'room_code': roomCode!.trim(),
         });
-        if (!apiResult.isSuccess) { _setError(apiResult.message); return; }
+        if (!apiResult.isSuccess) {
+          _setError(apiResult.message);
+          toastMsg(apiResult.message);
+          _setLoading(false);
+          return;
+        }
+        print("Join API Data: ${apiResult.data}");
+        print("Room Code: ${apiResult.data?['data']?['room_code']}");
+        print("Room Code: ${apiResult.data?['room_code']}");
+        // finalRoomCode = apiResult.data?['data']?['room_code'] ?? '';
         finalRoomCode = apiResult.data?['room_code'] ?? '';
-        userId = apiResult.data?['userId'].toString()?? '';
-
+        // userId = apiResult.data?['userId'].toString() ?? '';
       }
 
-      if (finalRoomCode.isEmpty) { _setError('Invalid room code from server'); return; }
+
+      if (finalRoomCode.isEmpty) {
+        print("Invalid room code from server");
+        _setError('Invalid room code from server');
+        toastMsg("Invalid room code from server");
+        _setLoading(false);
+        return;
+      }
 
       _apiRoomCode = finalRoomCode;
 
-      // ── Socket connect ──
       if (!_socket.isConnected) {
         _socket.connect();
         final connected = await _waitForConnection(timeout: 5);
-        if (!connected) { _setError('Could not connect to server.'); return; }
+        if (!connected) {
+          print("Invalid room code from server2");
+          toastMsg("Could not connect to server.");
+          _setError('Could not connect to server.');
+          _setLoading(false);
+          return;
+        }
       }
 
-      // ── GameProvider init + emit ──
       gameProvider.init();
 
       if (type == 'create') {
-      gameProvider.createRoom(roomCode: finalRoomCode,playerId: userId);
+        gameProvider.createRoom(roomCode: finalRoomCode, playerId: userId.toString());
+
       } else {
-        gameProvider.joinRoom(roomCode: finalRoomCode,playerId: userId);
+        gameProvider.joinRoom(roomCode: finalRoomCode, playerId: userId.toString());
+        // gameProvider.setState(OnlineProviderState.inLobby);
       }
+      gameProvider.setState(OnlineProviderState.inLobby);
+
       onSuccess();
       _setLoading(false);
-
-
     } catch (e) {
       debugPrint('❌ proceed error: $e');
       _setLoading(false);
@@ -106,12 +136,7 @@ class OnlineLobbyProvider extends ChangeNotifier {
       try{
        _createJoinRepo.cancelRoomApi({}).then((v){
          if(v.isSuccess){
-
-
-
-
          }else{
-
 
            debugPrint(v.message);
          }

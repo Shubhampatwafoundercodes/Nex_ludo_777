@@ -14,7 +14,7 @@ final BaseApiServices _apiServices =NetworkApiServices();
       return ApiResponse.fromMap(
         res.data,
         res.statusCode,
-      );;
+      );
     }  catch(e) {
       if (kDebugMode) {
         print('Error occurred during createRoomApi: $e');
@@ -28,7 +28,10 @@ final BaseApiServices _apiServices =NetworkApiServices();
     try{
       dynamic res =
       await _apiServices.getPostApiResponse(ApiUrls.joinRoomUrl, data);
-      return ApiResponse(statusCode: res.statusCode, message: res.message);
+      return ApiResponse.fromMap(
+        res.data,
+        res.statusCode,
+      );;
     }  catch(e) {
       if (kDebugMode) {
         print('Error occurred during JoinRoomApi: $e');

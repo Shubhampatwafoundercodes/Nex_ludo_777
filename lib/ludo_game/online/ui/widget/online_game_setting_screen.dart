@@ -2,6 +2,7 @@
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:ludo_game/ludo_game/constant/audio/audio_provider.dart';
 import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
@@ -9,6 +10,7 @@ import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/game_setting_toggle_btn_widget.dart';
+import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
 import 'package:ludo_game/main.dart';
 import 'package:provider/provider.dart';
 
@@ -16,6 +18,8 @@ import 'package:provider/provider.dart';
 // ─────────────────────────────────────────────
 // ONLINE GAME OPTIONS BOTTOM SHEET
 // ─────────────────────────────────────────────
+
+
 class GameOnlineSettingSheet extends StatefulWidget {
   const GameOnlineSettingSheet({super.key});
 
@@ -29,6 +33,7 @@ class _GameOnlineSettingSheetState extends State<GameOnlineSettingSheet> {
   @override
   Widget build(BuildContext context) {
     final game = context.watch<OnlineGameProvider>();
+    final userid = context.read<UserProvider>().userId;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
@@ -158,43 +163,47 @@ class _GameOnlineSettingSheetState extends State<GameOnlineSettingSheet> {
           SizedBox(height: screenHeight * 0.01),
 
           // BG Music toggle
-          AudioToggleTile(
-            icon: _audio.bgMusicEnabled
-                ? Icons.music_note_rounded
-                : Icons.music_off_rounded,
-            iconColor: const Color(0xFF7C6AF7),
-            label: 'Background Music',
-            isEnabled: _audio.bgMusicEnabled,
-            onToggle: () async {
-              AudioService.instance.playButtonSound();
-              await _audio.toggleBgMusic();
-              setState(() {});
+          Consumer<AudioProvider>(
+            builder: (_, audio, __) {
+              return AudioToggleTile(
+                icon: audio.bgMusicEnabled
+                    ? Icons.music_note_rounded
+                    : Icons.music_off_rounded,
+                iconColor: const Color(0xFF7C6AF7),
+                label: 'Background Music',
+                isEnabled: audio.bgMusicEnabled,
+                onToggle: () async {
+                  audio.playButton();
+                   audio.toggleBgMusic();
+                },
+              );
             },
           ),
-
           SizedBox(height: screenHeight * 0.01),
 
           // Sound Effects toggle
-          AudioToggleTile(
-            icon: _audio.soundEnabled
-                ? Icons.volume_up_rounded
-                : Icons.volume_off_rounded,
-            iconColor: const Color(0xFF4CAF50),
-            label: 'Sound Effects',
-            isEnabled: _audio.soundEnabled,
-            onToggle: () async {
-              if (!_audio.soundEnabled) {
-                await _audio.toggleSound();
-                AudioService.instance.playButtonSound();
-              } else {
-                AudioService.instance.playButtonSound();
-                await Future.delayed(const Duration(milliseconds: 150));
-                await _audio.toggleSound();
-              }
-              setState(() {});
+          Consumer<AudioProvider>(
+            builder: (_, audio, __) {
+              return AudioToggleTile(
+                icon: audio.soundEnabled
+                    ? Icons.volume_up_rounded
+                    : Icons.volume_off_rounded,
+                iconColor: const Color(0xFF4CAF50),
+                label: 'Sound Effects',
+                isEnabled: audio.soundEnabled,
+                onToggle: () async {
+                  if (!audio.soundEnabled) {
+                    await audio.toggleSound();
+                    audio.playButton();
+                  } else {
+                    audio.playButton();
+                    await Future.delayed(const Duration(milliseconds: 150));
+                    await audio.toggleSound();
+                  }
+                },
+              );
             },
           ),
-
           SizedBox(height: screenHeight * 0.011),
           Divider(color: Colors.white.withAlpha(30)),
           SizedBox(height: screenHeight * 0.006),
@@ -219,7 +228,7 @@ class _GameOnlineSettingSheetState extends State<GameOnlineSettingSheet> {
             color: const Color(0xFFEF5350),
             onTap: () {
               Navigator.pop(context); // sheet close
-              game.leaveRoom();
+              game.leaveRoom(userid.toString());
               Navigator.pushReplacement(
                 context,
                 CupertinoPageRoute(
@@ -238,7 +247,7 @@ class _GameOnlineSettingSheetState extends State<GameOnlineSettingSheet> {
             color: const Color(0xFF42A5F5),
             onTap: () {
               Navigator.pop(context);
-              game.leaveRoom();
+              game.leaveRoom(userid.toString());
               Navigator.pushReplacement(
                 context,
                 CupertinoPageRoute(
@@ -253,8 +262,6 @@ class _GameOnlineSettingSheetState extends State<GameOnlineSettingSheet> {
   }
 }
 
-// ════════════════════════════════════════════════════════════════
-// ════════════════════════════════════════════════════════════════
 class _OnlinePlayerRow extends StatelessWidget {
   final Player player;
   const _OnlinePlayerRow({required this.player});
@@ -328,6 +335,3 @@ class _OnlinePlayerRow extends StatelessWidget {
   }
 }
 
-// ════════════════════════════════════════════════════════════════
-// SHARED WIDGETS — offline aur online dono use kar sakte hain
-// ════════════════════════════════════════════════════════════════

@@ -8,15 +8,13 @@ import 'package:ludo_game/ludo_game/constant/model/piece.dart';
 
 
 
-
-
-
 class PawnWidget extends StatefulWidget {
   final double pawnSize;
   final Piece piece;
   final bool isActive;
-  final VoidCallback? onTap;      // ← Provider se bahar nikala
+  final VoidCallback? onTap;
   final String pawnImagePath;
+  final double? counterRotation;
 
   const PawnWidget({
     super.key,
@@ -24,7 +22,9 @@ class PawnWidget extends StatefulWidget {
     required this.piece,
     required this.pawnImagePath,  // ← Caller dega
     this.isActive = false,
-    this.onTap,  });
+    this.onTap,
+    this.counterRotation = 0.0,
+  });
 
   @override
   State<PawnWidget> createState() => _PawnWidgetState();
@@ -58,23 +58,23 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
 
     _jump = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 0.0, end: -(widget.pawnSize * 0.5)),
+        tween: Tween(begin: 0.0, end: -(widget.pawnSize * 0.6)),
         weight: 40,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: -(widget.pawnSize * 0.5), end: 0.0),
+        tween: Tween(begin: -(widget.pawnSize * 0.6), end: 0.0),
         weight: 40,
       ),
     ]).animate(_moveController);
 
     _scale = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 1.0, end: 1.5)
+        tween: Tween(begin: 1.0, end: 1.6)
             .chain(CurveTween(curve: Curves.easeOut)),
         weight: 40,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: 1.5, end: 1.0)
+        tween: Tween(begin: 1.6, end: 1.0)
             .chain(CurveTween(curve: Curves.easeIn)),
         weight: 40,
       ),
@@ -84,28 +84,8 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(seconds: 2),
     );
-    /// 🔥 ACTIVE PULSE
-    // _pulse = AnimationController(
-    //   vsync: this,
-    //   duration: const Duration(milliseconds: 1000),
-    //   lowerBound: 0.93,
-    //   upperBound: 0.98,
-    // );
-
-    /// 🔥 KILL CONTROLLER
-    // _killController = AnimationController(
-    //   vsync: this,
-    //   duration: const Duration(milliseconds: 450),
-    // );
-    //
-    // _killProgress = CurvedAnimation(
-    //   parent: _killController,
-    //   curve: Curves.linear,
-    // );
 
     if (widget.isActive) {
-
-      // _pulse.repeat(reverse: true);
     }
 
     _lastPosition = widget.piece.position;
@@ -143,15 +123,6 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
       _borderRotation.stop();
     }
 
-    // // Pulse
-    // if (widget.isActive && !widget.piece.isBeingKilled) {
-    //   if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
-    // } else {
-    //   if (_pulse.isAnimating) {
-    //     _pulse.stop();
-    //     _pulse.value = 1.0;
-    //   }
-    // }
   }
 
   @override
@@ -247,21 +218,19 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
           ),
         ),
 
-        Image.asset(
-          widget.pawnImagePath,
-          // theme.getPawnImage(
-          //   GameHelper.homeAreaFromColor(widget.piece.color),
-          // ),
-          width: widget.pawnSize,
-          height: widget.pawnSize,
-          filterQuality: FilterQuality.high,
+        Transform.rotate(
+          angle: widget.counterRotation ?? 0.0,
+          child: Image.asset(
+            widget.pawnImagePath,
+            width: widget.pawnSize,
+            height: widget.pawnSize,
+            filterQuality: FilterQuality.high,
+          ),
         ),
       ],
     );
   }
 }
-
-
 
 class DottedCirclePainter extends CustomPainter {
 

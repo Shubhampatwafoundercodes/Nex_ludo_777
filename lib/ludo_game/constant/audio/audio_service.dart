@@ -46,46 +46,34 @@ class AudioService {
   static const _pawnHomePath = 'assets/images/audio/home_sound.mp3';
   static const _pawnFinishPath = 'assets/images/audio/home_sound.mp3';
   static const _buttonSoundPath = 'assets/images/audio/buttonsound.mp3';
-  // ⚠️ Ye files nahi hain — koi bhi existing file se replace karo
-  static const String _extraTurnPath  = 'images/audio/extra_turn.mp3';
-  static const String _gameWinPath    = 'images/audio/game_win.mp3';
-  static const String _gameLosePath   = 'images/audio/game_lose.mp3';
+
+
+
+  // static const String _extraTurnPath  = 'images/audio/extra_turn.mp3';
+  // static const String _gameWinPath    = 'images/audio/game_win.mp3';
+  // static const String _gameLosePath   = 'images/audio/game_lose.mp3';
 
   // ================================================================
   // INIT
   // ================================================================
   Future<void> init() async {
-    await _bgPlayer.setAsset(_bgMusicPath);
-    await _bgPlayer.setLoopMode(LoopMode.one);
-    _bgPlayer.setVolume(0.45);
-    await _dicePlayer.setAsset(_diceRollPath);
-    await _btnPlayer.setAsset(_buttonSoundPath);
+    try {
+      await _bgPlayer.setAsset(_bgMusicPath);
+      await _bgPlayer.setLoopMode(LoopMode.one);
+      _bgPlayer.setVolume(0.45);
 
-    /// MOVE POOL
-    for (var p in _movePlayers) {
-      await p.setAsset(_pawnMovePath);
+      await _dicePlayer.setAsset(_diceRollPath);
+      await _btnPlayer.setAsset(_buttonSoundPath);
+
+      for (var p in _movePlayers) {
+        await p.setAsset(_pawnMovePath);
+      }
+      print("✅ Audio initialized successfully");
+    } catch (e) {
+      print("❌ Error loading audio assets: $e");
+      // This will tell you exactly WHICH path is failing
     }
-    /// DICE SOUND PRELOAD
-    // await _dicePlayer.setReleaseMode(ReleaseMode.stop);
-    // await _dicePlayer.setSource(AssetSource(_diceRollPath));
-
-    // await _movePlayer.setReleaseMode(ReleaseMode.stop);
-    // await _movePlayer.setSource(AssetSource(_pawnMovePath));
-
-  //   await _movePlayer.setVolume(1.0);
-  //
-  //   await _sfxPlayer.setReleaseMode(ReleaseMode.stop);
-  //   await _sfxPlayer.setVolume(1.0);
-  //
-  //   for (var player in _movePlayers) {
-  //     await player.setReleaseMode(ReleaseMode.stop);
-  //     await player.setSource(AssetSource(_pawnMovePath));
-  //   }
-  //   /// BUTTON SOUND PRELOAD
-  //   await _btnPlayer.setReleaseMode(ReleaseMode.stop);
-  //   await _btnPlayer.setSource(AssetSource(_buttonSoundPath));
   }
-
   // ================================================================
   // 🎵 BACKGROUND MUSIC
   // ================================================================
@@ -189,9 +177,9 @@ class AudioService {
       case AudioEvent.pawnSafe:     return _pawnSafePath;
       case AudioEvent.pawnHome:     return _pawnHomePath;
       case AudioEvent.pawnFinished: return _pawnFinishPath;
-      case AudioEvent.extraTurn:    return _extraTurnPath;
-      case AudioEvent.gameWin:      return _gameWinPath;
-      case AudioEvent.gameLose:     return _gameLosePath;
+      // case AudioEvent.extraTurn:    return _extraTurnPath;
+      // case AudioEvent.gameWin:      return _gameWinPath;
+      // case AudioEvent.gameLose:     return _gameLosePath;
       default:                      return null;
     }
   }
@@ -243,10 +231,6 @@ class AudioService {
       await _btnPlayer.stop();
     }
   }
-
-  // ================================================================
-  // 🧹 DISPOSE
-  // ================================================================
 
   Future<void> dispose() async {
     await _bgPlayer.dispose();

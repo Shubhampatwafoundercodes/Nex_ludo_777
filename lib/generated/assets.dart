@@ -6,7 +6,8 @@ class Assets {
   Assets._();
 
   static const AssetGenImage diceRolling = AssetGenImage(
-      'assets/images/dices/red_dices/movement/dice_rolling.gif');
+    'assets/images/dices/red_dices/movement/dice_rolling.gif',
+  );
   static const $AssetsAssetsGen assets = $AssetsAssetsGen();
 }
 
@@ -26,6 +27,7 @@ class $AssetsImagesGen {
   final $AssetsBoardsGen boards = const $AssetsBoardsGen();
   final $AssetsDicesGen dices = const $AssetsDicesGen();
   final $AssetsHomesGen homes = const $AssetsHomesGen();
+  final $AssetsIconGen icon = const $AssetsIconGen();
   final $AssetsPathGen path = const $AssetsPathGen();
   final $AssetsPawnsGen pawns = const $AssetsPawnsGen();
   final $AssetsStopsGen stops = const $AssetsStopsGen();
@@ -35,25 +37,35 @@ class $AssetsPathGen {
   const $AssetsPathGen();
 
   final AssetGenImage blue1 = const AssetGenImage(
-      'assets/images/path/blue_1.png');
+    'assets/images/path/blue_1.png',
+  );
   final AssetGenImage blueHomePath = const AssetGenImage(
-      'assets/images/path/blue_home_path.png');
+    'assets/images/path/blue_home_path.png',
+  );
   final AssetGenImage green1 = const AssetGenImage(
-      'assets/images/path/green_1.png');
+    'assets/images/path/green_1.png',
+  );
   final AssetGenImage greenHomePath = const AssetGenImage(
-      'assets/images/path/green_home_path.png');
+    'assets/images/path/green_home_path.png',
+  );
   final AssetGenImage red1 = const AssetGenImage(
-      'assets/images/path/red_1.png');
+    'assets/images/path/red_1.png',
+  );
   final AssetGenImage redHomePath = const AssetGenImage(
-      'assets/images/path/red_home_path.png');
+    'assets/images/path/red_home_path.png',
+  );
   final AssetGenImage whitePiece = const AssetGenImage(
-      'assets/images/path/white_piece.png');
+    'assets/images/path/white_piece.png',
+  );
   final AssetGenImage whitePiece1 = const AssetGenImage(
-      'assets/images/path/white_piece_1.png');
+    'assets/images/path/white_piece_1.png',
+  );
   final AssetGenImage yellow1 = const AssetGenImage(
-      'assets/images/path/yellow_1.png');
+    'assets/images/path/yellow_1.png',
+  );
   final AssetGenImage yellowHomePath = const AssetGenImage(
-      'assets/images/path/yellow_home_path.png');
+    'assets/images/path/yellow_home_path.png',
+  );
 }
 
 class $AssetsAudioGen {
@@ -87,174 +99,255 @@ class $AssetsFacesGen {
   const $AssetsFacesGen();
 
   final AssetGenImage rFace1 = const AssetGenImage(
-      'assets/images/dices/red_dices/faces/r_face_1.png');
+    'assets/images/dices/red_dices/faces/r_face_1.png',
+  );
   final AssetGenImage rFace2 = const AssetGenImage(
-      'assets/images/dices/red_dices/faces/r_face_2.png');
+    'assets/images/dices/red_dices/faces/r_face_2.png',
+  );
   final AssetGenImage rFace3 = const AssetGenImage(
-      'assets/images/dices/red_dices/faces/r_face_3.png');
+    'assets/images/dices/red_dices/faces/r_face_3.png',
+  );
   final AssetGenImage rFace4 = const AssetGenImage(
-      'assets/images/dices/red_dices/faces/r_face_4.png');
+    'assets/images/dices/red_dices/faces/r_face_4.png',
+  );
   final AssetGenImage rFace5 = const AssetGenImage(
-      'assets/images/dices/red_dices/faces/r_face_5.png');
+    'assets/images/dices/red_dices/faces/r_face_5.png',
+  );
   final AssetGenImage rFace6 = const AssetGenImage(
-      'assets/images/dices/red_dices/faces/r_face_6.png');
+    'assets/images/dices/red_dices/faces/r_face_6.png',
+  );
 }
 
 class $AssetsMovementGen {
   const $AssetsMovementGen();
 
   final AssetGenImage angleBase1 = const AssetGenImage(
-      'assets/images/dices/red_dices/movement/angle_base1.png');
+    'assets/images/dices/red_dices/movement/angle_base1.png',
+  );
   final AssetGenImage angleBase2 = const AssetGenImage(
-      'assets/images/dices/red_dices/movement/angle_base2.png');
+    'assets/images/dices/red_dices/movement/angle_base2.png',
+  );
   final AssetGenImage angleBase3 = const AssetGenImage(
-      'assets/images/dices/red_dices/movement/angle_base3.png');
+    'assets/images/dices/red_dices/movement/angle_base3.png',
+  );
   final AssetGenImage diceMovement1 = const AssetGenImage(
-      'assets/images/dices/red_dices/movement/dice_movement_1.png');
+    'assets/images/dices/red_dices/movement/dice_movement_1.png',
+  );
   final AssetGenImage diceMovement2 = const AssetGenImage(
-      'assets/images/dices/red_dices/movement/dice_movement_2.png');
+    'assets/images/dices/red_dices/movement/dice_movement_2.png',
+  );
   final AssetGenImage diceMovement3 = const AssetGenImage(
-      'assets/images/dices/red_dices/movement/dice_movement_3.png');
+    'assets/images/dices/red_dices/movement/dice_movement_3.png',
+  );
   final AssetGenImage diceMovement4 = const AssetGenImage(
-      'assets/images/dices/red_dices/movement/dice_movement_4.png');
+    'assets/images/dices/red_dices/movement/dice_movement_4.png',
+  );
   final AssetGenImage diceMovement5 = const AssetGenImage(
-      'assets/images/dices/red_dices/movement/dice_movement_5.png');
+    'assets/images/dices/red_dices/movement/dice_movement_5.png',
+  );
   final AssetGenImage diceRolling = const AssetGenImage(
-      'assets/images/dices/red_dices/movement/dice_rolling.gif');
+    'assets/images/dices/red_dices/movement/dice_rolling.gif',
+  );
 }
 
 class $AssetsHomesGen {
   const $AssetsHomesGen();
 
   final AssetGenImage blueHome = const AssetGenImage(
-      'assets/images/homes/blue_home.png');
+    'assets/images/homes/blue_home.png',
+  );
   final AssetGenImage blueHome1 = const AssetGenImage(
-      'assets/images/homes/blue_home_1.png');
+    'assets/images/homes/blue_home_1.png',
+  );
   final AssetGenImage centerRectangle = const AssetGenImage(
-      'assets/images/homes/center_rectangle.png');
+    'assets/images/homes/center_rectangle.png',
+  );
   final AssetGenImage greenHome = const AssetGenImage(
-      'assets/images/homes/green_home.png');
+    'assets/images/homes/green_home.png',
+  );
   final AssetGenImage greenHome1 = const AssetGenImage(
-      'assets/images/homes/green_home_1.png');
+    'assets/images/homes/green_home_1.png',
+  );
   final AssetGenImage redHome = const AssetGenImage(
-      'assets/images/homes/red_home.png');
+    'assets/images/homes/red_home.png',
+  );
   final AssetGenImage redHome1 = const AssetGenImage(
-      'assets/images/homes/red_home_1.png');
+    'assets/images/homes/red_home_1.png',
+  );
   final AssetGenImage yellowHome = const AssetGenImage(
-      'assets/images/homes/yellow_home.png');
+    'assets/images/homes/yellow_home.png',
+  );
   final AssetGenImage yellowHome1 = const AssetGenImage(
-      'assets/images/homes/yellow_home_1.png');
+    'assets/images/homes/yellow_home_1.png',
+  );
 }
 
 class $AssetsPawnsGen {
   const $AssetsPawnsGen();
 
   final AssetGenImage bluePawn = const AssetGenImage(
-      'assets/images/pawns/blue_pawn.png');
+    'assets/images/pawns/blue_pawn.png',
+  );
   final AssetGenImage bluePawnDown = const AssetGenImage(
-      'assets/images/pawns/blue_pawn_down.png');
+    'assets/images/pawns/blue_pawn_down.png',
+  );
   final AssetGenImage bluePawnLeft = const AssetGenImage(
-      'assets/images/pawns/blue_pawn_left.png');
+    'assets/images/pawns/blue_pawn_left.png',
+  );
   final AssetGenImage bluePawnRight = const AssetGenImage(
-      'assets/images/pawns/blue_pawn_right.png');
+    'assets/images/pawns/blue_pawn_right.png',
+  );
   final AssetGenImage greenPawn = const AssetGenImage(
-      'assets/images/pawns/green_pawn.png');
+    'assets/images/pawns/green_pawn.png',
+  );
   final AssetGenImage greenPawnDown = const AssetGenImage(
-      'assets/images/pawns/green_pawn_down.png');
+    'assets/images/pawns/green_pawn_down.png',
+  );
   final AssetGenImage greenPawnLeft = const AssetGenImage(
-      'assets/images/pawns/green_pawn_left.png');
+    'assets/images/pawns/green_pawn_left.png',
+  );
   final AssetGenImage greenPawnRight = const AssetGenImage(
-      'assets/images/pawns/green_pawn_right.png');
+    'assets/images/pawns/green_pawn_right.png',
+  );
   final AssetGenImage pawn1 = const AssetGenImage(
-      'assets/images/pawns/pawn1.png');
+    'assets/images/pawns/pawn1.png',
+  );
   final AssetGenImage pawn2 = const AssetGenImage(
-      'assets/images/pawns/pawn2.png');
+    'assets/images/pawns/pawn2.png',
+  );
   final AssetGenImage pawn3 = const AssetGenImage(
-      'assets/images/pawns/pawn3.png');
+    'assets/images/pawns/pawn3.png',
+  );
   final AssetGenImage pawn4 = const AssetGenImage(
-      'assets/images/pawns/pawn4.png');
+    'assets/images/pawns/pawn4.png',
+  );
   final AssetGenImage pawnBlue = const AssetGenImage(
-      'assets/images/pawns/pawn_blue.png');
+    'assets/images/pawns/pawn_blue.png',
+  );
   final AssetGenImage pawnGreen = const AssetGenImage(
-      'assets/images/pawns/pawn_green.png');
+    'assets/images/pawns/pawn_green.png',
+  );
   final AssetGenImage pawnRed = const AssetGenImage(
-      'assets/images/pawns/pawn_red.png');
+    'assets/images/pawns/pawn_red.png',
+  );
   final AssetGenImage pawnYellow = const AssetGenImage(
-      'assets/images/pawns/pawn_yellow.png');
+    'assets/images/pawns/pawn_yellow.png',
+  );
   final AssetGenImage redPawn = const AssetGenImage(
-      'assets/images/pawns/red_pawn.png');
+    'assets/images/pawns/red_pawn.png',
+  );
   final AssetGenImage redPawnDown = const AssetGenImage(
-      'assets/images/pawns/red_pawn_down.png');
+    'assets/images/pawns/red_pawn_down.png',
+  );
   final AssetGenImage redPawnLeft = const AssetGenImage(
-      'assets/images/pawns/red_pawn_left.png');
+    'assets/images/pawns/red_pawn_left.png',
+  );
   final AssetGenImage redPawnRight = const AssetGenImage(
-      'assets/images/pawns/red_pawn_right.png');
+    'assets/images/pawns/red_pawn_right.png',
+  );
   final AssetGenImage yellowPawn = const AssetGenImage(
-      'assets/images/pawns/yellow_pawn.png');
+    'assets/images/pawns/yellow_pawn.png',
+  );
   final AssetGenImage yellowPawnDown = const AssetGenImage(
-      'assets/images/pawns/yellow_pawn_down.png');
+    'assets/images/pawns/yellow_pawn_down.png',
+  );
   final AssetGenImage yellowPawnLeft = const AssetGenImage(
-      'assets/images/pawns/yellow_pawn_left.png');
+    'assets/images/pawns/yellow_pawn_left.png',
+  );
   final AssetGenImage yellowPawnRight = const AssetGenImage(
-      'assets/images/pawns/yellow_pawn_right.png');
+    'assets/images/pawns/yellow_pawn_right.png',
+  );
 }
 
 class $AssetsStopsGen {
   const $AssetsStopsGen();
 
   final AssetGenImage blueHomeStar = const AssetGenImage(
-      'assets/images/stops/blueHomeStar.png');
+    'assets/images/stops/blueHomeStar.png',
+  );
   final AssetGenImage blueHomeStop1 = const AssetGenImage(
-      'assets/images/stops/blue_home_stop_1.png');
+    'assets/images/stops/blue_home_stop_1.png',
+  );
   final AssetGenImage common = const AssetGenImage(
-      'assets/images/stops/common.png');
+    'assets/images/stops/common.png',
+  );
   final AssetGenImage commonStop1 = const AssetGenImage(
-      'assets/images/stops/common_stop_1.png');
+    'assets/images/stops/common_stop_1.png',
+  );
   final AssetGenImage greenHomeStar = const AssetGenImage(
-      'assets/images/stops/greenHomeStar.png');
+    'assets/images/stops/greenHomeStar.png',
+  );
   final AssetGenImage greenHomeStop1 = const AssetGenImage(
-      'assets/images/stops/green_home_stop_1.png');
+    'assets/images/stops/green_home_stop_1.png',
+  );
   final AssetGenImage redHomeStar = const AssetGenImage(
-      'assets/images/stops/redHomeStar.png');
+    'assets/images/stops/redHomeStar.png',
+  );
   final AssetGenImage redHomeStop1 = const AssetGenImage(
-      'assets/images/stops/red_home_stop_1.png');
+    'assets/images/stops/red_home_stop_1.png',
+  );
   final AssetGenImage yellowHomeStar = const AssetGenImage(
-      'assets/images/stops/yellowHomeStar.png');
+    'assets/images/stops/yellowHomeStar.png',
+  );
   final AssetGenImage yellowHomeStop1 = const AssetGenImage(
-      'assets/images/stops/yellow_home_stop_1.png');
+    'assets/images/stops/yellow_home_stop_1.png',
+  );
 }
 
 class $AssetsArrowsGen {
   const $AssetsArrowsGen();
 
   final AssetGenImage blue = const AssetGenImage(
-      'assets/images/arrows/blue.png');
+    'assets/images/arrows/blue.png',
+  );
   final AssetGenImage blue1Arr = const AssetGenImage(
-      'assets/images/arrows/blue_1_arr.png');
+    'assets/images/arrows/blue_1_arr.png',
+  );
   final AssetGenImage green = const AssetGenImage(
-      'assets/images/arrows/green.png');
+    'assets/images/arrows/green.png',
+  );
   final AssetGenImage green1Arr = const AssetGenImage(
-      'assets/images/arrows/green_1_arr.png');
+    'assets/images/arrows/green_1_arr.png',
+  );
   final AssetGenImage red = const AssetGenImage('assets/images/arrows/red.png');
   final AssetGenImage red1Arr = const AssetGenImage(
-      'assets/images/arrows/red_1_arr.png');
+    'assets/images/arrows/red_1_arr.png',
+  );
   final AssetGenImage yellow = const AssetGenImage(
-      'assets/images/arrows/yellow.png');
+    'assets/images/arrows/yellow.png',
+  );
   final AssetGenImage yellow1Arr = const AssetGenImage(
-      'assets/images/arrows/yellow_1_arr.png');
+    'assets/images/arrows/yellow_1_arr.png',
+  );
 }
 
 class $AssetsBoardsGen {
   const $AssetsBoardsGen();
 
   final AssetGenImage classicBoard = const AssetGenImage(
-      'assets/images/boards/classic_board.jpg');
+    'assets/images/boards/classic_board.jpg',
+  );
   final AssetGenImage colorfulBoard = const AssetGenImage(
-      'assets/images/boards/colorful_board.png');
+    'assets/images/boards/colorful_board.png',
+  );
   final AssetGenImage modernBoard = const AssetGenImage(
-      'assets/images/boards/modern_board.png');
+    'assets/images/boards/modern_board.png',
+  );
   final AssetGenImage woodenBoard = const AssetGenImage(
-      'assets/images/boards/wooden_board.jpg');
+    'assets/images/boards/wooden_board.jpg',
+  );
+}
+
+class $AssetsIconGen {
+  const $AssetsIconGen();
+
+  final AssetGenImage diceBackground = const AssetGenImage(
+    'assets/images/icon/dice_background.png',
+  );
+  final AssetGenImage msge = const AssetGenImage('assets/images/icon/msge.png');
+  final AssetGenImage turnArrow = const AssetGenImage(
+    'assets/images/icon/turn_arrow.gif',
+  );
 }
 
 class $AssetsUiImageGen {
@@ -262,7 +355,8 @@ class $AssetsUiImageGen {
 
   final AssetGenImage four = const AssetGenImage('assets/uiImage/four.png');
   final AssetGenImage ludoLogo = const AssetGenImage(
-      'assets/uiImage/ludo_logo.png');
+    'assets/uiImage/ludo_logo.png',
+  );
   final AssetGenImage ludobg = const AssetGenImage('assets/uiImage/ludobg.png');
   final AssetGenImage one = const AssetGenImage('assets/uiImage/one.png');
   final AssetGenImage three = const AssetGenImage('assets/uiImage/three.png');
@@ -279,7 +373,6 @@ class AssetGenImage {
   const AssetGenImage(this._assetName, {this.size, this.flavors = const {}});
 
   final String _assetName;
-
 
   final Size? size;
   final Set<String> flavors;
@@ -337,15 +430,8 @@ class AssetGenImage {
     );
   }
 
-  ImageProvider provider({
-    AssetBundle? bundle,
-    String? package,
-  }) {
-    return AssetImage(
-      _assetName,
-      bundle: bundle,
-      package: package,
-    );
+  ImageProvider provider({AssetBundle? bundle, String? package}) {
+    return AssetImage(_assetName, bundle: bundle, package: package);
   }
 
   Widget custom({
@@ -362,4 +448,3 @@ class AssetGenImage {
 
   String get keyName => _assetName;
 }
-

@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/model/piece.dart';
 
 // ================================================================
-// HomePawnAnimated — SHARED WIDGET
-// Offline aur Online dono use karte hain
-// File: lib/ludo_game/shared/widget/home_pawn_animated.dart
-//
-// Koi provider nahi — sirf piece, size, offsets, image
+
 // ================================================================
 
 class HomePawnAnimated extends StatefulWidget {

@@ -25,17 +25,11 @@ class GameWinnerPopUp extends StatefulWidget {
   /// Show HOST badge next to name (online only)
   final bool showHostBadge;
 
-  /// Primary button label — "Rematch" (offline) / "Play Again" (online)
-  final String primaryLabel;
+  final String? primaryLabel;
+  final IconData? primaryIcon;
+  final VoidCallback? onPrimary;
 
-  /// Primary button icon
-  final IconData primaryIcon;
-
-  /// Primary button action
-  final VoidCallback onPrimary;
-
-  /// Home button action
-  final VoidCallback onHome;
+  final VoidCallback? onHome;
 
   const GameWinnerPopUp({
     super.key,
@@ -43,10 +37,11 @@ class GameWinnerPopUp extends StatefulWidget {
     required this.unranked,
     required this.leftPlayers,
     required this.getRank,
-    required this.primaryLabel,
-    required this.primaryIcon,
-    required this.onPrimary,
     required this.onHome,
+
+    this.primaryLabel,
+    this.primaryIcon,
+    this.onPrimary,
     this.showHostBadge = false,
   });
 
@@ -224,67 +219,65 @@ class _GameWinnerPopUpState extends State<GameWinnerPopUp>
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       child: Row(
         children: [
-          // Primary button (Rematch / Play Again)
-          Expanded(
-            child: GestureDetector(
-              onTap: widget.onPrimary,
-              child: Container(
-                height: 48,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF1E88E5), Color(0xFF1565C0)],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF1E88E5).withAlpha(80),
-                      blurRadius: 12,
+
+          /// ✅ OPTIONAL PRIMARY BUTTON
+          if (widget.onPrimary != null &&
+              widget.primaryLabel != null &&
+              widget.primaryIcon != null) ...[
+            Expanded(
+              child: GestureDetector(
+                onTap: widget.onPrimary,
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF1E88E5), Color(0xFF1565C0)],
                     ),
-                  ],
-                ),
-                child: Center(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(widget.primaryIcon,
-                          color: Colors.white, size: 18),
-                      const SizedBox(width: 6),
-                      ConstText(
-                        text: widget.primaryLabel,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(widget.primaryIcon!,
+                            color: Colors.white, size: 18),
+                        const SizedBox(width: 6),
+                        ConstText(
+                          text: widget.primaryLabel!,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
 
-          SizedBox(width: screenWidth * 0.015),
+            SizedBox(width: screenWidth * 0.015),
+          ],
 
-          // Home button
+          /// ✅ ALWAYS HOME BUTTON
           Expanded(
             child: GestureDetector(
               onTap: widget.onHome,
               child: Container(
                 height: 48,
                 decoration: BoxDecoration(
-                  color: Colors.white.withAlpha(80),
+                  color: Colors.white70,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white.withAlpha(20)),
                 ),
                 child: Center(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.home_rounded,
-                          color: Colors.white.withAlpha(70), size: 18),
+                          color: Colors.blue, size: 18),
                       const SizedBox(width: 6),
                       ConstText(
                         text: 'Home',
-                        color: Colors.white.withAlpha(140),
+                        // color: Colors.white.withAlpha(140),
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
                       ),
@@ -297,8 +290,7 @@ class _GameWinnerPopUpState extends State<GameWinnerPopUp>
         ],
       ),
     );
-  }
-}
+  }}
 
 // ════════════════════════════════════════════════════════════════
 
@@ -327,19 +319,23 @@ class _RankRow extends StatelessWidget {
     final color = GameHelper.uiColorFromPlayerColor(player.color);
 
     final Widget rankBadge = _buildRankBadge();
+    String displayName = player.isLocalPlayer ? "You" : player.name;
+    if (isLeft) {
+      displayName = "$displayName (Left)";
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: rank == 1
-            ? const Color(0xFFFFD700).withOpacity(0.08)
-            : Colors.white.withOpacity(0.04),
+        color: isLeft
+            ? Colors.redAccent.withOpacity(0.05)
+            : (rank == 1 ? const Color(0xFFFFD700).withOpacity(0.08) : Colors.white.withOpacity(0.04)),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: rank == 1
-              ? const Color(0xFFFFD700).withOpacity(0.3)
-              : color.withOpacity(0.2),
+          color: isLeft
+              ? Colors.redAccent.withOpacity(0.2)
+              : (rank == 1 ? const Color(0xFFFFD700).withOpacity(0.3) : color.withOpacity(0.2)),
           width: 1,
         ),
       ),
@@ -355,7 +351,7 @@ class _RankRow extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: color,
-              boxShadow: [
+              boxShadow: isLeft ? [] : [
                 BoxShadow(color: color.withOpacity(0.5), blurRadius: 4),
               ],
             ),
@@ -368,14 +364,15 @@ class _RankRow extends StatelessWidget {
               children: [
                 Flexible(
                   child: Text(
-                    isLeft ? '${player.name} (Left)' : player.name,
+                    displayName,
                     style: TextStyle(
                       color: isLeft
                           ? Colors.white.withOpacity(0.4)
                           : Colors.white.withOpacity(0.9),
                       fontSize: 14,
-                      fontWeight:
-                      rank == 1 ? FontWeight.w800 : FontWeight.w600,
+                      fontWeight: (rank == 1 || player.isLocalPlayer)
+                          ? FontWeight.w800
+                          : FontWeight.w600,
                       fontFamily: 'Poppins',
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -478,19 +475,3 @@ class _RankRow extends StatelessWidget {
     );
   }
 }
-
-// ════════════════════════════════════════════════════════════════
-// HOW TO USE:
-//
-// Offline screen mein:
-//   import 'offline_winner_popup.dart';
-//   if (game.phase == GamePhase.gameOver) const GameOfflineWinnerPopUp()
-//
-// Online screen mein:
-//   import 'online_winner_popup.dart';
-//   if (game.phase == GamePhase.gameOver) const OnlineWinnerPopUp()
-//
-// Dono ke wrappers alag files mein hain:
-//   offline_winner_popup.dart  → GameOfflineWinnerPopUp
-//   online_winner_popup.dart   → OnlineWinnerPopUp
-// ════════════════════════════════════════════════════════════════
