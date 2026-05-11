@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/animation.dart';
 import 'package:flutter/material.dart';
 // ignore: unused_import
 import 'dart:math';
+
+import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 
 /// Configuration constants for the Ludo board
 class BoardConfig {
@@ -131,6 +135,59 @@ class BoardConfig {
     Offset(0.55, 0.45), // bottom-right
   ];
 
+  static List<Offset> getOnlineHomePawnOffsets(PlayerColor? localColor) {
+    switch (localColor) {
+
+      case PlayerColor.red:
+      // Board 0° — original, red bottom-left pe hota hai
+        return [
+          Offset(0.23, 0.18), // slot 0 top-left
+          Offset(0.55, 0.18), // slot 1 top-right
+          Offset(0.23, 0.45), // slot 2 bottom-left
+          Offset(0.55, 0.45), // slot 3 bottom-right
+        ];
+
+      case PlayerColor.yellow:
+      // Board 180° ghuma — yellow top-right tha, ab bottom-left pe aaya
+      // Offsets mirror ho jaate hain
+        return [
+          Offset(0.23, 0.32),
+          Offset(0.55, 0.32),
+          Offset(0.23, 0.58),
+          Offset(0.55, 0.58),
+        ];
+
+      case PlayerColor.blue:
+      // Board 90° CW ghuma — blue bottom-right tha, ab bottom-left pe aaya
+      // X aur Y swap ho jaate hain
+        return [
+          Offset(0.18, 0.24), // slot 0
+          Offset(0.18, 0.52), // slot 1
+          Offset(0.49, 0.24), // slot 2
+          Offset(0.49, 0.52), // slot 3
+        ];
+
+      case PlayerColor.green:
+      // Board 270° CW ghuma — green top-left tha, ab bottom-left pe aaya
+        return [
+          Offset(0.6, 0.52), // slot 0
+          Offset(0.6, 0.23), // slot 1
+          Offset(0.28, 0.52), // slot 2
+          Offset(0.28, 0.23), // slot 3
+        ];
+
+      default:
+        return [
+          Offset(0.23, 0.18),
+          Offset(0.55, 0.18),
+          Offset(0.23, 0.45),
+          Offset(0.55, 0.45),
+        ];
+    }
+  }
+
+
+
 
   static Offset getCellCenterOffset(int position, double cellSize) {
     final index = position - 1;
@@ -150,7 +207,8 @@ class BoardConfig {
     required int index,
     required int count,
     required double pawnSize,
-  }) {
+  })
+  {
     final d = pawnSize * 0.2;
 
     if (count == 1) return Offset.zero;
@@ -191,6 +249,9 @@ class BoardConfig {
     final start = -(spacing * (count - 1)) / 2;
     return Offset(start + (index * spacing), 0);
   }
+
+
+
 
   static Offset getPassingPawnOffset(int index, int count, double pawnSize) {
     if (count <= 1) return Offset.zero;

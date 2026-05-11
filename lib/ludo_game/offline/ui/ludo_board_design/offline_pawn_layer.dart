@@ -254,17 +254,14 @@
         });
       }).toList();
 
-      // ✅ Moving pawn ko SABSE LAST render karo — ye sab ke upar overlap karega
       if (movingPiece != null) {
         final piece = movingPiece;
         final displayPos = piece.displayPositionPassingPieces;
         final cellCenter = BoardConfig.getCellCenterOffset(displayPos, cellSize);
 
-        // ✅ Moving pawn full size — koi sizeFactor nahi
         final pawnSize = basePawnSize;
         final anchor = BoardConfig.pawnFootAnchor(pawnSize);
 
-        // ✅ Moving pawn center pe — koi stacking offset nahi
         const offset = Offset.zero;
 
         pawnWidgets.add(

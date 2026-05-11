@@ -1,5 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
 import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
@@ -144,7 +146,9 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
 
 
     final activeColor = GameHelper.uiColorFromPlayerColor(player.color);
-    final offsets = BoardConfig.commonHomePawnOffsets;
+    // final offsets = BoardConfig.commonHomePawnOffsets;
+    final offsets = BoardConfig.getOnlineHomePawnOffsets(localColor);
+
 
     final Map<int, Piece> homeSlotMap = {
       for (final p in player.pieces)
@@ -178,6 +182,8 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
           final showOverlay = _blink.value < 0.5;
 
           return Stack(
+            clipBehavior: Clip.none, // ← animation bahar jaane de
+
             children: [
               // ── HOME IMAGE ──
               Positioned.fill(
@@ -204,139 +210,104 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
                         widget.boardSize * offsets[slot].dx,
                         widget.boardSize * offsets[slot].dy,
                       );
+                      final cellSize = BoardConfig.calculateCellSize(widget.boardSize);
 
-                      final cellSize =
-                      BoardConfig.calculateCellSize(widget.boardSize);
+                      final startCell = BoardStructure.getStartingPosition(widget.homeArea)!;
 
-                      final startCell =
-                      BoardStructure.getStartingPosition(widget.homeArea)!;
-
-                      final cellCenter =
-                      BoardConfig.getCellCenterOffset(startCell, cellSize);
+                      final cellCenter = BoardConfig.getCellCenterOffset(startCell, cellSize);
                       final homeOrigin = _getHomeOriginOffset(widget.homeArea, widget.boardSize);
 
                       final pawnSize = widget.boardSize * 0.22;
-                      Offset endOffset;
-                      if (widget.homeArea == HomeArea.red) {
-                        endOffset = Offset(
-                          widget.boardSize * 0.95,
-                          widget.boardSize * 0.02,
-                        );
-                      } else {
-                        endOffset = Offset(
-                          cellCenter.dx - homeOrigin.dx - pawnSize / 2,
-                          cellCenter.dy - homeOrigin.dy - pawnSize / 2,
-                        );
-                      }
-                      return Stack(
+                      print("=== ${widget.homeArea} ===");
+                      print("boardSize: ${widget.boardSize}");
+                      print("startCell: $startCell");
+                      print("cellCenter: $cellCenter");
+                      print("homeOrigin: $homeOrigin");
+                      print("startOffset: $startOffset");
+
+                      final rawEndOffset = Offset(
+                        cellCenter.dx - homeOrigin.dx - pawnSize / 2,
+                        cellCenter.dy - homeOrigin.dy - pawnSize / 2,
+                      );
+                      print("rawEndOffset: $rawEndOffset");
+
+                      return  Stack(
                         children: [
                           // ── HOME SLOT PAWN ──
                           if (game.movingPieceId != piece.id)
                             Positioned(
-                              left: startOffset.dx,
+                              left: startOffset.dx,  // ← position rotate nahi hogi
                               top: startOffset.dy,
                               child: GestureDetector(
                                 behavior: HitTestBehavior.translucent,
                                 onTap: () {
-                                   print("Dhhfff");
                                   if (!game.canSelectPiece(piece)) return;
-
-
                                   game.movePiece(piece);
                                 },
                                 child: AnimatedScale(
                                   duration: const Duration(milliseconds: 250),
                                   curve: Curves.easeOut,
                                   scale: shouldHighlightPawn ? 1.15 : 1.0,
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      // ── Bottom Border Ring ──
-                                      if (shouldHighlightPawn)
-                                        Positioned(
-                                          bottom: -3,
-                                          child: Container(
-                                            width: widget.boardSize * 0.12,
-                                            height: widget.boardSize * 0.12,
-                                            decoration: BoxDecoration(
-                                              borderRadius:
-                                              BorderRadius.circular(50),
-                                              border: Border.all(
-                                                color: Colors.black,
-                                                width: 2,
+                                  child: Transform.rotate(
+                                    angle: counterAngle, // ← sirf yahan, Positioned ke andar
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        if (shouldHighlightPawn)
+                                          Positioned(
+                                            bottom: -3,
+                                            child: Container(
+                                              width: widget.boardSize * 0.12,
+                                              height: widget.boardSize * 0.12,
+                                              decoration: BoxDecoration(
+                                                borderRadius: BorderRadius.circular(50),
+                                                border: Border.all(color: Colors.black, width: 2),
                                               ),
                                             ),
                                           ),
-                                        ),
 
-                                      // ── Rotating dotted border ──
-                                      if (shouldHighlightPawn)
-                                        Positioned(
-                                          bottom: -6,
-                                          child: RotationTransition(
-                                            turns: _rotation,
-                                            child: CustomPaint(
-                                              size: Size(
-                                                widget.boardSize * 0.16,
-                                                widget.boardSize * 0.16,
-                                              ),
-                                              painter: DottedCirclePainter(
-                                                color: Colors.black,
-                                                strokeWidth: 3,
-                                                dashCount: 14,
+                                        if (shouldHighlightPawn)
+                                          Positioned(
+                                            bottom: -6,
+                                            child: RotationTransition(
+                                              turns: _rotation,
+                                              child: CustomPaint(
+                                                size: Size(
+                                                  widget.boardSize * 0.16,
+                                                  widget.boardSize * 0.16,
+                                                ),
+                                                painter: DottedCirclePainter(
+                                                  color: Colors.black,
+                                                  strokeWidth: 3,
+                                                  dashCount: 14,
+                                                ),
                                               ),
                                             ),
                                           ),
-                                        ),
 
-                                      // ── Pawn Image ──
-                                      Transform.flip(
-                                        // flipY: true,
-                                        child: Padding(
-                                          padding: const EdgeInsets.only(bottom: 0),
-                                          child: Image.asset(
-                                            widget.theme.getPawnImage(widget.homeArea),
-                                            width: widget.boardSize * 0.22,
-                                            height: widget.boardSize * 0.22,
-                                          ),
+                                        // ── Pawn Image ──
+                                        Image.asset(
+                                          widget.theme.getPawnImage(widget.homeArea),
+                                          width: widget.boardSize * 0.22,
+                                          height: widget.boardSize * 0.22,
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
 
                           if (game.movingPieceId == piece.id)
-                              HomePawnAnimated(
-                                piece:       piece,
-                                size:        widget.boardSize * 0.22,
-                                pawnImage:   widget.theme.getPawnImage(widget.homeArea),
-                                startOffset: startOffset, // ← sirf yeh
-                              ),
-                          // if (game.movingPieceId == piece.id)
-                          //   Positioned(
-                          //     left: cellCenter.dx - widget.boardSize * 0.11,
-                          //     top: cellCenter.dy - widget.boardSize * 0.11,
-                          //     child: Image.asset(
-                          //       widget.theme.getPawnImage(widget.homeArea),
-                          //       width: widget.boardSize * 0.22,
-                          //       height: widget.boardSize * 0.22,
-                          //     ),
-                          //   ),
-
-                            // HomePawnAnimated(
-                            //   piece: piece,
-                            //   size: widget.boardSize * 0.22,
-                            //   pawnImage:
-                            //   widget.theme.getPawnImage(widget.homeArea),
-                            //   startOffset: startOffset,
-                            //   endOffset: Offset(
-                            //     cellCenter.dx - widget.boardSize * 0.11,
-                            //     cellCenter.dy - widget.boardSize * 0.11,
-                            //   ),
-                            // ),
+                            HomePawnAnimated(
+                              piece:        piece,
+                              size:         widget.boardSize * 0.22,
+                              pawnImage:    widget.theme.getPawnImage(widget.homeArea),
+                              startOffset:  startOffset,
+                              endOffset:    _getExitOffset(startOffset, widget.boardSize),
+                              counterAngle: counterAngle,
+                            ),
                         ],
                       );
                     },
@@ -347,6 +318,16 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
       ),
     );
   }
+
+  Offset _getExitOffset(Offset startOffset, double boardSize) {
+    return Offset(
+      startOffset.dx + boardSize * 0.4,  // right
+      startOffset.dy - boardSize * 0.3,
+    );
+  }
+
+
+
   Offset _getHomeOriginOffset(HomeArea area, double fullBoardSize) {
     final homeSize = BoardConfig.calculateHomeSectionSize(fullBoardSize);
     switch (area) {
@@ -356,6 +337,8 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
       case HomeArea.blue:   return Offset(fullBoardSize - homeSize, fullBoardSize - homeSize);
     }
   }// ── WIN HOME ──
+
+
   Widget _buildWinHome(double size, AssetTheme theme, int rank, double boardAngle) {
     return SizedBox(
       width: size,
@@ -442,7 +425,9 @@ class HomePawnAnimated extends StatefulWidget {
   final Piece  piece;
   final double size;
   final String pawnImage;
-  final Offset startOffset; // sirf start chahiye — wahi pe animate hoga
+  final Offset startOffset;
+  final Offset endOffset;     // ← ADD
+  final double counterAngle;  // ← ADD
 
   const HomePawnAnimated({
     super.key,
@@ -450,43 +435,55 @@ class HomePawnAnimated extends StatefulWidget {
     required this.size,
     required this.pawnImage,
     required this.startOffset,
+    required this.endOffset,    // ← ADD
+    required this.counterAngle, // ← ADD
   });
 
   @override
   State<HomePawnAnimated> createState() => _HomePawnAnimatedState();
 }
 
-class _HomePawnAnimatedState extends State<HomePawnAnimated>
-    with SingleTickerProviderStateMixin {
+class _HomePawnAnimatedState extends State<HomePawnAnimated> with SingleTickerProviderStateMixin {
   late AnimationController _ctrl;
-  late Animation<double> _scale;
+  late Animation<Offset> _position; // ← scale ki jagah position animation
   late Animation<double> _opacity;
+  late Animation<double> _scale;
 
   @override
   void initState() {
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 450),
     );
 
+    // startOffset se endOffset tak move karo
+    _position = Tween<Offset>(
+      begin: widget.startOffset,
+      end: widget.endOffset,
+    ).animate(CurvedAnimation(
+      parent: _ctrl,
+      curve: Curves.easeInOut,
+    ));
+
+    // Thoda scale up phir normal
     _scale = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 1.0, end: 1.9)
+        tween: Tween(begin: 1.0, end: 1.3)
             .chain(CurveTween(curve: Curves.easeOut)),
-        weight: 50,
+        weight: 40,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: 1.8, end: 0.5)
+        tween: Tween(begin: 1.3, end: 1.0)
             .chain(CurveTween(curve: Curves.easeIn)),
-        weight: 50,
+        weight: 60,
       ),
     ]).animate(_ctrl);
 
     _opacity = Tween<double>(begin: 1.0, end: 0.0).animate(
       CurvedAnimation(
         parent: _ctrl,
-        curve: const Interval(0.5, 1.0, curve: Curves.easeIn),
+        curve: const Interval(0.3, 0.7, curve: Curves.easeIn),
       ),
     );
 
@@ -505,16 +502,19 @@ class _HomePawnAnimatedState extends State<HomePawnAnimated>
       animation: _ctrl,
       builder: (_, __) {
         return Positioned(
-          left: widget.startOffset.dx,
-          top:  widget.startOffset.dy,
+          left: _position.value.dx,
+          top:  _position.value.dy,
           child: Opacity(
             opacity: _opacity.value,
             child: Transform.scale(
               scale: _scale.value,
-              child: Image.asset(
-                widget.pawnImage,
-                width:  widget.size,
-                height: widget.size,
+              child: Transform.rotate(
+                angle: widget.counterAngle, // ← pawn upright rahe
+                child: Image.asset(
+                  widget.pawnImage,
+                  width:  widget.size,
+                  height: widget.size,
+                ),
               ),
             ),
           ),

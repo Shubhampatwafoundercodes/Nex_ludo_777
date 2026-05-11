@@ -127,7 +127,7 @@ class OnlinePawnLayer extends StatelessWidget {
             pawnImagePath:
             theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
             onTap: isActive ? () => game.movePiece(piece) : null,
-            counterRotation: 0.0,
+            counterRotation: counterAngle,
           ),
         );
       });
@@ -160,7 +160,7 @@ class OnlinePawnLayer extends StatelessWidget {
             pawnImagePath:
             theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
             onTap: null,
-            counterRotation: 0.0,
+            counterRotation: counterAngle,
 
           ),
         ),

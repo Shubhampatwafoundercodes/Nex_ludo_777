@@ -29,12 +29,6 @@ import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
     }
 
 
-    static const Map<HomeArea, Offset> startingOffsets = {
-      HomeArea.red:    Offset(-0.11, -0.11),   // Red pawn थोड़ा दूर
-      HomeArea.green:  Offset(-0.10, -0.10),   // Green pawn balanced
-      HomeArea.blue:   Offset(-0.12, -0.12),   // Blue pawn थोड़ा और दूर
-      HomeArea.yellow: Offset(-0.09, -0.09),   // Yellow pawn पास
-    };
     /// ⭐ All safe cells (star + starting stops)
     static List<int> get safeCells {
       return [

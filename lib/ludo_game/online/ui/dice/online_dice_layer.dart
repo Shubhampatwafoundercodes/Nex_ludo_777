@@ -349,7 +349,7 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
-    final cardW       = screenWidth * 0.31;
+    final cardW       = screenWidth * 0.33;
     final cardH       = cardW * 0.8;
     final diceSize    = cardW * 0.6;
     final avatarSize  = cardW * 0.45;
