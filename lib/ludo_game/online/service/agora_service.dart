@@ -83,10 +83,12 @@ class AgoraManager {
     if (!_isInitialized) await initAgora();
     if (_engine == null) return;
 
+    debugPrint("🎤 Agora: Joining channel $roomCode with UID $uid");
+
     await _engine!.joinChannel(
-      token: '',
-      channelId: roomCode,  // roomCode = Agora channel name
-      uid: uid,             // seatIndex (0-3) use karo
+      token: '', // Ensure Agora project is "App ID only" (No token mode)
+      channelId: roomCode,
+      uid: uid,
       options: const ChannelMediaOptions(
         clientRoleType: ClientRoleType.clientRoleBroadcaster,
         publishMicrophoneTrack: true,
@@ -94,8 +96,13 @@ class AgoraManager {
       ),
     );
 
-    // await _engine!.setEnableSpeakerphone(true);
-    await _engine!.enableAudio();
+    await _engine?.enableAudio();
+    await _engine?.enableLocalAudio(true);
+    await _engine?.setEnableSpeakerphone(true);
+    
+    // Ensure local stream is NOT muted initially
+    _isMuted = false;
+    await _engine?.muteLocalAudioStream(false);
   }
 
   // ── FIXED: isMuted state track karo ───────────────────────────
@@ -225,10 +232,12 @@ class VoiceProvider extends ChangeNotifier {
   Future<String?> joinVoice({
     required String roomCode,
     required String playerName,
-    int? forceSeat, // test mein force karna ho toh
+    int? forceSeat, // Server assigned seatIndex
   }) async {
-    final seat = forceSeat ?? nextAvailableSeat();
-    if (seat == null) return 'Room is full (4/4)';
+    // uid unique hona chahiye for each player in channel
+    final int seat = forceSeat ?? nextAvailableSeat() ?? (DateTime.now().millisecondsSinceEpoch % 1000000);
+    
+    debugPrint("🎙️ [VoiceProvider] joinVoice: room=$roomCode, name=$playerName, seat=$seat");
 
     await _manager.joinVoiceChannel(roomCode, seat);
 
@@ -239,7 +248,7 @@ class VoiceProvider extends ChangeNotifier {
     playersMap[seat] = PlayerVoiceInfo(
       uid:   seat,
       name:  playerName,
-      color: seatColors[seat],
+      color: seatColors[seat % 4],
     );
     speakingMap[seat] = false;
 

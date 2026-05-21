@@ -1,5 +1,6 @@
 
 import 'dart:math';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -139,6 +140,8 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
     // final game = context.read<OfflineGameProvider>();
     // final theme = context.read<AssetThemeService>().theme;
     final baseSize = widget.pawnSize * 0.6;
+    final angle = widget.counterRotation ?? 0.0;
+
 
     return IgnorePointer(
       ignoring: !widget.isActive,
@@ -165,9 +168,18 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
             }
             double highlightScale = widget.isActive ? 1.1 : 1.0;
 
+            final double jumpY = _jump.value;
+            final Offset jumpOffset = angle == 0.0
+                ? Offset(0, jumpY) // offline — same
+                : Offset(                          // online — rotate
+              -math.sin(angle) * jumpY,
+              math.cos(angle) * jumpY,
+            );
+
             /// 🔥 NORMAL MOVE
             return Transform.translate(
-              offset: Offset(0, _jump.value),
+              // offset: Offset(0, _jump.value),
+              offset: jumpOffset,
               child: Transform.scale(
                 scale: _scale.value *
                     highlightScale,
@@ -182,52 +194,55 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
   }
 
   Widget _buildPawn(double baseSize) {
-    return Stack(
-      alignment: Alignment.center,
-      clipBehavior: Clip.none,
-      children: [
-        if (widget.isActive)
+    return Transform.rotate(
+      angle: widget.counterRotation ?? 0.0,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          if (widget.isActive)
+            Positioned(
+              bottom: -widget.pawnSize * 0.15,
+              child: RotationTransition(
+                turns: _borderRotation,
+                child: CustomPaint(
+                  size: Size(baseSize * 1.2, baseSize * 1.2),
+                  painter: DottedCirclePainter(
+                    color:  GameHelper.uiColorFromPlayerColor(widget.piece.color),
+                    strokeWidth: 4,
+                    dashCount: 15,
+                  ),
+                ),
+              ),
+            ),
           Positioned(
-            bottom: -widget.pawnSize * 0.15,
-            child: RotationTransition(
-              turns: _borderRotation,
-              child: CustomPaint(
-                size: Size(baseSize * 1.2, baseSize * 1.2),
-                painter: DottedCirclePainter(
-                  color:  GameHelper.uiColorFromPlayerColor(widget.piece.color),
-                  strokeWidth: 4,
-                  dashCount: 15,
+            bottom: -widget.pawnSize * 0.10,
+            child: Container(
+              width: baseSize,
+              height: baseSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: widget.isActive
+                      ? GameHelper.uiColorFromPlayerColor(widget.piece.color)
+                      : Colors.black87,
+                  width: 2,
                 ),
               ),
             ),
           ),
-        Positioned(
-          bottom: -widget.pawnSize * 0.10,
-          child: Container(
-            width: baseSize,
-            height: baseSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: widget.isActive
-                    ? GameHelper.uiColorFromPlayerColor(widget.piece.color)
-                    : Colors.black87,
-                width: 2,
-              ),
+      
+          Transform.rotate(
+            angle:  0.0,
+            child: Image.asset(
+              widget.pawnImagePath,
+              width: widget.pawnSize,
+              height: widget.pawnSize,
+              filterQuality: FilterQuality.high,
             ),
           ),
-        ),
-
-        Transform.rotate(
-          angle: widget.counterRotation ?? 0.0,
-          child: Image.asset(
-            widget.pawnImagePath,
-            width: widget.pawnSize,
-            height: widget.pawnSize,
-            filterQuality: FilterQuality.high,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

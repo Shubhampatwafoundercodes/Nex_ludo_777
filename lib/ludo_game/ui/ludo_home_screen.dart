@@ -8,6 +8,7 @@ import 'package:ludo_game/ludo_game/offline/provider/set_up_provider.dart';
 import 'package:ludo_game/ludo_game/offline/ui/widget/play_with_computer_sheet.dart' show PlayWithComputerSheet;
 import 'package:ludo_game/ludo_game/offline/ui/widget/setup_offline_player_select_bottom_sheet.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
+import 'package:ludo_game/ludo_game/online/ui/widget/online_matchmaking_sheet.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_play_friend_sheet.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/animation/animation_ludo_home_screen_common.dart';
@@ -40,18 +41,17 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
 
 
   final List<_CardData> _cards = [
-
     _CardData(
-      label: 'Play Friends',
+      label: 'Play Online',
       imagePath: 'assets/uiImage/four.png',
       accentColor: const Color(0xFF2255DD),
     ),
 
-    // _CardData(
-    //   label: 'Play Online',
-    //   imagePath: 'assets/uiImage/four.png',
-    //   accentColor: const Color(0xFF2255DD),
-    // ),
+    _CardData(
+      label: 'Play Friends',
+      imagePath: 'assets/uiImage/four.png',
+      accentColor: const Color(0xFF4CAF50),
+    ),
 
     _CardData(
       label: 'Play Offline',
@@ -75,24 +75,26 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
   ];
 
   void _onCardTap(BuildContext context, int index) {
-
     if (index == 0) {
-      // Play Online
+      // Play Online (Random Matchmaking)
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => const OnlineMatchmakingSheet(),
+      );
+    } else if (index == 1) {
+      // Play Friends
       showModalBottomSheet(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
         builder: (_) => ChangeNotifierProvider.value(
           value: context.read<OnlineGameProvider>(),
-          child:  OnlineFriendsSheet(),
+          child: const OnlineFriendsSheet(),
         ),
       );
-
-      // Navigator.push(context, CupertinoPageRoute(builder: (context)=>VoiceCallTestScreen()));
-    }
-
-
-    if (index == 1) {
+    } else if (index == 2) {
       // Offline
       showModalBottomSheet(
         context: context,
@@ -103,20 +105,18 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
           child: const SetupOfflinePlayerSelectBottomSheet(gameMode: GameMode.offline),
         ),
       );
-    }else if(index==2){
+    } else if (index == 3) {
+      // Computer
       showModalBottomSheet(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
         builder: (_) => ChangeNotifierProvider.value(
           value: context.read<SetupProvider>(),
-          child: PlayWithComputerSheet(),
+          child: const PlayWithComputerSheet(),
         ),
       );
-
     }
-
-    // index 0 = online → future
   }
 
   void _showExitSheet() {

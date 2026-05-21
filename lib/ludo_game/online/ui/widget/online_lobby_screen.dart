@@ -4,8 +4,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
+import 'package:ludo_game/ludo_game/online/service/agora_service.dart';
 import 'package:ludo_game/ludo_game/online/ui/ludo_online_screen.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_common_widget.dart';
+import 'package:ludo_game/ludo_game/online/ui/widget/online_countdown_screen.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/animation/animation_ludo_home_screen_common.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
@@ -51,7 +53,20 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
   void _onStateChange() {
     if (!mounted) return;
     final game = context.read<OnlineGameProvider>();
-         print("${game.room?.isClosed}ddddddddd");
+
+    // ── JOIN VOICE AUTO ──
+    if (game.roomCode.isNotEmpty && game.state == OnlineProviderState.inLobby) {
+      final voice = context.read<VoiceProvider>();
+      if (!voice.isJoined && game.localPlayer != null) {
+        // Use server assigned seatIndex if available
+        voice.joinVoice(
+          roomCode: game.roomCode,
+          playerName: game.localPlayer?.name ?? 'Player',
+          forceSeat: game.localPlayer?.seatIndex,
+        );
+      }
+    }
+
     if (game.room?.isClosed == true) {
       print("RoomCLosed");
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -89,6 +104,17 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
       return;
     }
 
+    if (game.state == OnlineProviderState.starting) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChangeNotifierProvider.value(
+            value: game, child: const OnlineCountdownScreen(),
+          ),
+        ),
+      );
+    }
+
     if (game.state == OnlineProviderState.playing) {
       Navigator.pushReplacement(
         context,
@@ -122,7 +148,8 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
   }
 
   void _leaveRoom() {
-  final userId=  context.read<UserProvider>().userId;
+    final userId = context.read<UserProvider>().userId;
+    context.read<VoiceProvider>().leaveVoice();
     context.read<OnlineGameProvider>().leaveRoom(userId);
     Navigator.pushAndRemoveUntil(context, CupertinoPageRoute(builder: (context)=>LudoHomeScreen()), (_)=>false);
   }

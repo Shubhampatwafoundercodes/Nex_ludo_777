@@ -5,6 +5,8 @@ import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
+import 'package:ludo_game/ludo_game/online/service/agora_service.dart';
+import 'package:ludo_game/ludo_game/online/ui/widget/online_floating_chat.dart';
 import 'package:provider/provider.dart';
 
 
@@ -255,12 +257,17 @@ class OnlineDiceCard extends StatefulWidget {
   State<OnlineDiceCard> createState() => _OnlineDiceCardState();
 }
 
-class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProviderStateMixin {
+class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStateMixin {
 
   late AnimationController _controller;
   late Animation<double>   _scale;
   late Animation<double>   _translateY;
   late Animation<double>   _rotation;
+
+  // Mic animation
+  late AnimationController _micAnimCtrl;
+  late Animation<double>   _micScale;
+
   int  _frameIndex = 1;
   bool _rolling    = false;
 
@@ -270,6 +277,14 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
+    );
+
+    _micAnimCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _micScale = Tween<double>(begin: 1.0, end: 1.3).animate(
+      CurvedAnimation(parent: _micAnimCtrl, curve: Curves.easeInOut),
     );
 
     _scale = TweenSequence<double>([
@@ -319,6 +334,17 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
   @override
   void didUpdateWidget(covariant OnlineDiceCard old) {
     super.didUpdateWidget(old);
+
+    // Check if speaking to start mic animation
+    final voice = context.read<VoiceProvider>();
+    final isSpeaking = voice.isSpeaking(widget.player.seatIndex ?? -1);
+    if (isSpeaking) {
+      if (!_micAnimCtrl.isAnimating) _micAnimCtrl.repeat(reverse: true);
+    } else {
+      _micAnimCtrl.stop();
+      _micAnimCtrl.reset();
+    }
+
     if (!widget.shouldRoll && old.shouldRoll && _rolling) {
       _controller.stop();
       _controller.reset();
@@ -343,6 +369,7 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
   @override
   void dispose() {
     _controller.dispose();
+    _micAnimCtrl.dispose();
     super.dispose();
   }
 
@@ -355,14 +382,31 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
     final avatarSize  = cardW * 0.45;
     final arrowSize   = cardW *0.8;
     final msgIconSize = cardW * 0.28;
-    bool _isMicOn = true;
-
+    
+    final voice       = context.watch<VoiceProvider>();
+    final isSpeaking  = voice.isSpeaking(widget.player.seatIndex ?? -1);
+    final isMuted     = voice.isMuted;
+    
+    final activeMsg   = widget.game.activeMessages[widget.player.id];
 
     final avatarUrl   = widget.player.avatarUrl as String?;
 
     return Stack(
       clipBehavior: Clip.none,
       children: [
+        if (activeMsg != null)
+          Positioned(
+            top: -20,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: OnlineFloatingChat(
+                key: ValueKey('${widget.player.id}_$activeMsg'),
+                message: activeMsg,
+                color: widget.color,
+              ),
+            ),
+          ),
         SizedBox(
           width: cardW,
           child: Transform.scale(
@@ -391,12 +435,18 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
                           height: avatarSize,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: widget.color, width: 2),
+                            border: Border.all(
+                                color: isSpeaking ? Colors.white : widget.color,
+                                width: isSpeaking ? 3 : 2
+                            ),
                             color: Colors.black26,
                             boxShadow: [
                               BoxShadow(
-                                color: widget.color.withOpacity(0.3),
-                                blurRadius: 6,
+                                color: isSpeaking 
+                                    ? Colors.white.withOpacity(0.6) 
+                                    : widget.color.withOpacity(0.3),
+                                blurRadius: isSpeaking ? 12 : 6,
+                                spreadRadius: isSpeaking ? 2 : 0,
                               ),
                             ],
                           ),
@@ -416,6 +466,7 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
                           ),
                         ),
                         const SizedBox(height: 3),
+// ... (rest of avatar section)
 
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 250),
@@ -499,29 +550,37 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
             ),
           ),
         ),
-        Positioned(
-          top: 0,
-          right: widget.isRightSide ? avatarSize-2 : null,
-          left:  widget.isRightSide ? null : avatarSize-2,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-
-              GestureDetector(
-                onTap: () {
-                  setState(() => _isMicOn = !_isMicOn);
-                },
-                child: Icon(
-                  _isMicOn ? Icons.mic : Icons.mic_off,
-                  color: _isMicOn ? widget.color : Colors.red,
-                  size: msgIconSize * 0.8,
+        if (widget.isLocalPlayer)
+          Positioned(
+            top: 0,
+            right: widget.isRightSide ? avatarSize - 2 : null,
+            left: widget.isRightSide ? null : avatarSize - 2,
+            child: GestureDetector(
+              onTap: () => voice.toggleMute(),
+              child: ScaleTransition(
+                scale: isSpeaking ? _micScale : const AlwaysStoppedAnimation(1.0),
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: isMuted ? Colors.red.withOpacity(0.8) : Colors.black45,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: isSpeaking ? Colors.white : Colors.white24,
+                        width: isSpeaking ? 2 : 1
+                    ),
+                    boxShadow: isSpeaking ? [
+                      BoxShadow(color: Colors.white.withOpacity(0.5), blurRadius: 8)
+                    ] : null,
+                  ),
+                  child: Icon(
+                    isMuted ? Icons.mic_off : Icons.mic,
+                    color: Colors.white,
+                    size: msgIconSize * 0.65,
+                  ),
                 ),
               ),
-
-
-            ],
+            ),
           ),
-        ),
         if (widget.isActive && widget.isLocalPlayer)
           Positioned(
             // top:    widget.isTopSide ? null : -(arrowSize * 0.4),
@@ -565,6 +624,8 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
       '😅 Close one!',
       '🏆 I\'ll win!',
     ];
+    
+    final List<String> emojis = ['❤️', '😎', '🙏', '💯', '👏', '🤝', '💀', '👻'];
 
     showDialog(
       context: context,
@@ -594,7 +655,7 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
                   Icon(Icons.chat_bubble, color: widget.color, size: 20),
                   const SizedBox(width: 8),
                   Text(
-                    'Quick Message',
+                    'Quick Chat',
                     style: TextStyle(
                       color: widget.color,
                       fontWeight: FontWeight.bold,
@@ -609,6 +670,26 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
                 ],
               ),
               const SizedBox(height: 12),
+              
+              // Emojis
+              SizedBox(
+                height: 45,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: emojis.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (context, index) => GestureDetector(
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      widget.game.sendQuickMessage(emojis[index]);
+                    },
+                    child: Text(emojis[index], style: const TextStyle(fontSize: 30)),
+                  ),
+                ),
+              ),
+              
+              const Divider(color: Colors.white12, height: 20),
+
               // Message Grid
               GridView.count(
                 crossAxisCount: 2,
@@ -621,7 +702,7 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with SingleTickerProvid
                   return GestureDetector(
                     onTap: () {
                       Navigator.pop(ctx);
-                      // widget.game.sendQuickMessage(msg); // apne provider me function add karo
+                      widget.game.sendQuickMessage(msg);
                     },
                     child: Container(
                       decoration: BoxDecoration(

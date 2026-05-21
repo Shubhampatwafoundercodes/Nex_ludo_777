@@ -161,19 +161,19 @@ class BoardConfig {
       // Board 90° CW ghuma — blue bottom-right tha, ab bottom-left pe aaya
       // X aur Y swap ho jaate hain
         return [
-          Offset(0.18, 0.24), // slot 0
-          Offset(0.18, 0.52), // slot 1
-          Offset(0.49, 0.24), // slot 2
-          Offset(0.49, 0.52), // slot 3
+          Offset(0.16, 0.24), // slot 0
+          Offset(0.16, 0.52), // slot 1
+          Offset(0.48, 0.24), // slot 2
+          Offset(0.48, 0.52), // slot 3
         ];
 
       case PlayerColor.green:
       // Board 270° CW ghuma — green top-left tha, ab bottom-left pe aaya
         return [
-          Offset(0.6, 0.52), // slot 0
-          Offset(0.6, 0.23), // slot 1
-          Offset(0.28, 0.52), // slot 2
-          Offset(0.28, 0.23), // slot 3
+          Offset(0.62, 0.52), // slot 0
+          Offset(0.62, 0.24), // slot 1
+          Offset(0.3, 0.52), // slot 2
+          Offset(0.3, 0.24), // slot 3
         ];
 
       default:
@@ -200,6 +200,41 @@ class BoardConfig {
       row * step + cellSize / 2-1,
     );
   }
+  static Offset getCellCenterOffsetOnline(
+      int position,
+      double cellSize,
+      PlayerColor? localColor,
+      )
+  {
+    final index = position - 1;
+    final row = index ~/ boardSize;
+    final col = index % boardSize;
+    final step = cellSize + cellSpacing;
+
+    final double x = col * step + cellSize / 2 + 2;
+    final double y = row * step + cellSize / 2 - 1;
+
+    switch (localColor) {
+      case PlayerColor.red:
+        return Offset(x, y); // same
+
+      case PlayerColor.blue:
+      // Board 90° CW — x/y swap with adjustment
+        return Offset(x - 5, y + 7);
+
+      case PlayerColor.yellow:
+      // Board 180° — minor mirror adjustment
+        return Offset(x , y + 15);
+
+      case PlayerColor.green:
+      // Board 270° CW
+        return Offset(x + 6, y +7);
+
+      default:
+        return Offset(x, y);
+    }
+  }
+
 
 
 ///  single cell comes multiple pawn then position set
@@ -250,6 +285,62 @@ class BoardConfig {
     return Offset(start + (index * spacing), 0);
   }
 
+  static Offset getCellMultiPawnPositionSetOnline({
+    required int index,
+    required int count,
+    required double pawnSize,
+    PlayerColor? localColor,
+  })
+  {
+    final base = getCellMultiPawnPositionSet(index: index, count: count, pawnSize: pawnSize);
+
+    switch (localColor) {
+      case PlayerColor.red:
+        return base;
+
+      case PlayerColor.blue:
+      // 90° CW: (dx, dy) → (dy, -dx) ... wait nahi
+      // base ko 90° rotate karo
+        return Offset(base.dy, -base.dx);
+
+      case PlayerColor.yellow:
+      // 180°
+        return Offset(-base.dx, -base.dy);
+
+      case PlayerColor.green:
+      // 270° CW
+        return Offset(-base.dy, base.dx);
+
+      default:
+        return base;
+    }
+  }
+  static Offset getPassingPawnOffsetOnline(
+      int index,
+      int count,
+      double pawnSize,
+      PlayerColor? localColor,
+      )
+  {
+    final base = getPassingPawnOffset(index, count, pawnSize);
+
+    switch (localColor) {
+      case PlayerColor.red:
+        return base;
+
+      case PlayerColor.blue:
+        return Offset(base.dy, -base.dx);
+
+      case PlayerColor.yellow:
+        return Offset(-base.dx, -base.dy);
+
+      case PlayerColor.green:
+        return Offset(-base.dy, base.dx);
+
+      default:
+        return base;
+    }
+  }
 
 
 

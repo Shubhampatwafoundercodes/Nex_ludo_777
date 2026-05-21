@@ -486,6 +486,8 @@ class MovementHelper {
     required int dice,
   })
   {
+    if (dice <= 0) return currentPos;
+
     final movementPath = BoardStructure.getMovementPath(area);
     final homePath = BoardStructure.getHomePath(area);
     final startPos = BoardStructure.getStartingPosition(area);
@@ -502,7 +504,7 @@ class MovementHelper {
     /// START
     if (currentPos == startPos) {
       final i = dice - 1;
-      return i < movementPath.length ? movementPath[i] : currentPos;
+      return i >= 0 && i < movementPath.length ? movementPath[i] : currentPos;
     }
 
     /// 🔹 On MOVEMENT PATH

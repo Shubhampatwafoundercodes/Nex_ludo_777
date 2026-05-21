@@ -3,9 +3,9 @@ import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/piece.dart';
-import 'package:ludo_game/ludo_game/constant/widget/pawn_widget.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
+import 'package:ludo_game/ludo_game/online/ui/pawn/online_pawn_widget.dart';
 import 'package:provider/provider.dart';
 
 
@@ -53,7 +53,9 @@ class OnlinePawnLayer extends StatelessWidget {
       final position = entry.key;
       final pieces = entry.value;
 
-      final cellCenter = BoardConfig.getCellCenterOffset(position, cellSize);
+      final cellCenter = BoardConfig.getCellCenterOffsetOnline(
+        position, cellSize, localColor,
+      );
       final count = pieces.length;
 
       double sizeFactor = 1.0;
@@ -78,14 +80,7 @@ class OnlinePawnLayer extends StatelessWidget {
         final piece = sorted[sorted.length - 1 - i];
 
         final isCurrentPlayerPiece = piece.color == game.currentPlayer?.color;
-        // final isActive = isCurrentPlayerPiece &&
-        //     game.isMyTurn &&
-        //     game.phase == GamePhase.selectingPiece &&
-        //     GameHelper.canPieceMove(
-        //       piece: piece,
-        //       diceValue: game.diceValue,
-        //       playerColor: piece.color,
-        //     );
+        
         final canMove = game.diceValue > 0
             ? GameHelper.canPieceMove(
           piece:       piece,
@@ -96,20 +91,22 @@ class OnlinePawnLayer extends StatelessWidget {
         final isActive = isCurrentPlayerPiece &&
             game.isMyTurn &&
             canMove &&
+            !game.isWaitingForAck &&
+            !game.isAnimating &&
             (
-                game.phase == GamePhase.selectingPiece ||
-                    game.movingPieceId == piece.id   // 🔥 IMPORTANT FIX
+                game.phase == GamePhase.selectingPiece
             );
 
         final pawnSize = basePawnSize * sizeFactor;
         final anchor = BoardConfig.pawnFootAnchor(pawnSize);
 
         final offset = piece.isFinished
-            ? BoardConfig.getPassingPawnOffset(i, pieces.length, pawnSize)
-            : BoardConfig.getCellMultiPawnPositionSet(
+            ? BoardConfig.getPassingPawnOffsetOnline(i, pieces.length, pawnSize, localColor)
+            : BoardConfig.getCellMultiPawnPositionSetOnline(
           index: i,
           count: pieces.length,
           pawnSize: pawnSize,
+          localColor: localColor,
         );
 
         return AnimatedPositioned(
@@ -120,7 +117,7 @@ class OnlinePawnLayer extends StatelessWidget {
           curve: piece.isBeingKilled ? Curves.linear : Curves.easeOutBack,
           left: cellCenter.dx - anchor.dx + offset.dx,
           top: cellCenter.dy - anchor.dy + offset.dy,
-          child: PawnWidget(
+          child: OnlinePawnWidget(
             piece: piece,
             pawnSize: pawnSize,
             isActive: isActive,
@@ -138,22 +135,23 @@ class OnlinePawnLayer extends StatelessWidget {
       final displayPos = piece.isFinished
           ? piece.displayPositionPassingPieces
           : piece.position;
-      final cellCenter = BoardConfig.getCellCenterOffset(displayPos, cellSize);
+      final cellCenter = BoardConfig.getCellCenterOffsetOnline(
+        displayPos, cellSize, localColor,
+      );
 
       final pawnSize = basePawnSize;
       final anchor = BoardConfig.pawnFootAnchor(pawnSize);
-      const offset = Offset.zero;
 
       pawnWidgets.add(
         AnimatedPositioned(
           key: ValueKey(piece.id),
           duration: piece.isBeingKilled
               ? const Duration(milliseconds: 35)
-              : const Duration(milliseconds: 160),
-          curve: piece.isBeingKilled ? Curves.linear : Curves.easeOutBack,
+              : const Duration(milliseconds: 250),
+          curve: piece.isBeingKilled ? Curves.linear : Curves.linear,
           left: cellCenter.dx - anchor.dx ,
           top: cellCenter.dy - anchor.dy ,
-          child: PawnWidget(
+          child: OnlinePawnWidget(
             piece: piece,
             pawnSize: pawnSize,
             isActive: false,
@@ -161,7 +159,6 @@ class OnlinePawnLayer extends StatelessWidget {
             theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
             onTap: null,
             counterRotation: counterAngle,
-
           ),
         ),
       );

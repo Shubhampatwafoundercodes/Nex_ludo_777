@@ -1,7 +1,5 @@
 // ignore_for_file: deprecated_member_use
 
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
 import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
@@ -146,8 +144,8 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
 
 
     final activeColor = GameHelper.uiColorFromPlayerColor(player.color);
-    // final offsets = BoardConfig.commonHomePawnOffsets;
     final offsets = BoardConfig.getOnlineHomePawnOffsets(localColor);
+
 
 
     final Map<int, Piece> homeSlotMap = {
@@ -183,7 +181,6 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
 
           return Stack(
             clipBehavior: Clip.none, // ← animation bahar jaane de
-
             children: [
               // ── HOME IMAGE ──
               Positioned.fill(
@@ -213,30 +210,27 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
                       final cellSize = BoardConfig.calculateCellSize(widget.boardSize);
 
                       final startCell = BoardStructure.getStartingPosition(widget.homeArea)!;
-
-                      final cellCenter = BoardConfig.getCellCenterOffset(startCell, cellSize);
-                      final homeOrigin = _getHomeOriginOffset(widget.homeArea, widget.boardSize);
-
+                        final fullBoardCellSize = BoardConfig.calculateCellSize(widget.fullBoardSize);
+                      final cellCenter = BoardConfig.getCellCenterOffsetOnline(startCell, fullBoardCellSize, localColor);
+                      final homeOrigin = _getHomeOriginOffset(widget.homeArea, widget.fullBoardSize);
                       final pawnSize = widget.boardSize * 0.22;
-                      print("=== ${widget.homeArea} ===");
-                      print("boardSize: ${widget.boardSize}");
-                      print("startCell: $startCell");
-                      print("cellCenter: $cellCenter");
-                      print("homeOrigin: $homeOrigin");
-                      print("startOffset: $startOffset");
 
-                      final rawEndOffset = Offset(
-                        cellCenter.dx - homeOrigin.dx - pawnSize / 2,
-                        cellCenter.dy - homeOrigin.dy - pawnSize / 2,
+                      // Match pawn size and anchor with OnlinePawnLayer
+                      // final pawnSize = BoardConfig.calculateBoardPawnSize(fullBoardCellSize);
+                      final anchor = BoardConfig.pawnFootAnchor(pawnSize);
+
+                      final correctEndOffset = Offset(
+                        cellCenter.dx - homeOrigin.dx - anchor.dx,
+                        cellCenter.dy - homeOrigin.dy - anchor.dy,
                       );
-                      print("rawEndOffset: $rawEndOffset");
 
                       return  Stack(
+                        clipBehavior: Clip.none,
                         children: [
                           // ── HOME SLOT PAWN ──
                           if (game.movingPieceId != piece.id)
                             Positioned(
-                              left: startOffset.dx,  // ← position rotate nahi hogi
+                              left: startOffset.dx,
                               top: startOffset.dy,
                               child: GestureDetector(
                                 behavior: HitTestBehavior.translucent,
@@ -249,7 +243,7 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
                                   curve: Curves.easeOut,
                                   scale: shouldHighlightPawn ? 1.15 : 1.0,
                                   child: Transform.rotate(
-                                    angle: counterAngle, // ← sirf yahan, Positioned ke andar
+                                    angle: counterAngle,
                                     child: Stack(
                                       alignment: Alignment.center,
                                       clipBehavior: Clip.none,
@@ -289,8 +283,8 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
                                         // ── Pawn Image ──
                                         Image.asset(
                                           widget.theme.getPawnImage(widget.homeArea),
-                                          width: widget.boardSize * 0.22,
-                                          height: widget.boardSize * 0.22,
+                                          width: pawnSize,
+                                          height: pawnSize,
                                         ),
                                       ],
                                     ),
@@ -302,10 +296,10 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
                           if (game.movingPieceId == piece.id)
                             HomePawnAnimated(
                               piece:        piece,
-                              size:         widget.boardSize * 0.22,
+                              size:         pawnSize,
                               pawnImage:    widget.theme.getPawnImage(widget.homeArea),
                               startOffset:  startOffset,
-                              endOffset:    _getExitOffset(startOffset, widget.boardSize),
+                              endOffset:    correctEndOffset,
                               counterAngle: counterAngle,
                             ),
                         ],
@@ -318,15 +312,6 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
       ),
     );
   }
-
-  Offset _getExitOffset(Offset startOffset, double boardSize) {
-    return Offset(
-      startOffset.dx + boardSize * 0.4,  // right
-      startOffset.dy - boardSize * 0.3,
-    );
-  }
-
-
 
   Offset _getHomeOriginOffset(HomeArea area, double fullBoardSize) {
     final homeSize = BoardConfig.calculateHomeSectionSize(fullBoardSize);
@@ -388,7 +373,7 @@ class _OnlineLudoHomeSectionState extends State<OnlineLudoHomeSection> with Tick
           ),
           Center(
             child: Transform.rotate(
-              angle: boardAngle, // ← same
+              angle: -boardAngle, // ← same
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

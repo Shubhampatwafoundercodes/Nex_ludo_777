@@ -47,6 +47,7 @@ enum OnlineProviderState {
   idle,
   loading,
   inLobby,
+  starting,
   playing,
   gameOver,
 }

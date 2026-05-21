@@ -10,6 +10,8 @@ import 'package:ludo_game/ludo_game/constant/model/player.dart';
 import 'package:ludo_game/ludo_game/online/model/online_room.dart';
 import 'package:ludo_game/ludo_game/online/model/socket_events.dart';
 import 'package:ludo_game/ludo_game/online/service/socket_service.dart';
+import 'package:ludo_game/ludo_game/online/service/agora_service.dart';
+import 'package:provider/provider.dart';
 import 'dart:math';
 import 'package:ludo_game/main.dart';
 
@@ -124,6 +126,58 @@ import 'package:ludo_game/main.dart';
     bool isPlayerDisconnected(String userId) =>
         _disconnectedUserIds.contains(userId);
 
+    // ── QUICK CHAT & EMOJI ──
+    final Map<String, String?> _activeMessages = {}; // playerId -> msg
+    Map<String, String?> get activeMessages => _activeMessages;
+
+    void sendQuickMessage(String msg) {
+      if (localPlayer == null) return;
+      _showLocalMessage(localPlayer!.id, msg);
+      
+      _socket.emit(SocketEvents.pieceMoved, { // Using a generic event or add SocketEvents.chatMessage
+        'roomCode': roomCode,
+        'playerId': localPlayer!.id,
+        'message':  msg,
+      });
+    }
+
+    void _showLocalMessage(String playerId, String msg) {
+      _activeMessages[playerId] = msg;
+      notifyListeners();
+      
+      Timer(const Duration(seconds: 3), () {
+        if (_activeMessages[playerId] == msg) {
+          _activeMessages[playerId] = null;
+          notifyListeners();
+        }
+      });
+    }
+    
+    // Simulate other players chatting (for UI testing as requested)
+    Timer? _simulationTimer;
+    void startChatSimulation() {
+      _simulationTimer?.cancel();
+      _simulationTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
+        if (players.length < 2) return;
+        final otherPlayers = players.where((p) => !p.isLocalPlayer).toList();
+        if (otherPlayers.isEmpty) return;
+        
+        final randomPlayer = otherPlayers[Random().nextInt(otherPlayers.length)];
+        final messages = ['👍 Good move!', '😂 Haha!', '😮 Wow!', '🎲 Lucky!', '😤 Not fair!', '🔥 Let\'s go!', '❤️', '😎', '🙏'];
+        final randomMsg = messages[Random().nextInt(messages.length)];
+        
+        _showLocalMessage(randomPlayer.id, randomMsg);
+      });
+    }
+
+    bool _isAnimating = false;
+    bool get isAnimating => _isAnimating;
+
+    void _setAnimating(bool val) {
+      _isAnimating = val;
+      notifyListeners();
+    }
+
     bool _disposed = false;
 
     void init() {
@@ -210,13 +264,13 @@ import 'package:ludo_game/main.dart';
           ? _random.nextInt(5) + 1
           : _random.nextInt(6) + 1;
       final rollId = '${localPlayer?.id}_${DateTime.now().millisecondsSinceEpoch}';
-      _diceValue = localDice;
-      // if (_diceValue == GameHelper.DICE_VALUE_TO_START) {
-      //   _consecutiveSixes++;
-      // } else {
-      //   _consecutiveSixes = 0;
-      // }
-      // _isWaitingForAck  = true;
+      _diceValue =localDice;
+      if (_diceValue == GameHelper.DICE_VALUE_TO_START) {
+        _consecutiveSixes++;
+      } else {
+        _consecutiveSixes = 0;
+      }
+      _isWaitingForAck  = true;
       _audio.playDiceStart();
       _phase = GamePhase.diceRolling;
       notifyListeners();
@@ -269,6 +323,9 @@ import 'package:ludo_game/main.dart';
   Future<void> onDiceAnimationComplete() async  {
     if (_phase != GamePhase.diceRolling) return;
     await _audio.stopDiceSound();
+
+    // 🔥 FIX: Reset ACK when animation completes so piece can be tapped
+    _isWaitingForAck = false;
 
     if (!isMyTurn) {
       _phase = GamePhase.selectingPiece;
@@ -326,7 +383,12 @@ import 'package:ludo_game/main.dart';
     if (_phase != GamePhase.selectingPiece) return;
     if (currentPlayer == null) return;
     if (!_canPieceMove(piece)) return;
-    if (_isWaitingForAck) return;
+    
+    // 🔥 Protection: Ignore if already waiting or animating
+    if (_isWaitingForAck || _isAnimating) {
+      debugPrint('⏳ [movePiece] Waiting for ACK or Animating... ignore tap');
+      return;
+    }
 
     _killThisTurn    = false;
     movingPieceId    = piece.id;
@@ -411,27 +473,29 @@ import 'package:ludo_game/main.dart';
         SocketPayloadKeys.isHomeToStart: false,
         SocketPayloadKeys.playerId:      localPlayer?.id,
       },
-      callback: (dynamic ackData) async {
-        if (_disposed) return;
-        _isWaitingForAck = false;
+    callback: (dynamic ackData) async {
+      if (_disposed) return;
+      _isWaitingForAck = false;
 
-        final ack = _toMap(ackData);
-        if (ack == null || ack['success'] != true) {
-          debugPrint('❌ move_piece ACK failed — rollback');
-          _phase        = GamePhase.selectingPiece;
-          movingPieceId = null;
-          notifyListeners();
-          return;
-        }
-
-        _phase = GamePhase.movingPiece;
+      final ack = _toMap(ackData);
+      if (ack == null || ack['success'] != true) {
+        debugPrint('❌ move_piece ACK failed — rollback');
+        _phase        = GamePhase.selectingPiece;
+        movingPieceId = null;
         notifyListeners();
+        return;
+      }
+
+      _phase = GamePhase.movingPiece;
+      _setAnimating(true);
+      notifyListeners();
+      
+      try {
         final confirmedPositions = ack['positions'] != null
             ? List<int>.from(ack['positions'] as List)
             : collectedPositions;
 
         debugPrint('✅ ACK positions: $confirmedPositions');
-        // await Future.delayed(const Duration(milliseconds: 80));
 
         // Step-by-step animate karo
         for (final pos in confirmedPositions) {
@@ -488,9 +552,14 @@ import 'package:ludo_game/main.dart';
           debugPrint('🔄 End turn');
           _endTurn();
         }
-
+      } catch (e) {
+        debugPrint('❌ Error during move animation: $e');
+        _phase = GamePhase.waitingForDice; // Reset on error
+      } finally {
+        _setAnimating(false);
         notifyListeners();
-      },
+      }
+    },
     );
   }
 
@@ -830,9 +899,17 @@ import 'package:ludo_game/main.dart';
     _winner             = null;
     _phase              = GamePhase.waitingForDice;
     _disconnectedUserIds.clear();
+
+    // Start countdown before playing
+    _setState(OnlineProviderState.starting);
+    debugPrint('⏳ Game starting countdown...');
+  }
+
+  void finishCountdown() {
+    if (_state != OnlineProviderState.starting) return;
     _audio.playBgMusic();
     _setState(OnlineProviderState.playing);
-    debugPrint('🎮 Game started! My turn: $isMyTurn | ${currentPlayer?.name}');
+    debugPrint('🎮 Countdown finished! Game started. My turn: $isMyTurn');
   }
 
 
@@ -905,10 +982,12 @@ import 'package:ludo_game/main.dart';
     final pieceId       = map[SocketPayloadKeys.pieceId]       as String? ?? '';
     final positions     = List<int>.from(map[SocketPayloadKeys.positions] as List? ?? []);
     final isHomeToStart = map[SocketPayloadKeys.isHomeToStart] as bool?   ?? false;
+    
     if (_isWaitingForAck && isMyTurn) {
       debugPrint("⚠️ Ignore duplicate own move");
       return;
     }
+    
     final playerIdx = _findPlayerIdxByPieceId(pieceId);
     if (playerIdx == null) return;
     final piece = _findPieceById(pieceId, playerIdx);
@@ -916,34 +995,40 @@ import 'package:ludo_game/main.dart';
 
     movingPieceId = pieceId;
     _phase  = GamePhase.movingPiece;
+    _setAnimating(true);
     notifyListeners();
 
-    if (isHomeToStart) {
-      if (positions.isNotEmpty) {
-        _updatePiece(piece, positions.first, playerIdx);
-        notifyListeners();
-      }
-      await _audio.play(AudioEvent.pawnSafe);
-      await Future.delayed(const Duration(milliseconds: 200));
-    } else {
-      for (final pos in positions) {
-        _updatePiece(piece, pos, playerIdx);
-        _audio.playMoveStep();
-        notifyListeners();
-        await Future.delayed(const Duration(milliseconds: 260));
-      }
-      if (positions.isNotEmpty) {
-        final last = positions.last;
-        if (BoardStructure.isSafeCell(last)) _audio.play(AudioEvent.pawnSafe);
-        if (GameHelper.isFinishedPosition(last)) {
-          _markPieceCompleted(pieceId, playerIdx);
-          _audio.play(AudioEvent.pawnFinished);
+    try {
+      if (isHomeToStart) {
+        if (positions.isNotEmpty) {
+          _updatePiece(piece, positions.first, playerIdx);
+          notifyListeners();
+        }
+        await _audio.play(AudioEvent.pawnSafe);
+        await Future.delayed(const Duration(milliseconds: 200));
+      } else {
+        for (final pos in positions) {
+          _updatePiece(piece, pos, playerIdx);
+          _audio.playMoveStep();
+          notifyListeners();
+          await Future.delayed(const Duration(milliseconds: 260));
+        }
+        if (positions.isNotEmpty) {
+          final last = positions.last;
+          if (BoardStructure.isSafeCell(last)) _audio.play(AudioEvent.pawnSafe);
+          if (GameHelper.isFinishedPosition(last)) {
+            _markPieceCompleted(pieceId, playerIdx);
+            _audio.play(AudioEvent.pawnFinished);
+          }
         }
       }
+    } catch (e) {
+      debugPrint('❌ Error during remote move animation: $e');
+    } finally {
+      _setAnimating(false);
+      movingPieceId = null;
+      notifyListeners();
     }
-
-    movingPieceId = null;
-    notifyListeners();
   }
 
   // ── Remote piece killed ──
@@ -962,41 +1047,36 @@ import 'package:ludo_game/main.dart';
     notifyListeners();
   }
 
-  void _onRemoteTurnChanged(dynamic data) {
+  void _onRemoteTurnChanged(dynamic data, [int retryCount = 0]) {
     final map         = _toMap(data); if (map == null) return;
     final newIndex    = map['currentPlayerIndex'] as int?  ?? 0;
     final isExtraTurn = map['isExtraTurn']        as bool? ?? false;
+    
     if (newIndex < 0 || newIndex >= players.length) {
       debugPrint('⚠️ Invalid currentPlayerIndex: $newIndex — ignored');
       return;
     }
+    
+    /// 🔥 Safety Break: 3 seconds (6 retries * 500ms) ke baad force apply karo
+    if (retryCount >= 6) {
+      debugPrint("🚨 Safety timeout reached! Force applying turn change...");
+      _isAnimating = false;
+      _phase = GamePhase.waitingForDice;
+      _applyTurnChange(newIndex, isExtraTurn);
+      return;
+    }
+
     /// 🔥 NEVER IGNORE → DELAY INSTEAD
-    if (_phase == GamePhase.diceRolling || _phase == GamePhase.movingPiece) {
-      debugPrint("⏳ Delaying turn change (animation running)");
-      Future.delayed(const Duration(milliseconds: 300), () {
+    if (_isAnimating || _phase == GamePhase.diceRolling || _phase == GamePhase.movingPiece) {
+      debugPrint("⏳ Delaying turn change (animation running) | Retry: $retryCount");
+      Future.delayed(const Duration(milliseconds: 500), () {
         if (_disposed) return;
-        _applyTurnChange(newIndex, isExtraTurn);
+        _onRemoteTurnChanged(data, retryCount + 1);
       });
       return;
     }
     _applyTurnChange(newIndex, isExtraTurn);
-
-    // final isSamePlayer = newIndex == _currentPlayerIndex;
-    //
-    // _currentPlayerIndex = newIndex;
-    // _diceValue          = 0;
-    // _isWaitingForAck    = false;
-    // movingPieceId       = null;
-    // _phase              = GamePhase.waitingForDice;
-    // // if (isExtraTurn) _audio.play(AudioEvent.extraTurn);
-    // if (isExtraTurn && !isSamePlayer) {
-    //   _audio.play(AudioEvent.extraTurn);
-    // } else if (isExtraTurn && isSamePlayer && isMyTurn) {
-    //   _audio.play(AudioEvent.extraTurn);
-    // }
-
     debugPrint('🔄 Turn → ${currentPlayer?.name} | My turn: $isMyTurn');
-    // notifyListeners();
   }
 
     void _applyTurnChange(int newIndex, bool isExtraTurn) {
@@ -1251,7 +1331,7 @@ import 'package:ludo_game/main.dart';
       if (_phase != GamePhase.selectingPiece) return false;
       print("Shubham2");
 
-      // if (_isWaitingForAck) return false;
+      if (_isWaitingForAck) return false;
       print("Shubham3");
 
       if (piece.color != currentPlayer?.color) return false;

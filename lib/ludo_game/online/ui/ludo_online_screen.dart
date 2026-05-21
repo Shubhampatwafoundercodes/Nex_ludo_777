@@ -5,6 +5,7 @@ import 'package:ludo_game/ludo_game/constant/audio/audio_provider.dart';
 import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
+import 'package:ludo_game/ludo_game/online/service/agora_service.dart';
 import 'package:ludo_game/ludo_game/online/ui/ludo_board_design/online_ludo_board.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_game_setting_screen.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_winner_popup.dart';
@@ -32,6 +33,11 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
     if (AudioService.instance.bgMusicEnabled) {
       AudioService.instance.playBgMusic();
     }
+    
+    // Start chat simulation for attractive UI testing
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<OnlineGameProvider>().startChatSimulation();
+    });
   }
 
   void _onBackPressed() {
@@ -43,7 +49,9 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
         onTap: () {
           final game = context.read<OnlineGameProvider>();
           final userId = context.read<UserProvider>();
+          final voice = context.read<VoiceProvider>();
 
+          voice.leaveVoice();
           game.leaveRoom(userId.userId);
           Navigator.pushReplacement(context,CupertinoPageRoute(builder: (context)=>LudoHomeScreen()));
         },
