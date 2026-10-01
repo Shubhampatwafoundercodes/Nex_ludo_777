@@ -219,6 +219,36 @@ class OnlineDiceLayer extends StatelessWidget {
   }
 }
 
+class SquareTimerPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  SquareTimerPainter({required this.progress, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final rect = Rect.fromLTWH(0, 0, size.width, size.height);
+    final path = Path();
+    path.addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(12)));
+
+    final pathMetrics = path.computeMetrics();
+    for (final metric in pathMetrics) {
+      final extractPath = metric.extractPath(0.0, metric.length * progress);
+      canvas.drawPath(extractPath, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(SquareTimerPainter oldDelegate) => 
+    oldDelegate.progress != progress || oldDelegate.color != color;
+}
+
 class OnlineDiceCard extends StatefulWidget {
   final dynamic            player;
   final OnlineGameProvider game;
@@ -388,6 +418,8 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
     final isMuted     = voice.isMuted;
     
     final activeMsg   = widget.game.activeMessages[widget.player.id];
+    final remaining   = widget.game.remainingTime;
+    // final missed      = widget.game.getMissedChances(widget.player.id);
 
     final avatarUrl   = widget.player.avatarUrl as String?;
 
@@ -396,15 +428,13 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
       children: [
         if (activeMsg != null)
           Positioned(
-            top: -20,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: OnlineFloatingChat(
-                key: ValueKey('${widget.player.id}_$activeMsg'),
-                message: activeMsg,
-                color: widget.color,
-              ),
+            top: -30,
+            left: widget.isRightSide ? null : 10,
+            right: widget.isRightSide ? 10 : null,
+            child: OnlineFloatingChat(
+              key: ValueKey('${widget.player.id}_$activeMsg'),
+              message: activeMsg,
+              color: widget.color,
             ),
           ),
         SizedBox(
@@ -430,40 +460,58 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Container(
-                          width:  avatarSize,
-                          height: avatarSize,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                                color: isSpeaking ? Colors.white : widget.color,
-                                width: isSpeaking ? 3 : 2
-                            ),
-                            color: Colors.black26,
-                            boxShadow: [
-                              BoxShadow(
-                                color: isSpeaking 
-                                    ? Colors.white.withOpacity(0.6) 
-                                    : widget.color.withOpacity(0.3),
-                                blurRadius: isSpeaking ? 12 : 6,
-                                spreadRadius: isSpeaking ? 2 : 0,
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            /* ── SQUARE TIMER UI COMMENTED ──
+                            if (widget.isActive)
+                              SizedBox(
+                                width: avatarSize + 12,
+                                height: avatarSize + 12,
+                                child: CustomPaint(
+                                  painter: SquareTimerPainter(
+                                    progress: remaining / 30,
+                                    color: remaining < 5 ? Colors.red : Colors.greenAccent,
+                                  ),
+                                ),
                               ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child:  Transform.scale(
-                              scaleX: widget.isRightSide ? -1.0 : 1.0,
-                              child: avatarUrl != null && avatarUrl.isNotEmpty
-                                  ? Image.network(
-                                avatarUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
-                                    _buildDefaultAvatar(avatarSize),
-                              )
-                                  : _buildDefaultAvatar(avatarSize),
+                            */
+                            Container(
+                              width:  avatarSize,
+                              height: avatarSize,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                    color: isSpeaking ? Colors.white : widget.color,
+                                    width: isSpeaking ? 3 : 2
+                                ),
+                                color: Colors.black26,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: isSpeaking 
+                                        ? Colors.white.withOpacity(0.6) 
+                                        : widget.color.withOpacity(0.3),
+                                    blurRadius: isSpeaking ? 12 : 6,
+                                    spreadRadius: isSpeaking ? 2 : 0,
+                                  ),
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child:  Transform.scale(
+                                  scaleX: widget.isRightSide ? -1.0 : 1.0,
+                                  child: avatarUrl != null && avatarUrl.isNotEmpty
+                                      ? Image.network(
+                                    avatarUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                        _buildDefaultAvatar(avatarSize),
+                                  )
+                                      : _buildDefaultAvatar(avatarSize),
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                         const SizedBox(height: 3),
 // ... (rest of avatar section)
@@ -480,17 +528,29 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
                           ),
                           child:  Transform.scale(
                         scaleX: widget.isRightSide ? -1.0 : 1.0,
-                          child: Text(
-                            widget.playerName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: widget.showImage
-                                  ? FontWeight.w800
-                                  : FontWeight.w500,
-                            ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                widget.playerName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: widget.showImage
+                                      ? FontWeight.w800
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                              /* ── MISSED CHANCES COMMENTED ──
+                              if (missed > 0)
+                                Text(
+                                  'Missed: $missed/3',
+                                  style: const TextStyle(color: Colors.yellow, fontSize: 8, fontWeight: FontWeight.bold),
+                                ),
+                              */
+                            ],
                           ),
                         ),
                         ),
@@ -733,4 +793,34 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
     );
   }
 }
+
+// class SquareTimerPainter extends CustomPainter {
+//   final double progress;
+//   final Color color;
+//
+//   SquareTimerPainter({required this.progress, required this.color});
+//
+//   @override
+//   void paint(Canvas canvas, Size size) {
+//     final paint = Paint()
+//       ..color = color
+//       ..strokeWidth = 4
+//       ..style = PaintingStyle.stroke
+//       ..strokeCap = StrokeCap.round;
+//
+//     final rect = Rect.fromLTWH(0, 0, size.width, size.height);
+//     final path = Path();
+//     path.addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(12)));
+//
+//     final pathMetrics = path.computeMetrics();
+//     for (final metric in pathMetrics) {
+//       final extractPath = metric.extractPath(0.0, metric.length * progress);
+//       canvas.drawPath(extractPath, paint);
+//     }
+//   }
+//
+//   @override
+//   bool shouldRepaint(SquareTimerPainter oldDelegate) =>
+//     oldDelegate.progress != progress || oldDelegate.color != color;
+// }
 

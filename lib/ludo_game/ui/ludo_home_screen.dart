@@ -41,11 +41,11 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
 
 
   final List<_CardData> _cards = [
-    _CardData(
-      label: 'Play Online',
-      imagePath: 'assets/uiImage/four.png',
-      accentColor: const Color(0xFF2255DD),
-    ),
+    // _CardData(
+    //   label: 'Play Online',
+    //   imagePath: 'assets/uiImage/four.png',
+    //   accentColor: const Color(0xFF2255DD),
+    // ),
 
     _CardData(
       label: 'Play Friends',
@@ -76,14 +76,14 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
 
   void _onCardTap(BuildContext context, int index) {
     if (index == 0) {
-      // Play Online (Random Matchmaking)
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => const OnlineMatchmakingSheet(),
-      );
-    } else if (index == 1) {
+    //   // Play Online (Random Matchmaking)
+    //   showModalBottomSheet(
+    //     context: context,
+    //     isScrollControlled: true,
+    //     backgroundColor: Colors.transparent,
+    //     builder: (_) => const OnlineMatchmakingSheet(),
+    //   );
+    // } else if (index == 1) {
       // Play Friends
       showModalBottomSheet(
         context: context,
@@ -94,7 +94,7 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
           child: const OnlineFriendsSheet(),
         ),
       );
-    } else if (index == 2) {
+    } else if (index == 1) {
       // Offline
       showModalBottomSheet(
         context: context,
@@ -105,7 +105,7 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
           child: const SetupOfflinePlayerSelectBottomSheet(gameMode: GameMode.offline),
         ),
       );
-    } else if (index == 3) {
+    } else if (index == 2) {
       // Computer
       showModalBottomSheet(
         context: context,

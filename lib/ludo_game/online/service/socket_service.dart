@@ -20,8 +20,10 @@ class SocketService {
   String? _mySocketId;
   String? get mySocketId => _mySocketId;
 
+  int _ping = 0;
+  int get ping => _ping;
 
-
+  Timer? _pingTimer;
 
   // static const String _serverUrl = 'https://root.oxymillion.online';
   static const String _serverUrl = ApiUrls.baseUrl;
@@ -54,18 +56,21 @@ class SocketService {
       _isConnected = true;
       _mySocketId  = _socket!.id;
       _connectionController.add(true);
+      _startPingTimer();
       debugPrint('✅ Socket connected: $_mySocketId');
     });
 
     _socket!.onDisconnect((_) {
       _isConnected = false;
       _connectionController.add(false);
+      _stopPingTimer();
       debugPrint('❌ Socket disconnected');
     });
 
     _socket!.onConnectError((err) {
       _isConnected = false;
       _connectionController.add(false);
+      _stopPingTimer();
       debugPrint('❌ Connect error: $err');
     });
 
@@ -73,8 +78,28 @@ class SocketService {
       _isConnected = true;
       _mySocketId  = _socket!.id;
       _connectionController.add(true);
+      _startPingTimer();
       debugPrint('🔄 Reconnected: $_mySocketId');
     });
+  }
+
+  void _startPingTimer() {
+    _pingTimer?.cancel();
+    _pingTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (!_isConnected) return;
+      
+      final startTime = DateTime.now().millisecondsSinceEpoch;
+      _socket!.emitWithAck('ping_sync', {}, ack: (data) {
+        final endTime = DateTime.now().millisecondsSinceEpoch;
+        _ping = endTime - startTime;
+        // Trigger a UI update if needed via the stream or provider
+      });
+    });
+  }
+
+  void _stopPingTimer() {
+    _pingTimer?.cancel();
+    _ping = 0;
   }
 
 

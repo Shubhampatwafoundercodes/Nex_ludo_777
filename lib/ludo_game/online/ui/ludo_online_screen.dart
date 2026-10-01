@@ -133,8 +133,6 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
 
   @override
   Widget build(BuildContext context) {
-    final game = context.watch<OnlineGameProvider>();
-
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -154,8 +152,8 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
             child: Stack(
               alignment: AlignmentGeometry.center,
               children: [
-                // ── BOARD ──
-                const Center(child: OnlineLudoBoard()),
+                // ── BOARD (Static part) ──
+                const RepaintBoundary(child: Center(child: OnlineLudoBoard())),
 
                 Positioned(
                   top: MediaQuery.of(context).padding.top + 12,
@@ -165,39 +163,67 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
                   ),
                 ),
 
-                // ── DISCONNECTED BANNER ──
-                if (!game.isConnected)
-                  Positioned(
-                    top: MediaQuery.of(context).padding.top + 60,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade700,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child:  Row(
+                /* ── REMOVED REDUNDANT SOCKET BANNER - GLOBAL INTERNET CHECKER ADDED ──
+                Selector<OnlineGameProvider, bool>(
+                  selector: (_, p) => p.isConnected,
+                  builder: (context, isConnected, child) {
+                    if (isConnected) return const SizedBox.shrink();
+                    return Positioned(...)
+                ),
+                */
+
+                // ── WINNER POPUP (Selective rebuild) ──
+                Selector<OnlineGameProvider, GamePhase>(
+                  selector: (_, p) => p.phase,
+                  builder: (context, phase, child) {
+                    if (phase != GamePhase.gameOver) return const SizedBox.shrink();
+                    return OnlineWinnerPopUp();
+                  },
+                ),
+
+                // ── PING INDICATOR ──
+                Positioned(
+                  bottom: 12,
+                  left: 0,
+                  right: 0,
+                  child: Selector<OnlineGameProvider, int>(
+                    selector: (_, p) => p.ping,
+                    builder: (context, ping, child) {
+                      Color pingColor = Colors.green;
+                      if (ping > 150) pingColor = Colors.orange;
+                      if (ping > 300) pingColor = Colors.red;
+
+                      return Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.wifi_off, color: Colors.white, size: 16),
-                          SizedBox(width: 8),
-                          ConstText(text:
-                            'Reconnecting...',
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black45,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.white10),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.network_check, color: pingColor, size: 12),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'PING: ${ping}ms',
+                                  style: TextStyle(
+                                    color: pingColor,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
-                      ),
-                    ),
+                      );
+                    },
                   ),
-
-                if (game.phase == GamePhase.gameOver)
-                  OnlineWinnerPopUp(),
-
-                const SizedBox(height: 10),
+                ),
               ],
             ),
           ),

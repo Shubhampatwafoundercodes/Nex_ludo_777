@@ -58,11 +58,11 @@ class _OnlineMatchmakingScreenState extends State<OnlineMatchmakingScreen> with 
       setState(() {
         _matchedPlayers.add(
           Player.createOnline(
-            id: profile.userId.toString(),
+            id: profile.userId,
             name: profile.userName,
             color: PlayerColor.blue,
             socketId: 'local',
-            myUserId: profile.userId.toString(),
+            myUserId: profile.userId,
             isLocalPlayer: true,
             isHost: true,
             avatarUrl: profile.currentAvatarUrl,
@@ -144,14 +144,8 @@ class _OnlineMatchmakingScreenState extends State<OnlineMatchmakingScreen> with 
     
     if (!mounted) return;
     
-    // In a real online mode, we'd emit an event to the server here.
-    // For this simulation/offline-online mix:
-    // final game = context.read<OnlineGameProvider>();
-    // We need to initialize the game state with these players.
-    
-    // Redirect to Game Screen
-    // Note: You'll need to update OnlineGameProvider to accept these players 
-    // or handle random matching properly in the backend.
+    final players = _matchedPlayers.whereType<Player>().toList();
+    context.read<OnlineGameProvider>().startRandomMatch(players);
     
     Navigator.pushReplacement(
       context,

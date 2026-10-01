@@ -59,36 +59,44 @@ class BotAI {
 
   // ==================== MEDIUM BOT ====================
 
-  /// Medium bot: Uses basic strategy
+  /// Medium bot: Uses basic strategy with priority
   Piece _selectMediumPiece(
       List<Piece> validPieces,
       int diceValue,
       List<Player> allPlayers,
       Player currentPlayer,
       ) {
-    // Priority 1: Complete a piece if possible
-    final canFinish = validPieces.where((p) => _canFinishPiece(p, diceValue));
-    if (canFinish.isNotEmpty) {
-      return canFinish.first;
-    }
-
-    // Priority 2: Kill opponent piece if possible
+    // Priority 1: Kill opponent piece if possible (Katne wala)
     final canKill = validPieces.where((p) =>
         _canKillOpponent(p, diceValue, allPlayers, currentPlayer)
-    );
+    ).toList();
     if (canKill.isNotEmpty) {
       return canKill.first;
     }
 
+    // Priority 2: Complete a piece if possible (Pass hone wala)
+    final canFinish = validPieces.where((p) => _canFinishPiece(p, diceValue)).toList();
+    if (canFinish.isNotEmpty) {
+      return canFinish.first;
+    }
+
     // Priority 3: Move piece out of home on 6
     if (diceValue == 6) {
-      final homePieces = validPieces.where((p) => p.isHome);
+      final homePieces = validPieces.where((p) => p.isHome).toList();
       if (homePieces.isNotEmpty) {
         return homePieces.first;
       }
     }
+    
+    // Priority 4: Save piece at risk
+    final atRisk = validPieces.where((p) => 
+        KillHelper.isPieceAtRisk(piece: p, currentPlayer: currentPlayer, allPlayers: allPlayers)
+    ).toList();
+    if (atRisk.isNotEmpty) {
+      return atRisk.first;
+    }
 
-    // Priority 4: Move piece furthest from home
+    // Priority 5: Move piece furthest from home (Progress)
     validPieces.sort((a, b) => b.position.compareTo(a.position));
     return validPieces.first;
   }
@@ -127,38 +135,57 @@ class BotAI {
       ) {
     double score = 0.0;
 
-    // High priority: Finish piece (100 points)
-    if (_canFinishPiece(piece, diceValue)) {
-      score += 100.0;
+    // 1. Priority: Kill opponent (90 points) - Most satisfying for bots
+    if (_canKillOpponent(piece, diceValue, allPlayers, currentPlayer)) {
+      score += 90.0;
     }
 
-    // High priority: Kill opponent (80 points)
-    if (_canKillOpponent(piece, diceValue, allPlayers, currentPlayer)) {
+    // 2. Priority: Finish piece (80 points)
+    if (_canFinishPiece(piece, diceValue)) {
       score += 80.0;
     }
 
-    // Medium priority: Get piece out of home (60 points)
+    // 3. Priority: Get piece out of home (70 points)
     if (piece.isHome && diceValue == 6) {
+      score += 70.0;
+    }
+    
+    // 4. Priority: Move to safe square (50 points)
+    if (_willBeOnSafeSquare(piece, diceValue, currentPlayer)) {
+      score += 50.0;
+    }
+
+    // 5. Priority: Save piece at risk (60 points)
+    // If piece is currently at risk, moving it is better
+    if (KillHelper.isPieceAtRisk(piece: piece, currentPlayer: currentPlayer, allPlayers: allPlayers)) {
       score += 60.0;
     }
 
-    // Medium priority: Move to safe square (40 points)
-    if (_willBeOnSafeSquare(piece, diceValue, currentPlayer)) {
-      score += 40.0;
-    }
-
-    // Low priority: Progress towards finish (1-30 points based on position)
+    // 6. Progress towards finish (0-40 points based on position)
     if (!piece.isHome) {
       final progressScore = _calculateProgressScore(piece, currentPlayer);
       score += progressScore;
     }
 
-    // Penalty: Risk of being killed (-50 points)
-    if (_isAtRiskOfBeingKilled(piece, diceValue, allPlayers, currentPlayer)) {
-      score -= 50.0;
+    // Penalty: Moving to a position where piece will be at risk (-40 points)
+    // We need to calculate if the NEW position is risky
+    final nextPos = _calculateNewPosition(piece, diceValue, currentPlayer);
+    if (!GameHelper.isSafePosition(nextPos)) {
+       // Simple check: are any opponents behind?
+       for (final player in allPlayers) {
+         if (player.id == currentPlayer.id) continue;
+         for (final op in player.pieces) {
+           if (op.isOnBoard) {
+             // simplified distance check
+             final dist = (nextPos - op.position);
+             if (dist > 0 && dist <= 6) score -= 40.0;
+           }
+         }
+       }
     }
-    // Small bonus for variety (encourage moving different pieces)
-    score += _random.nextDouble() * 5.0;
+
+    // Small randomness to make bot feel more human
+    score += _random.nextDouble() * 10.0;
 
     return score;
   }
@@ -167,9 +194,16 @@ class BotAI {
 
   /// Check if a piece can finish in this move
   bool _canFinishPiece(Piece piece, int diceValue) {
-    // This is simplified - actual implementation would need to check
-    // if the piece is at the last position of home path
-    return false; // TODO: Implement proper finish check
+    if (piece.isHome || piece.isCompleted) return false;
+    
+    final area = GameHelper.homeAreaFromColor(piece.color);
+    final nextPos = MovementHelper.calculateNextPosition(
+      area: area,
+      currentPos: piece.position,
+      dice: diceValue,
+    );
+    
+    return nextPos == GameHelper.POSITION_FINISHED;
   }
 
   /// Check if moving this piece will kill an opponent
@@ -179,38 +213,32 @@ class BotAI {
       List<Player> allPlayers,
       Player currentPlayer,
       ) {
-    // Calculate new position after move
-    final newPos = _calculateNewPosition(piece, diceValue, currentPlayer);
-    if (newPos == piece.position) return false;
+    final area = GameHelper.homeAreaFromColor(piece.color);
+    final nextPos = MovementHelper.calculateNextPosition(
+      area: area,
+      currentPos: piece.position,
+      dice: diceValue,
+    );
 
-    // Check if any opponent piece is at new position
-    for (final player in allPlayers) {
-      if (player.id == currentPlayer.id) continue;
+    if (nextPos == piece.position || nextPos < 0) return false;
 
-      for (final opponentPiece in player.pieces) {
-        if (opponentPiece.position == newPos &&
-            !opponentPiece.isHome &&
-            !opponentPiece.isCompleted) {
-
-          // Cannot kill on safe squares
-          if (BoardStructure.commonStops.contains(newPos) ||
-              BoardStructure.isStartingPosition(newPos)) {
-            return false;
-          }
-
-          return true;
-        }
-      }
-    }
-
-    return false;
+    return KillHelper.canKillAtPosition(
+      position: nextPos,
+      currentPlayer: currentPlayer,
+      allPlayers: allPlayers,
+    );
   }
 
   /// Check if piece will be on a safe square after move
   bool _willBeOnSafeSquare(Piece piece, int diceValue, Player currentPlayer) {
-    final newPos = _calculateNewPosition(piece, diceValue, currentPlayer);
-    return BoardStructure.commonStops.contains(newPos) ||
-        BoardStructure.isStartingPosition(newPos);
+    final area = GameHelper.homeAreaFromColor(piece.color);
+    final nextPos = MovementHelper.calculateNextPosition(
+      area: area,
+      currentPos: piece.position,
+      dice: diceValue,
+    );
+    
+    return GameHelper.isSafePosition(nextPos);
   }
 
   /// Check if piece is at risk of being killed
@@ -220,25 +248,11 @@ class BotAI {
       List<Player> allPlayers,
       Player currentPlayer,
       ) {
-    if (piece.isHome || piece.isCompleted) return false;
-    if (piece.isSafe) return false;
-
-    // Check if any opponent is close enough to kill this piece
-    for (final player in allPlayers) {
-      if (player.id == currentPlayer.id) continue;
-
-      for (final opponentPiece in player.pieces) {
-        if (opponentPiece.isHome || opponentPiece.isCompleted) continue;
-
-        // Simple distance check (can be improved)
-        final distance = (opponentPiece.position - piece.position).abs();
-        if (distance <= 6) {
-          return true;
-        }
-      }
-    }
-
-    return false;
+    return KillHelper.isPieceAtRisk(
+      piece: piece,
+      currentPlayer: currentPlayer,
+      allPlayers: allPlayers,
+    );
   }
 
   /// Calculate progress score (0-30) based on how far piece has progressed
@@ -249,32 +263,29 @@ class BotAI {
     final movementPath = BoardStructure.getMovementPath(area);
     final homePath = BoardStructure.getHomePath(area);
 
-    // On movement path
-    if (movementPath.contains(piece.position)) {
-      final index = movementPath.indexOf(piece.position);
-      return (index / movementPath.length) * 20.0;
-    }
-
     // On home path (closer to finish)
     if (homePath.contains(piece.position)) {
       final index = homePath.indexOf(piece.position);
-      return 20.0 + (index / homePath.length) * 10.0;
+      return 40.0 + (index / homePath.length) * 10.0; // Higher weight for home path
+    }
+
+    // On movement path
+    if (movementPath.contains(piece.position)) {
+      final index = movementPath.indexOf(piece.position);
+      return (index / movementPath.length) * 30.0;
     }
 
     return 0.0;
   }
 
-  /// Calculate new position after move (simplified)
+  /// Calculate new position after move
   int _calculateNewPosition(Piece piece, int diceValue, Player currentPlayer) {
-    // This is a simplified version
-    // In actual implementation, use MovementService
-    if (piece.isHome && diceValue == 6) {
-      final area = GameHelper.homeAreaFromColor(currentPlayer.color);
-      return BoardStructure.getStartingPosition(area) ?? piece.position;
-    }
-
-    // For pieces on board, just add dice value (simplified)
-    return piece.position + diceValue;
+    final area = GameHelper.homeAreaFromColor(currentPlayer.color);
+    return MovementHelper.calculateNextPosition(
+      area: area,
+      currentPos: piece.position,
+      dice: diceValue,
+    );
   }
 
   /// Get home area from player color

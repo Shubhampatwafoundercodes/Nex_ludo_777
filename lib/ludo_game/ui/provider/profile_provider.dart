@@ -32,6 +32,7 @@ class ProfileProvider extends ChangeNotifier {
   ProfileModel? get profileData => _profile;
 
   // Common shortcuts
+  String get userId => _profile?.id?.toString() ?? '';
   String get userName => _profile?.username ?? 'Ludo King';
   String get userMobile => _profile?.mobile ?? '';
   String get userPhone => userMobile.isNotEmpty ? '+91 $userMobile' : '';

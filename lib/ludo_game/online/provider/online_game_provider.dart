@@ -4,14 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart';
 import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
+import 'package:ludo_game/ludo_game/constant/game_helper/bot_ai_service/bot_ai.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/piece.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
 import 'package:ludo_game/ludo_game/online/model/online_room.dart';
 import 'package:ludo_game/ludo_game/online/model/socket_events.dart';
 import 'package:ludo_game/ludo_game/online/service/socket_service.dart';
-import 'package:ludo_game/ludo_game/online/service/agora_service.dart';
-import 'package:provider/provider.dart';
 import 'dart:math';
 import 'package:ludo_game/main.dart';
 
@@ -52,6 +51,15 @@ import 'package:ludo_game/main.dart';
     int  _consecutiveSixes = 0;
     bool _killThisTurn     = false;
 
+    // ── TIMER & MISSES ──
+    static const int turnTimeLimit = 30; // seconds
+    int _remainingTime = turnTimeLimit;
+    int get remainingTime => _remainingTime;
+    
+    // Timer? _turnCountdown;
+    // final Map<String, int> _missedChancesMap = {}; // playerId -> count
+    // int getMissedChances(String pid) => _missedChancesMap[pid] ?? 0;
+
     bool _isWaitingForAck = false;
     bool get isWaitingForAck => _isWaitingForAck;
 
@@ -74,9 +82,18 @@ import 'package:ludo_game/main.dart';
 
 
     bool canRoll(player) {
+      /* OLD CODE:
       return currentPlayer?.id == player.id &&
           isMyTurn &&
           !isWaitingForAck &&
+          phase == GamePhase.waitingForDice;
+      */
+      
+      // 🔥 FIX: Strict check to avoid multiple rolls or rolling during turn change
+      return currentPlayer?.id == player.id &&
+          isMyTurn &&
+          !isWaitingForAck &&
+          !_isAnimating && // Lock during any pawn movement
           phase == GamePhase.waitingForDice;
     }
 
@@ -118,6 +135,7 @@ import 'package:ludo_game/main.dart';
 
 
     bool get isConnected => _socket.isConnected;
+    int  get ping        => _socket.ping;
 
     String? _errorMsg;
     String? get errorMsg => _errorMsg;
@@ -170,6 +188,118 @@ import 'package:ludo_game/main.dart';
       });
     }
 
+    // ── BOT LOGIC (For mixed/fallback matches) ──
+    Timer? _botTimer;
+    
+    void _triggerBotTurnIfNeeded() {
+      if (currentPlayer?.type != PlayerType.bot) return;
+      if (_phase == GamePhase.gameOver) return;
+      
+      debugPrint('🤖 Bot turn detected: ${currentPlayer?.name}');
+      _botTimer?.cancel();
+      _botTimer = Timer(const Duration(milliseconds: 1500), () {
+        if (_disposed || currentPlayer?.type != PlayerType.bot) return;
+        _rollDiceForBot();
+      });
+    }
+
+    void _rollDiceForBot() {
+      if (_phase != GamePhase.waitingForDice) return;
+      
+      final int botDice = _random.nextInt(6) + 1;
+      _diceValue = botDice;
+      
+      if (_diceValue == GameHelper.DICE_VALUE_TO_START) {
+        _consecutiveSixes++;
+      } else {
+        _consecutiveSixes = 0;
+      }
+      
+      _audio.playDiceStart();
+      _phase = GamePhase.diceRolling;
+      // _stopTurnTimer(); // 🔥 Stop timer on roll
+      notifyListeners();
+      
+      debugPrint('🎲 Bot ${currentPlayer?.name} rolled: $botDice');
+    }
+
+    Future<void> _doBotMove() async {
+      if (currentPlayer?.type != PlayerType.bot) return;
+      
+      final validPieces = _getValidPieces();
+      if (validPieces.isEmpty) {
+        await Future.delayed(const Duration(milliseconds: 600));
+        _endTurn();
+        return;
+      }
+      
+      await Future.delayed(const Duration(milliseconds: 600));
+      if (_disposed || _phase != GamePhase.selectingPiece) return;
+      
+      final botAI = BotAI(difficulty: BotDifficulty.medium);
+      final piece = botAI.selectPieceToMove(
+        validPieces: validPieces,
+        diceValue: _diceValue,
+        allPlayers: players,
+        currentPlayer: currentPlayer!,
+      );
+      
+      if (piece != null) {
+        await _movePieceInternal(piece);
+      }
+    }
+
+    // Common move logic for both human and bot
+    Future<void> _movePieceInternal(Piece piece) async {
+       // Logic similar to movePiece but without socket emit for bots
+       // Or better: Bots can still "emit" to local state
+       // For now, let's keep it simple: Bots move directly
+       
+       movingPieceId = piece.id;
+       _phase = GamePhase.movingPiece;
+       _setAnimating(true);
+       notifyListeners();
+       
+       final area = GameHelper.homeAreaFromColor(piece.color);
+       
+       if (piece.isHome) {
+         final startPos = BoardStructure.getStartingPosition(area)!;
+         await _animateHomeToStart(piece, startPos, _currentPlayerIndex);
+         await _audio.play(AudioEvent.pawnSafe);
+         movingPieceId = null;
+         _phase = GamePhase.waitingForDice;
+         _endTurn(); // Simplified for bot
+         return;
+       }
+       
+       // Normal move animation loop...
+       int currentPos = piece.position;
+       for (int i = 0; i < _diceValue; i++) {
+         final nextPos = MovementHelper.calculateNextPosition(area: area, currentPos: currentPos, dice: 1);
+         if (nextPos == currentPos) break;
+         currentPos = nextPos;
+         _audio.playMoveStep();
+         _updatePiece(piece, currentPos, _currentPlayerIndex);
+         notifyListeners();
+         await Future.delayed(const Duration(milliseconds: 250));
+       }
+       
+       _killThisTurn = await _handleKillAndEmit(currentPos);
+       
+       if (GameHelper.isFinishedPosition(currentPos)) {
+         _completePiece(piece, _currentPlayerIndex);
+       }
+       
+       _setAnimating(false);
+       movingPieceId = null;
+       
+       if (_diceValue == 6 || _killThisTurn) {
+         _phase = GamePhase.waitingForDice;
+       } else {
+         _endTurn();
+       }
+       notifyListeners();
+    }
     bool _isAnimating = false;
     bool get isAnimating => _isAnimating;
 
@@ -189,32 +319,70 @@ import 'package:ludo_game/main.dart';
 
     bool _listenersRegistered = false;
 
+    // ── EVENT QUEUE (Industry Standard for Sync) ──
+    Future<void> _eventQueue = Future.value();
+
+    void _enqueue(FutureOr<void> Function() task) {
+      _eventQueue = _eventQueue.then((_) async {
+        if (_disposed) return;
+        try {
+          await task();
+        } catch (e) {
+          debugPrint('❌ Error in Event Queue: $e');
+        }
+      });
+    }
+
     void _registerListeners() {
       // ← guard — ek baar hi register karo
       if (_listenersRegistered) return;
       _listenersRegistered = true;
 
-      _socket.on(SocketEvents.roomJoined,         _onRoomJoined);
-      _socket.on(SocketEvents.roomUpdated,        _onRoomUpdated);
-      _socket.on(SocketEvents.roomError,          _onRoomError);
-      _socket.on(SocketEvents.playerLeft,         _onPlayerLeft);
-      _socket.on(SocketEvents.playerDisconnected, _onPlayerDisconnected);
-      _socket.on(SocketEvents.playerReconnected,  _onPlayerReconnected);
-      _socket.on(SocketEvents.gameStarted,        _onGameStarted);
+      // Lobby Events
+      _socket.on(SocketEvents.roomJoined,         (data) => _enqueue(() => _onRoomJoined(data)));
+      _socket.on(SocketEvents.roomUpdated,        (data) => _enqueue(() => _onRoomUpdated(data)));
+      _socket.on(SocketEvents.roomError,          (data) => _enqueue(() => _onRoomError(data)));
+      _socket.on(SocketEvents.playerLeft,         (data) => _enqueue(() => _onPlayerLeft(data)));
+      _socket.on(SocketEvents.playerDisconnected, (data) => _enqueue(() => _onPlayerDisconnected(data)));
+      _socket.on(SocketEvents.playerReconnected,  (data) => _enqueue(() => _onPlayerReconnected(data)));
+      _socket.on(SocketEvents.gameStarted,        (data) => _enqueue(() => _onGameStarted(data)));
 
-      // Game — remote players ke events
-      _socket.on(SocketEvents.diceRolled,   _onDiceRolledBroadcast);
-      _socket.on(SocketEvents.pieceMoved,   _onRemotePieceMoved);
-      _socket.on(SocketEvents.pieceKilled,  _onRemotePieceKilled);
-      _socket.on(SocketEvents.turnChanged,  _onRemoteTurnChanged);
-      _socket.on(SocketEvents.noValidMoves, _onRemoteNoValidMoves);
-      _socket.on(SocketEvents.playerWon,    _onRemotePlayerWon);
-      _socket.on(SocketEvents.gameOver,     _onRemoteGameOver);
+      // Game Events (Critical for animation sync)
+      _socket.on(SocketEvents.diceRolled,   (data) => _enqueue(() => _onDiceRolledBroadcast(data)));
+      _socket.on(SocketEvents.pieceMoved,   (data) => _enqueue(() => _onRemotePieceMoved(data)));
+      _socket.on(SocketEvents.pieceKilled,  (data) => _enqueue(() => _onRemotePieceKilled(data)));
+      _socket.on(SocketEvents.turnChanged,  (data) => _enqueue(() => _onRemoteTurnChanged(data)));
+      _socket.on(SocketEvents.noValidMoves, (data) => _enqueue(() => _onRemoteNoValidMoves(data)));
+      _socket.on(SocketEvents.playerWon,    (data) => _enqueue(() => _onRemotePlayerWon(data)));
+      _socket.on(SocketEvents.gameOver,     (data) => _enqueue(() => _onRemoteGameOver(data)));
     }
 
     // ════════════════════════════════════════════════════════════════
     // LOBBY ACTIONS
     // ════════════════════════════════════════════════════════════════
+
+    void startRandomMatch(List<Player> matchedPlayers) {
+      _room = OnlineRoom(
+        roomCode: 'random_${Random().nextInt(1000000)}',
+        hostSocketId: 'local',
+        players: matchedPlayers,
+        status: RoomStatus.playing,
+        myUserId: localPlayer?.id,
+      );
+      
+      _currentPlayerIndex = 0;
+      _diceValue          = 1;
+      _consecutiveSixes   = 0;
+      _killThisTurn       = false;
+      _isWaitingForAck    = false;
+      _rankings.clear();
+      _winner             = null;
+      _phase              = GamePhase.waitingForDice;
+      _disconnectedUserIds.clear();
+      _audio.playBgMusic();
+      _setState(OnlineProviderState.playing);
+      debugPrint('🎮 Random Match started! My turn: $isMyTurn | ${currentPlayer?.name}');
+    }
 
     void createRoom({required String roomCode, required String playerId,}) {
       print(" sjdddd $roomCode");
@@ -273,6 +441,7 @@ import 'package:ludo_game/main.dart';
       _isWaitingForAck  = true;
       _audio.playDiceStart();
       _phase = GamePhase.diceRolling;
+      // _stopTurnTimer(); // 🔥 Stop timer on roll
       notifyListeners();
 
       debugPrint('🎲 [MY TURN] Emit diceRolled: $localDice');
@@ -327,14 +496,23 @@ import 'package:ludo_game/main.dart';
     // 🔥 FIX: Reset ACK when animation completes so piece can be tapped
     _isWaitingForAck = false;
 
-    if (!isMyTurn) {
+    if (!isMyTurn && currentPlayer?.type != PlayerType.bot) {
       _phase = GamePhase.selectingPiece;
       notifyListeners();
       return;
     }
+    
+    _phase = GamePhase.selectingPiece;
+    notifyListeners();
 
+    if (currentPlayer?.type == PlayerType.bot) {
+      await _doBotMove();
+      return;
+    }
+    
     // Mera turn — valid moves check
     final validPieces = _getValidPieces();
+// ...
 
     if (!_hasAnyValidMove()) {
       await Future.delayed(const Duration(milliseconds: 600));
@@ -531,8 +709,17 @@ import 'package:ludo_game/main.dart';
             return;
           }
 
+          /* OLD CODE:
           _phase = GamePhase.waitingForDice;
           notifyListeners();
+          _emitTurnChanged(isExtraTurn: true);
+          */
+
+          // 🔥 FIX: Play sound locally and emit turn change
+          _audio.play(AudioEvent.extraTurn);
+          _phase = GamePhase.waitingForDice;
+          notifyListeners();
+          await Future.delayed(const Duration(milliseconds: 100));
           _emitTurnChanged(isExtraTurn: true);
           return;
         }
@@ -543,6 +730,17 @@ import 'package:ludo_game/main.dart';
 
         if (_diceValue == GameHelper.DICE_VALUE_TO_START || _killThisTurn) {
           debugPrint('🔁 Extra turn!');
+          
+          /* OLD CODE:
+          _phase = GamePhase.waitingForDice;
+          movingPieceId = null;
+          notifyListeners();
+          await Future.delayed(const Duration(milliseconds: 100));
+          _emitTurnChanged(isExtraTurn: true);
+          */
+
+          // 🔥 FIX: Play sound locally
+          _audio.play(AudioEvent.extraTurn);
           _phase = GamePhase.waitingForDice;
           movingPieceId = null;
           notifyListeners();
@@ -688,8 +886,12 @@ import 'package:ludo_game/main.dart';
     _isWaitingForAck  = false;
     movingPieceId     = null;
     _lastProcessedRollId = '';
+    
+    // 🔥 Lock everything during turn calculation
+    _isAnimating = true;
 
     _phase               = GamePhase.waitingForDice;
+// ...
 
     if (players.isEmpty) return;
 
@@ -716,11 +918,15 @@ import 'package:ludo_game/main.dart';
 
     _phase = GamePhase.waitingForDice;
     debugPrint('🔄 [_endTurn] END - New phase: $_phase, new currentPlayer: ${currentPlayer?.name}');
+    
+    // 🔥 Unlock after turn is fully switched
+    _isAnimating = false;
     notifyListeners();
     // _emitTurnChanged(isExtraTurn: false);
     Future.delayed(const Duration(milliseconds: 100), () {
       if (_disposed) return;
       _emitTurnChanged(isExtraTurn: false);
+      _triggerBotTurnIfNeeded();
     });
   }
 
@@ -910,6 +1116,8 @@ import 'package:ludo_game/main.dart';
     _audio.playBgMusic();
     _setState(OnlineProviderState.playing);
     debugPrint('🎮 Countdown finished! Game started. My turn: $isMyTurn');
+    
+    _triggerBotTurnIfNeeded();
   }
 
 
@@ -1051,9 +1259,17 @@ import 'package:ludo_game/main.dart';
     final map         = _toMap(data); if (map == null) return;
     final newIndex    = map['currentPlayerIndex'] as int?  ?? 0;
     final isExtraTurn = map['isExtraTurn']        as bool? ?? false;
+    final fromPlayerId = map['playerId']         as String? ?? '';
     
     if (newIndex < 0 || newIndex >= players.length) {
       debugPrint('⚠️ Invalid currentPlayerIndex: $newIndex — ignored');
+      return;
+    }
+
+    // 🔥 FIX: Ignore our own turn-changed broadcast to avoid phase resets
+    if (fromPlayerId == localPlayer?.id) {
+      debugPrint("⏭️ [OWN TURN BROADCAST] Ignoring to prevent phase reset | extra: $isExtraTurn");
+      _isWaitingForAck = false;
       return;
     }
     
@@ -1066,9 +1282,20 @@ import 'package:ludo_game/main.dart';
       return;
     }
 
+    /* OLD CODE:
+    if (_isAnimating || _phase == GamePhase.diceRolling || _phase == GamePhase.movingPiece) {
+      debugPrint("⏳ Delaying turn change (animation running)");
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (_disposed) return;
+        _onRemoteTurnChanged(data, retryCount + 1);
+      });
+      return;
+    }
+    */
+
     /// 🔥 NEVER IGNORE → DELAY INSTEAD
     if (_isAnimating || _phase == GamePhase.diceRolling || _phase == GamePhase.movingPiece) {
-      debugPrint("⏳ Delaying turn change (animation running) | Retry: $retryCount");
+      debugPrint("⏳ Delaying turn change (animation running) | Retry: $retryCount | Phase: $_phase");
       Future.delayed(const Duration(milliseconds: 500), () {
         if (_disposed) return;
         _onRemoteTurnChanged(data, retryCount + 1);
@@ -1079,24 +1306,83 @@ import 'package:ludo_game/main.dart';
     debugPrint('🔄 Turn → ${currentPlayer?.name} | My turn: $isMyTurn');
   }
 
-    void _applyTurnChange(int newIndex, bool isExtraTurn) {
-      final isSamePlayer = newIndex == _currentPlayerIndex;
+  void _applyTurnChange(int newIndex, bool isExtraTurn) {
+    /* OLD CODE: ... */
+    final isSamePlayer = (newIndex == _currentPlayerIndex);
+    _currentPlayerIndex = newIndex;
+    _isWaitingForAck = false;
+    movingPieceId = null;
 
-      _currentPlayerIndex = newIndex;
-      // _diceValue = 0;
-      _isWaitingForAck = false;
-
-      movingPieceId = null;
+    if (!isSamePlayer || _phase == GamePhase.waitingForDice || _phase == GamePhase.selectingPiece) {
       _phase = GamePhase.waitingForDice;
+    }
 
-      if (isExtraTurn) {
-        _audio.play(AudioEvent.extraTurn);
-      }
+    if (isExtraTurn) {
+      _audio.play(AudioEvent.extraTurn);
+    }
+    
+    // 🔥 TIMER COMMENTED FOR NOW
+    // _startTurnTimer();
 
-      debugPrint('🔄 Turn Applied → ${currentPlayer?.name} | My turn: $isMyTurn');
+    debugPrint('🔄 Turn Applied → ${currentPlayer?.name} | My turn: $isMyTurn | Phase: $_phase');
+    notifyListeners();
+  }
 
+    /* ── TIMER LOGIC COMMENTED ──
+    void _startTurnTimer() {
+      _turnCountdown?.cancel();
+      _remainingTime = turnTimeLimit;
+      
+      if (_phase == GamePhase.gameOver) return;
+
+      _turnCountdown = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (_remainingTime > 0) {
+          _remainingTime--;
+          notifyListeners();
+        } else {
+          _handleTurnTimeout();
+        }
+      });
+    }
+
+    void _stopTurnTimer() {
+      _turnCountdown?.cancel();
       notifyListeners();
     }
+
+    void _handleTurnTimeout() {
+      _stopTurnTimer();
+      if (currentPlayer == null) return;
+      
+      final pid = currentPlayer!.id;
+      _missedChancesMap[pid] = (_missedChancesMap[pid] ?? 0) + 1;
+      notifyListeners();
+
+      if ((_missedChancesMap[pid] ?? 0) >= 3) {
+        debugPrint('🚨 $pid eliminated due to inactivity');
+        leaveRoom(pid); // Eliminate
+        return;
+      }
+
+      if (isMyTurn) {
+        debugPrint('🤖 Timeout! Auto-playing for local player...');
+        if (_phase == GamePhase.waitingForDice) {
+          rollDice();
+        } else if (_phase == GamePhase.selectingPiece) {
+          final pieces = _getValidPieces();
+          if (pieces.isNotEmpty) {
+             // Move the piece that is furthest ahead
+             pieces.sort((a, b) => b.position.compareTo(a.position));
+             movePiece(pieces.first);
+          } else {
+             _endTurn();
+          }
+        } else {
+          _endTurn();
+        }
+      }
+    }
+    */
 
 
   void _onRemoteNoValidMoves(dynamic data) {
