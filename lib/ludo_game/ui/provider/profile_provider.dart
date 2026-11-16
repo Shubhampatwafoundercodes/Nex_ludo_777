@@ -24,6 +24,7 @@ class ProfileProvider extends ChangeNotifier {
   List<BetValueModel>? _betValueModel;
   List<GetCoinValueModel>? _getCoinsValueModel;
   bool _betLoading = false;
+  bool _addCoinLoading = false;
 
   // ═════════════════════════════════════════
   //  GETTERS — Profile
@@ -33,7 +34,7 @@ class ProfileProvider extends ChangeNotifier {
 
   // Common shortcuts
   String get userId => _profile?.id?.toString() ?? '';
-  String get userName => _profile?.username ?? 'Ludo King';
+  String get userName => _profile?.username ?? 'Ludo For All';
   String get userMobile => _profile?.mobile ?? '';
   String get userPhone => userMobile.isNotEmpty ? '+91 $userMobile' : '';
   dynamic get coins => _profile?.coins ?? 0;
@@ -83,6 +84,7 @@ class ProfileProvider extends ChangeNotifier {
   List<BetValueModel>? get betValueModel => _betValueModel;
   List<GetCoinValueModel>? get getCoinsValueModel => _getCoinsValueModel;
   bool get betLoading => _betLoading;
+  bool get addCoinLoading => _addCoinLoading;
 
   // ═════════════════════════════════════════
   //  FETCH PROFILE
@@ -135,7 +137,7 @@ class ProfileProvider extends ChangeNotifier {
   }
 
   // ═════════════════════════════════════════
-  //  COIN PACKS
+  //  COIN PACKS & ADD COINS
   // ═════════════════════════════════════════
   Future<void> fetchCoinPacks() async {
     _betLoading = true;
@@ -159,6 +161,39 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<bool> addCoins(String amount) async {
+    if (amount.isEmpty) return false;
+    _addCoinLoading = true;
+    notifyListeners();
+
+    try {
+      final parsedCoins = int.tryParse(amount) ?? 0;
+      final currentUserId = int.tryParse(userId) ?? 1;
+
+      final body = {
+        "user_id": currentUserId,
+        "coins": parsedCoins,
+        "description": "Added coins via wallet",
+      };
+
+      final response = await _repo.addCoinsApi(body);
+
+      if (response.isSuccess) {
+        await fetchProfile();
+        // await fetchTransactionHistory(reset: true);
+        _addCoinLoading = false;
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      if (kDebugMode) print('addCoins error: $e');
+    }
+
+    _addCoinLoading = false;
+    notifyListeners();
+    return false;
+  }
+
   Future<void> getCoinValueApi() async {
     _betLoading = true;
     notifyListeners();
@@ -180,20 +215,18 @@ class ProfileProvider extends ChangeNotifier {
     _betLoading = false;
     notifyListeners();
   }
+
   // ═════════════════════════════════════════
   //  LOCAL COIN UPDATE
-
   // ═════════════════════════════════════════
   void updateCoinsLocally(int newCoins) {
     if (_profile == null) return;
-    // _profile!.data!.coins = newCoins;
     notifyListeners();
   }
 
   // ═════════════════════════════════════════
   //  CLEAR — Logout pe call karo
   // ═════════════════════════════════════════
-
   void clear() {
     _profile = null;
     _editSuccess = false;
@@ -209,7 +242,7 @@ class ProfileProvider extends ChangeNotifier {
   bool _txLoading = false;
   bool get txLoading => _txLoading;
 
-  bool _txHasMore = true; // aur pages hain?
+  bool _txHasMore = true;
   bool get txHasMore => _txHasMore;
 
   int _txCurrentPage = 1;
@@ -233,8 +266,6 @@ class ProfileProvider extends ChangeNotifier {
         page: _txCurrentPage.toString(),
         limit: _txLimit.toString(),
       );
-      print(response.data?.transactions.length);
-      print(response);
 
       if (response.isSuccess && response.data != null) {
         final newData = response.data!;
@@ -260,11 +291,70 @@ class ProfileProvider extends ChangeNotifier {
         if (kDebugMode) print('TX Error: ${response.message}');
       }
     } catch (e) {
-      // Isse aapko exact line mil jayegi console mein
       if (kDebugMode) print('fetchTransactionHistory error: $e');
     } finally {
       _txLoading = false;
       notifyListeners();
     }
+  }
+
+  // ── Settings / Legal State ──
+  String _privacyPolicy = '';
+  String get privacyPolicy => _parseHtml(_privacyPolicy);
+
+  String _termsConditions = '';
+  String get termsConditions => _parseHtml(_termsConditions);
+
+  String _childSafety = '';
+  String get childSafety => _parseHtml(_childSafety);
+
+  String _virtualCoinPolicy = '';
+  String get virtualCoinPolicy => _parseHtml(_virtualCoinPolicy);
+
+  String _accountDeletionPolicy = '';
+  String get accountDeletionPolicy => _parseHtml(_accountDeletionPolicy);
+
+  String _disclaimer = '';
+  String get disclaimer => _parseHtml(_disclaimer);
+
+  bool _settingsLoading = false;
+  bool get settingsLoading => _settingsLoading;
+
+  Future<void> fetchSettings() async {
+    if (_privacyPolicy.isNotEmpty && _termsConditions.isNotEmpty) return;
+    _settingsLoading = true;
+    notifyListeners();
+
+    try {
+      final response = await _repo.getAllSettingsApi();
+      if (response.isSuccess && response.data != null) {
+        final resData = response.data;
+        final map = resData is Map ? resData['data'] ?? resData : null;
+        if (map is Map) {
+          _privacyPolicy = map['privacy_policy']?.toString() ?? '';
+          _termsConditions = map['terms_conditions']?.toString() ?? '';
+          _childSafety = map['child_safety']?.toString() ?? '';
+          _virtualCoinPolicy = map['virtual_coin_policy']?.toString() ?? '';
+          _accountDeletionPolicy = map['account_deletion_policy']?.toString() ?? '';
+          _disclaimer = map['disclaimer']?.toString() ?? '';
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) print('fetchSettings error: $e');
+    }
+
+    _settingsLoading = false;
+    notifyListeners();
+  }
+
+  String _parseHtml(String htmlString) {
+    if (htmlString.isEmpty) return '';
+    final exp = RegExp(r'<[^>]*>', multiLine: true, caseSensitive: true);
+    return htmlString
+        .replaceAll(exp, '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>');
   }
 }

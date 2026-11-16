@@ -130,4 +130,41 @@ class AuthRepository{
     }
   }
 
+  Future<ApiResponse<dynamic>> addCoinsApi(dynamic data) async {
+    try {
+      final response = await _apiServices.getPostApiResponse(
+        ApiUrls.addCoinsUrl,
+        data,
+      );
+
+      return ApiResponse.fromMap(
+        response.data,
+        response.statusCode,
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error during addCoinsApi: $e');
+      }
+      rethrow;
+    }
+  }
+
+  Future<ApiResponse<dynamic>> getAllSettingsApi() async {
+    try {
+      final response = await _apiServices.getGetApiResponse(
+        ApiUrls.getAllSettingsUrl,
+      );
+
+      return ApiResponse.fromMap(
+        response.data,
+        response.statusCode,
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error during getAllSettingsApi: $e');
+      }
+      rethrow;
+    }
+  }
+
 }

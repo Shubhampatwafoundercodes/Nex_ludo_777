@@ -82,7 +82,7 @@ class _OnlinePlaySheetState extends State<OnlinePlaySheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Entry amount
-                  const OnlineSheetSectionLabel(label: 'ENTRY AMOUNT'),
+                  const OnlineSheetSectionLabel(label: 'SELECT COINS'),
                   const SizedBox(height: 10),
                   OnlineSheetAmountChips(
                     selected: _selectedAmount,
@@ -148,7 +148,7 @@ class _OnlinePlaySheetState extends State<OnlinePlaySheet> {
         const SizedBox(width: 10),
         _StatChip(
           icon: '🪙',
-          label: _selectedAmount == 0 ? 'FREE' : '$_selectedAmount',
+          label: _selectedAmount == 0 ? '0' : '$_selectedAmount',
           value: 'Entry',
         ),
       ],

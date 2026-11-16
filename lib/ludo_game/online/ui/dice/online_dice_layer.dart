@@ -428,13 +428,14 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
       children: [
         if (activeMsg != null)
           Positioned(
-            top: -30,
+            top: widget.isTopSide ? cardH + 5 : -30,
             left: widget.isRightSide ? null : 10,
             right: widget.isRightSide ? 10 : null,
             child: OnlineFloatingChat(
               key: ValueKey('${widget.player.id}_$activeMsg'),
               message: activeMsg,
               color: widget.color,
+              isTopSide: widget.isTopSide,
             ),
           ),
         SizedBox(

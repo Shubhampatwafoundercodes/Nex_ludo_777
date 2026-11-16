@@ -19,19 +19,24 @@ class ConnectivityProvider extends ChangeNotifier {
   }
 
   Future<void> checkConnection() async {
+    bool online = false;
     try {
-      final result = await InternetAddress.lookup('google.com');
-      bool previousStatus = _isOnline;
-      _isOnline = result.isNotEmpty && result[0].rawAddress.isNotEmpty;
-      
-      if (previousStatus != _isOnline) {
-        notifyListeners();
-      }
+      // Lookup reliable public DNS IP directly to avoid emulator DNS resolution issues
+      final result = await InternetAddress.lookup('8.8.8.8');
+      online = result.isNotEmpty && result[0].rawAddress.isNotEmpty;
     } on SocketException catch (_) {
-      if (_isOnline) {
-        _isOnline = false;
-        notifyListeners();
+      try {
+        // Fallback to domain lookup
+        final result = await InternetAddress.lookup('google.com');
+        online = result.isNotEmpty && result[0].rawAddress.isNotEmpty;
+      } on SocketException catch (_) {
+        online = false;
       }
+    }
+
+    if (_isOnline != online) {
+      _isOnline = online;
+      notifyListeners();
     }
   }
 

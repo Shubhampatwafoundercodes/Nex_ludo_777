@@ -109,15 +109,19 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
                 Image.asset(
                   "assets/uiImage/ludo_logo.png",
-                  width: double.infinity,
+                  width: MediaQuery.of(context).size.width * 0.7,
+                  fit: BoxFit.contain,
                 ),
+                // "LUDO FOR ALL" text commented out as it's already part of the logo image artwork
+                /*
                 ConstText(text:
-                "LUDO KING",
-                    fontSize: 28,
+                "LUDO FOR ALL",
+                    fontSize: 26,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                     letterSpacing: 2,
                 ),
+                */
 
                  SizedBox(height: 10),
 

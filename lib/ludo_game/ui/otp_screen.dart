@@ -97,19 +97,22 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
 
                       // Logo
                       Assets.assets.uiImage.ludoLogo.image(
-                        width: screenWidth * 0.35,
-                        height: screenHeight * 0.13,
+                        width: screenWidth * 0.45,
+                        height: screenHeight * 0.18,
                         fit: BoxFit.contain,
                       ),
+                      // "LUDO FOR ALL" text commented out as it's already part of the logo image artwork
+                      /*
                       const AnimatedShimmerText(
-                        text: "LUDO KING",
+                        text: "LUDO FOR ALL",
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 26,
+                          fontSize: 24,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 5,
+                          letterSpacing: 4,
                         ),
                       ),
+                      */
                       const SizedBox(height: 8),
 
                       Row(
@@ -302,12 +305,9 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
                             const SizedBox(height: 28),
 
                             // Verify Button
-                            auth.isLoading
-                                ? const Center(
-                                child: CircularProgressIndicator(
-                                    color: Color(0xFFFFD700)))
-                                : GameActionButton(
+                            GameActionButton(
                               text: 'Verify OTP',
+                              isLoading: auth.isLoading,
                               onTap: () => _verify(auth, user), // ✅
                             ),
 

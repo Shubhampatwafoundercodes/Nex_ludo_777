@@ -63,6 +63,7 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
     final game  = context.read<OnlineGameProvider>();
     final lobby = context.read<OnlineLobbyProvider>();
     final userId = context.read<UserProvider>().userId;
+    final profile = context.read<ProfileProvider>();
 
     void onSuccess() {
       if (!mounted) return;
@@ -82,6 +83,20 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
     }
 
     if (_tab.index == 0) {
+      final userCoins = int.tryParse(profile.coins.toString()) ?? 0;
+      if (_selectedAmount > 0 && userCoins < _selectedAmount) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: ConstText(
+            text: '❌ Insufficient coins! You need $_selectedAmount coins (You have $userCoins)',
+            color: Colors.white,
+          ),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ));
+        return;
+      }
+
       await lobby.proceed(
         type: 'create',
         gameProvider: game,
@@ -226,7 +241,7 @@ class _CreateRoomContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const OnlineSheetSectionLabel(label: 'ENTRY AMOUNT'),
+        const OnlineSheetSectionLabel(label: 'SELECT COINS'),
         const SizedBox(height: 10),
 
         // 🔥 API DATA USE

@@ -352,7 +352,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
            ConstText(text: 'Classic  ›  Entry : ',
             color: Colors.white60, fontSize: 13),
           ConstText(text:
-            widget.entryAmount > 0 ? '${widget.entryAmount}' : 'Free',
+            widget.entryAmount > 0 ? '${widget.entryAmount}' : '0',
               color: Color(0xFFFFD700),
               fontWeight: FontWeight.w800, fontSize: 13,
           ),

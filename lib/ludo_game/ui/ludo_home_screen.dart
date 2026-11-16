@@ -1,24 +1,19 @@
 // ignore_for_file: deprecated_member_use
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/offline/provider/set_up_provider.dart';
 import 'package:ludo_game/ludo_game/offline/ui/widget/play_with_computer_sheet.dart' show PlayWithComputerSheet;
 import 'package:ludo_game/ludo_game/offline/ui/widget/setup_offline_player_select_bottom_sheet.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
-import 'package:ludo_game/ludo_game/online/ui/widget/online_matchmaking_sheet.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_play_friend_sheet.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
-import 'package:ludo_game/ludo_game/shared_common_widget/animation/animation_ludo_home_screen_common.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/exit_app_bottom_sheet.dart';
+import 'package:ludo_game/ludo_game/ui/home/widgets/home_header_components.dart';
+import 'package:ludo_game/ludo_game/ui/home/widgets/home_mode_and_footer.dart';
 import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
 import 'package:ludo_game/ludo_game/ui/widget/profile_sheet.dart';
 import 'package:ludo_game/ludo_game/ui/widget/wallet_sheet.dart';
-import 'package:ludo_game/main.dart';
 import 'package:provider/provider.dart';
-
 
 class LudoHomeScreen extends StatefulWidget {
   const LudoHomeScreen({super.key});
@@ -28,38 +23,34 @@ class LudoHomeScreen extends StatefulWidget {
 }
 
 class _LudoHomeScreenState extends State<LudoHomeScreen> {
-
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ProfileProvider>().fetchCoinPacks();
-      context.read<ProfileProvider>().getCoinValueApi();
+      if (!mounted) return;
+      final profile = context.read<ProfileProvider>();
+      if (profile.betValueModel == null || profile.betValueModel!.isEmpty) {
+        profile.fetchCoinPacks();
+      }
+      if (profile.getCoinsValueModel == null || profile.getCoinsValueModel!.isEmpty) {
+        profile.getCoinValueApi();
+      }
+      profile.fetchSettings();
     });
   }
 
-
-  final List<_CardData> _cards = [
-    // _CardData(
-    //   label: 'Play Online',
-    //   imagePath: 'assets/uiImage/four.png',
-    //   accentColor: const Color(0xFF2255DD),
-    // ),
-
-    _CardData(
+  final List<CardData> _cards = [
+    CardData(
       label: 'Play Friends',
       imagePath: 'assets/uiImage/four.png',
       accentColor: const Color(0xFF4CAF50),
     ),
-
-    _CardData(
+    CardData(
       label: 'Play Offline',
       imagePath: 'assets/uiImage/one.png',
       accentColor: const Color(0xFFFFB300),
     ),
-
-    _CardData(
+    CardData(
       label: 'Play Computer',
       imagePath: 'assets/uiImage/four.png',
       accentColor: const Color(0xFFEA55FF),
@@ -74,49 +65,54 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
     '👑  Amit reached King rank!',
   ];
 
+  bool _isNavigating = false;
+
+  void _safeNavigate(VoidCallback action) {
+    if (_isNavigating) return;
+    _isNavigating = true;
+    action();
+    Future.delayed(const Duration(milliseconds: 600), () {
+      if (mounted) _isNavigating = false;
+    });
+  }
+
   void _onCardTap(BuildContext context, int index) {
-    if (index == 0) {
-    //   // Play Online (Random Matchmaking)
-    //   showModalBottomSheet(
-    //     context: context,
-    //     isScrollControlled: true,
-    //     backgroundColor: Colors.transparent,
-    //     builder: (_) => const OnlineMatchmakingSheet(),
-    //   );
-    // } else if (index == 1) {
-      // Play Friends
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => ChangeNotifierProvider.value(
-          value: context.read<OnlineGameProvider>(),
-          child: const OnlineFriendsSheet(),
-        ),
-      );
-    } else if (index == 1) {
-      // Offline
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => ChangeNotifierProvider.value(
-          value: context.read<SetupProvider>(),
-          child: const SetupOfflinePlayerSelectBottomSheet(gameMode: GameMode.offline),
-        ),
-      );
-    } else if (index == 2) {
-      // Computer
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => ChangeNotifierProvider.value(
-          value: context.read<SetupProvider>(),
-          child: const PlayWithComputerSheet(),
-        ),
-      );
-    }
+    _safeNavigate(() {
+      if (index == 0) {
+        // Play Friends
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => ChangeNotifierProvider.value(
+            value: context.read<OnlineGameProvider>(),
+            child: const OnlineFriendsSheet(),
+          ),
+        );
+      } else if (index == 1) {
+        // Offline
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => ChangeNotifierProvider.value(
+            value: context.read<SetupProvider>(),
+            child: const SetupOfflinePlayerSelectBottomSheet(gameMode: GameMode.offline),
+          ),
+        );
+      } else if (index == 2) {
+        // Computer
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => ChangeNotifierProvider.value(
+            value: context.read<SetupProvider>(),
+            child: const PlayWithComputerSheet(),
+          ),
+        );
+      }
+    });
   }
 
   void _showExitSheet() {
@@ -130,15 +126,12 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final size=MediaQuery.of(context).size;
-    final profileProvider=Provider.of<ProfileProvider>(context);
+    final profileProvider = Provider.of<ProfileProvider>(context);
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-
         if (didPop) return;
-        /// exit popup
         _showExitSheet();
       },
       child: Scaffold(
@@ -152,85 +145,45 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
           child: SafeArea(
             child: Column(
               children: [
-
-
-                _buildTopBar(),
-
-                // ── HEADER: Crown + LUDO KING title ──
-                _buildHeader(),
-
-                _buildStatsRow(size,profileProvider),
-
-                SizedBox(height: screenHeight*0.011),
-
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 3,
-                                height: 16,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFD700),
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              ConstText(text:
-                                'CHOOSE YOUR MODE',
-                                  color: Colors.white.withAlpha(160),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 2,
-                              ),
-                            ],
-                          ),
-                        ),
-                         SizedBox(height: screenHeight*0.013),
-
-
-                        Expanded(
-                          child: GridView.count(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 20,
-                            mainAxisSpacing: 20,
-                            physics: const NeverScrollableScrollPhysics(),
-                            children: List.generate(_cards.length, (i) {
-                              return AnimatedFloat(
-                                // animation: _floatAnims[i],
-                                // builder: (context, child) => Transform.translate(
-                                //   offset: Offset(0, _floatAnims[i].value),
-                                //   child: child,
-                                // ),
-                                child: ModeCard(
-                                  label:  _cards[i].label,
-                                  imagePath:  _cards[i].imagePath,
-                                  accentColor: _cards[i].accentColor,
-                                  onTap: () => _onCardTap(context, i),
-                                ),
-                              );
-                            }),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                // ── Top Bar (Profile & Wallet) ──
+                HomeTopBar(
+                  onSafeNavigateProfile: () => _safeNavigate(() {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                    );
+                  }),
+                  onSafeNavigateWallet: () => _safeNavigate(() {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const WalletScreen()),
+                    );
+                  }),
                 ),
 
-                // ── TICKER ──
-                _buildTicker(size),
+                // ── Header (Logo & Dice) ──
+                const HomeHeader(),
 
-                SizedBox(height: screenHeight*0.013),
+                // ── Stats Row ──
+                HomeStatsRow(profile: profileProvider),
 
-                // ── BOTTOM BAR: Version + decorative ──
-                _buildBottomBar(),
+                const SizedBox(height: 10),
 
-                SizedBox(height: screenHeight*0.013),
+                // ── Mode Cards Grid ──
+                HomeModeGrid(
+                  cards: _cards,
+                  onCardTap: (i) => _onCardTap(context, i),
+                ),
+
+                // ── Ticker ──
+                HomeTicker(tickers: _tickers),
+
+                const SizedBox(height: 12),
+
+                // ── Bottom Bar ──
+                const HomeBottomBar(),
+
+                const SizedBox(height: 12),
               ],
             ),
           ),
@@ -238,490 +191,4 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
       ),
     );
   }
-
-  // ────────────────────────────────────────────
-  // HEADER
-  // ────────────────────────────────────────────
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-      child: Column(
-        children: [
-          // Logo image
-          Image.asset(
-            'assets/uiImage/ludo_logo.png',
-            width: screenWidth * 0.28,
-            height: screenHeight*0.1,
-            fit: BoxFit.fill,
-          ),
-          const AnimatedShimmerText(
-            text: "LUDO KING",
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 28,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 5,
-            ),
-          ),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _dot(4, const Color(0xFFFFD700).withAlpha(80)),
-              const SizedBox(width: 4),
-              _dot(6, const Color(0xFFFFD700)),
-              const SizedBox(width: 4),
-              AnimatedRotationWidget(
-                child: const ConstText(
-                  text: '🎲',
-                  fontSize: 30,
-                ),
-              ),
-              const SizedBox(width: 4),
-              _dot(6, const Color(0xFFFFD700)),
-              const SizedBox(width: 4),
-              _dot(4, const Color(0xFFFFD700).withAlpha(80)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _dot(double size, Color color) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-    );
-  }
-  // ────────────────────────────────────────────
-  // STATS ROW
-  // ────────────────────────────────────────────
-  Widget _buildStatsRow(Size size, ProfileProvider profile) {
-    final stats = [
-      {'icon': '🎮', 'label': 'Games', 'value': '${profile.gamesPlayed}'},
-      {'icon': '👥', 'label': 'Lost', 'value': '${profile.gamesLost ?? 0}'},
-      {'icon': '🏆', 'label': 'Wins', 'value': '${profile.gamesWon}'},
-      {'icon': '⭐', 'label': 'Level', 'value': 'Lv. ${profile.level ?? 1}'},
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.35),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.1),
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: stats.map((stat) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstText(text: stat['icon']!, fontSize: 18),
-                const SizedBox(height: 2),
-                ConstText(
-                  text: stat['value']!,
-                  color: const Color(0xFFFFD700),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.5,
-                ),
-                ConstText(
-                  text: stat['label']!,
-                  color: Colors.white.withAlpha(90),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                ),
-              ],
-            );
-          }).toList(),
-        ),
-      ),
-    );
-  }  // ────────────────────────────────────────────
-  // TICKER
-  // ────────────────────────────────────────────
-  Widget _buildTicker(Size size) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.black.withAlpha(80),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: const Color(0xFFFFD700).withAlpha(50),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        children: [
-          // LIVE badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFD700),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child:  ConstText(text:
-              'LIVE',
-                color: Colors.black,
-                fontSize: 9,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1,
-            ),
-          ),
-          const SizedBox(width: 10),
-
-          Expanded(
-            child:AutoTicker(  messages: _tickers, style:  TextStyle(
-              color: Colors.white.withAlpha(200),
-              fontSize: 12,
-            ),)
-
-          ),
-        ],
-      ),
-    );
-  }
-  // ────────────────────────────────────────────
-  // BOTTOM BAR
-  // ────────────────────────────────────────────
-  Widget _buildBottomBar() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          ConstText(text:
-            'v1.0.0',
-              color: Colors.white.withAlpha(120),
-              fontSize: 11,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 30.0),
-            child: Row(
-              children: [
-                _colorDot(const Color(0xFFE53935)),
-                const SizedBox(width: 4),
-                _colorDot(const Color(0xFF43A047)),
-                const SizedBox(width: 4),
-                _colorDot(const Color(0xFF1E88E5)),
-                const SizedBox(width: 4),
-                _colorDot(const Color(0xFFFDD835)),
-              ],
-            ),
-          ),
-          ConstText(text:
-            'Made with ❤️',
-              color: Colors.white.withAlpha(120),
-              fontSize: 11,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return Consumer<ProfileProvider>(
-      builder: (context, auth, _) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-
-              // ── Profile pill ──
-              GestureDetector(
-                onTap: (){
-
-                  Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const ProfileScreen()));
-
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.45),
-                    borderRadius: BorderRadius.circular(40),
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.15),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFFFD700).withOpacity(0.2),
-                          border: Border.all(
-                            color: const Color(0xFFFFD700).withOpacity(0.6),
-                            width: 1.5,
-                          ),
-                        ),
-                        child:  ClipOval(
-                  child: auth.currentAvatarUrl.isNotEmpty
-                  ? CachedNetworkImage(
-                    imageUrl: auth.currentAvatarUrl,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => const Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Color(0xFFFFD700),
-                      ),
-                    ),
-                    errorWidget: (_, __, ___) => const Icon(
-                      Icons.person,
-                      color: Colors.white54,
-                      size: 32,
-                    ),
-                  )
-                      : const Icon(
-                  Icons.person,
-                  color: Colors.white54,
-                  size: 32,
-                ),
-          ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ConstText(
-                            text: auth.userName.split(' ').first, // ✅
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          ConstText(
-                            text: '${auth.gamesWon}/${auth.gamesPlayed} wins', // ✅
-                            color: Colors.white.withAlpha(140),
-                            fontSize: 10,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(width: 6),
-                      Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: Colors.white.withAlpha(160),
-                        size: 16,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // ── Wallet pill ──
-              GestureDetector(
-                onTap: (){
-
-
-                  Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const WalletScreen()));
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.45),
-                    borderRadius: BorderRadius.circular(40),
-                    border: Border.all(
-                      color: const Color(0xFFFFD700).withOpacity(0.35),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFFFD700).withOpacity(0.2),
-                        ),
-                        child: const Center(
-                          child: Text('🪙', style: TextStyle(fontSize: 15)),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ConstText(
-                            text: '${auth.coins}',
-                            color: const Color(0xFFFFD700),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                          ),
-                          ConstText(
-                            text: 'coins',
-                            color: Colors.white.withAlpha(140),
-                            fontSize: 10,
-                            letterHeight: 0,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        width: 20,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFFFD700).withOpacity(0.25),
-                        ),
-                        child: const Icon(
-                          Icons.add,
-                          color: Color(0xFFFFD700),
-                          size: 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _colorDot(Color color) {
-    return Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color,
-        boxShadow: [BoxShadow(color: color.withOpacity(0.6), blurRadius: 4)],
-      ),
-    );
-  }
-
 }
-
-
-
-
-
-
-class _CardData {
-  final String label;
-  final String imagePath;
-  final Color accentColor;
-  const _CardData({
-    required this.label,
-    required this.imagePath,
-    required this.accentColor,
-  });
-}
-
-class ModeCard extends StatelessWidget {
-  final String label;
-  final String imagePath;
-  final Color accentColor;
-  final VoidCallback onTap;
-
-  const ModeCard({
-    super.key,
-    required this.label,
-    required this.imagePath,
-    required this.accentColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return PremiumPressEffect(
-      glowColor: accentColor,
-      onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    accentColor.withAlpha(60),
-                    Colors.black.withAlpha(140),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 28,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
-                child: Image.asset(
-                  imagePath,
-                  fit: BoxFit.contain,
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 9,horizontal: 12),
-                color: accentColor.withAlpha(50),
-                child: Center(
-                  child: ConstText(text:
-                    label.toUpperCase(),
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                    maxLine: 1,
-                    overflow: TextOverflow.ellipsis,
-
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

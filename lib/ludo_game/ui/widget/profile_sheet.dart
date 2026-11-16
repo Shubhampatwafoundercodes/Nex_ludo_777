@@ -1,476 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/ui/login_screen.dart';
 import 'package:ludo_game/ludo_game/ui/provider/auth_provider.dart';
 import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
 import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
+import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
-
-// class ProfileSheet extends StatefulWidget {
-//   const ProfileSheet({super.key});
-//
-//   @override
-//   State<ProfileSheet> createState() => _ProfileSheetState();
-// }
-//
-// class _ProfileSheetState extends State<ProfileSheet> {
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return Consumer<ProfileProvider>(
-//       builder: (ctx, profile, _) {
-//
-//         if (profile.profileLoading) {
-//           return const SizedBox(
-//             height: 300,
-//             child: Center(
-//               child: CircularProgressIndicator(color: Color(0xFFFFD700)),
-//             ),
-//           );
-//         }
-//
-//         return Container(
-//           decoration: BoxDecoration(
-//             color: const Color(0xFF1A1A2E),
-//             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-//             border: Border.all(color: Colors.white.withOpacity(0.1)),
-//           ),
-//           child: SafeArea(
-//             child: Padding(
-//               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-//               child: Column(
-//                 mainAxisSize: MainAxisSize.min,
-//                 children: [
-//
-//                   _handle(),
-//                   const SizedBox(height: 20),
-//
-//                   // ── Avatar + Name + Phone ──
-//                   Row(
-//                     children: [
-//                       Container(
-//                         width: 64,
-//                         height: 64,
-//                         decoration: BoxDecoration(
-//                           shape: BoxShape.circle,
-//                           color: const Color(0xFFFFD700).withOpacity(0.15),
-//                           border: Border.all(
-//                             color: const Color(0xFFFFD700).withOpacity(0.5),
-//                             width: 2,
-//                           ),
-//                         ),
-//                         child: ClipOval(
-//                           child: profile.currentAvatarUrl.isNotEmpty
-//                               ? CachedNetworkImage(
-//                             imageUrl: profile.currentAvatarUrl,
-//                             fit: BoxFit.cover,
-//                             placeholder: (_, __) => const Center(
-//                               child: CircularProgressIndicator(
-//                                 strokeWidth: 2,
-//                                 color: Color(0xFFFFD700),
-//                               ),
-//                             ),
-//                             errorWidget: (_, __, ___) => const Icon(
-//                               Icons.person,
-//                               color: Colors.white54,
-//                               size: 32,
-//                             ),
-//                           )
-//                               : const Icon(
-//                             Icons.person,
-//                             color: Colors.white54,
-//                             size: 32,
-//                           ),
-//                         ),
-//                       ),
-//
-//                       const SizedBox(width: 16),
-//                       Expanded(
-//                         child: Column(
-//                           crossAxisAlignment: CrossAxisAlignment.start,
-//                           children: [
-//                             ConstText(
-//                               text: profile.userName,
-//                               color: Colors.white,
-//                               fontSize: 18,
-//                               fontWeight: FontWeight.w800,
-//                             ),
-//                             const SizedBox(height: 4),
-//                             ConstText(
-//                               text: profile.userPhone,
-//                               color: Colors.white.withAlpha(140),
-//                               fontSize: 13,
-//                             ),
-//                           ],
-//                         ),
-//                       ),
-//                       GestureDetector(
-//                         onTap: () => _showEditNameDialog(context, profile),
-//                         child: Container(
-//                           padding: const EdgeInsets.all(8),
-//                           decoration: BoxDecoration(
-//                             color: Colors.white.withOpacity(0.08),
-//                             borderRadius: BorderRadius.circular(10),
-//                             border: Border.all(
-//                                 color: Colors.white.withOpacity(0.15)),
-//                           ),
-//                           child: const Icon(Icons.edit_outlined,
-//                               color: Colors.white, size: 18),
-//                         ),
-//                       ),
-//                     ],
-//                   ),
-//
-//                   const SizedBox(height: 20),
-//
-//                   // ── Stats ──
-//                   Container(
-//                     padding: const EdgeInsets.symmetric(
-//                         vertical: 14, horizontal: 8),
-//                     decoration: BoxDecoration(
-//                       color: Colors.white.withOpacity(0.05),
-//                       borderRadius: BorderRadius.circular(14),
-//                       border:
-//                       Border.all(color: Colors.white.withOpacity(0.08)),
-//                     ),
-//                     child: Row(
-//                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-//                       children: [
-//                         _statCell('🎮', '${profile.gamesPlayed}', 'Played'),
-//                         _dividerV(),
-//                         _statCell('🏆', '${profile.gamesWon}', 'Won'),
-//                         _dividerV(),
-//                         _statCell('💔', '${profile.gamesLost}', 'Lost'),
-//                         _dividerV(),
-//                         _statCell('📊', profile.winRate, 'Win rate'),
-//                       ],
-//                     ),
-//                   ),
-//
-//                   const SizedBox(height: 16),
-//
-//                   // ── Avatar picker — API list ──
-//                   Align(
-//                     alignment: Alignment.centerLeft,
-//                     child: ConstText(
-//                       text: 'Choose avatar',
-//                       color: Colors.white.withAlpha(160),
-//                       fontSize: 12,
-//                       fontWeight: FontWeight.w600,
-//                       letterSpacing: 0.5,
-//                     ),
-//                   ),
-//                   const SizedBox(height: 10),
-//
-//                   SizedBox(
-//                     height: 70,
-//                     child: profile.apiAvatars.isEmpty
-//                         ? const SizedBox()
-//                         : ListView.separated(
-//                       scrollDirection: Axis.horizontal,
-//                       itemCount: profile.apiAvatars.length,
-//                       separatorBuilder: (_, __) =>
-//                       const SizedBox(width: 10),
-//                       itemBuilder: (_, i) {
-//                         final av = profile.apiAvatars[i];
-//                         final isSelected = profile.selectedAvatar?.id == av.id;
-//                         final imgUrl = profile.avatarUrl(av.avatar);
-//                         print(imgUrl);
-//
-//                         return GestureDetector(
-//                           onTap: () =>
-//                               profile.selectAvatarLocally(av),
-//                           child: Column(
-//                             children: [
-//                               AnimatedContainer(
-//                                 duration:
-//                                 const Duration(milliseconds: 200),
-//                                 width: 48,
-//                                 height: 48,
-//                                 decoration: BoxDecoration(
-//                                   shape: BoxShape.circle,
-//                                   border: Border.all(
-//                                     color: isSelected
-//                                         ? const Color(0xFFFFD700)
-//                                         : Colors.white.withOpacity(0.15),
-//                                     width: isSelected ? 2.5 : 1,
-//                                   ),
-//                                   boxShadow: isSelected
-//                                       ? [
-//                                     BoxShadow(
-//                                       color: const Color(0xFFFFD700)
-//                                           .withOpacity(0.4),
-//                                       blurRadius: 8,
-//                                       spreadRadius: 1,
-//                                     )
-//                                   ]
-//                                       : [],
-//                                 ),
-//                                 child: ClipOval(
-//                                   child: CachedNetworkImage(
-//                                     imageUrl: imgUrl,
-//                                     fit: BoxFit.cover,
-//                                     placeholder: (_, __) => Container(
-//                                       color: Colors.white
-//                                           .withOpacity(0.06),
-//                                     ),
-//                                     errorWidget: (_, __, ___) =>
-//                                         Container(
-//                                           color: Colors.white
-//                                               .withOpacity(0.06),
-//                                           child: const Icon(Icons.person,
-//                                               color: Colors.white38,
-//                                               size: 20),
-//                                         ),
-//                                   ),
-//                                 ),
-//                               ),
-//                               // ✅ Price badge
-//                               if ((av.price ?? 0) > 0)
-//                                 Padding(
-//                                   padding: const EdgeInsets.only(top: 3),
-//                                   child: ConstText(
-//                                     text: '${av.price}🪙',
-//                                     fontSize: 9,
-//                                     color: const Color(0xFFFFD700),
-//                                   ),
-//                                 ),
-//                             ],
-//                           ),
-//                         );
-//                       },
-//                     ),
-//                   ),
-//
-//                   const SizedBox(height: 20),
-//
-//                   // ── Update button ──
-//                   GestureDetector(
-//                     onTap: profile.editLoading
-//                         ? null
-//                         : () async {
-//                       final ok = await profile.updateProfile();
-//                       if (!context.mounted) return;
-//                       ScaffoldMessenger.of(context).showSnackBar(
-//                         SnackBar(
-//                           content: ConstText(text:ok
-//                               ? '✅ Profile updated!'
-//                               : '❌ Update failed'),
-//                           backgroundColor: ok
-//                               ? Colors.green
-//                               : Colors.redAccent,
-//                         ),
-//                       );
-//                     },
-//                     child: Container(
-//                       width: double.infinity,
-//                       padding: const EdgeInsets.symmetric(vertical: 14),
-//                       decoration: BoxDecoration(
-//                         gradient: const LinearGradient(
-//                           colors: [Color(0xFFFFD700), Color(0xFFFF8C00)],
-//                         ),
-//                         borderRadius: BorderRadius.circular(14),
-//                       ),
-//                       child: Center(
-//                         child: profile.editLoading
-//                             ? const SizedBox(
-//                           width: 20,
-//                           height: 20,
-//                           child: CircularProgressIndicator(
-//                             color: Colors.black,
-//                             strokeWidth: 2,
-//                           ),
-//                         )
-//                             : const ConstText(
-//                           text: 'Update Profile',
-//                           color: Colors.black,
-//                           fontSize: 14,
-//                           fontWeight: FontWeight.w800,
-//                         ),
-//                       ),
-//                     ),
-//                   ),
-//
-//                   const SizedBox(height: 10),
-//
-//                   // ── Logout ──
-//                   GestureDetector(
-//                     onTap: () => _confirmLogout(context),
-//                     child: Container(
-//                       width: double.infinity,
-//                       padding: const EdgeInsets.symmetric(vertical: 14),
-//                       decoration: BoxDecoration(
-//                         color: Colors.red.withOpacity(0.12),
-//                         borderRadius: BorderRadius.circular(14),
-//                         border:
-//                         Border.all(color: Colors.red.withOpacity(0.3)),
-//                       ),
-//                       child: const Row(
-//                         mainAxisAlignment: MainAxisAlignment.center,
-//                         children: [
-//                           Icon(Icons.logout_rounded,
-//                               color: Colors.redAccent, size: 18),
-//                           SizedBox(width: 8),
-//                           ConstText(
-//                             text: 'Logout',
-//                             color: Colors.redAccent,
-//                             fontSize: 14,
-//                             fontWeight: FontWeight.w700,
-//                           ),
-//                         ],
-//                       ),
-//                     ),
-//                   ),
-//                 ],
-//               ),
-//             ),
-//           ),
-//         );
-//       },
-//     );
-//   }
-//
-//   void _showEditNameDialog(BuildContext context, ProfileProvider profile) {
-//     final ctrl = TextEditingController(text: profile.userName);
-//     showDialog(
-//       context: context,
-//       builder: (_) => AlertDialog(
-//         backgroundColor: const Color(0xFF1A1A2E),
-//         shape: RoundedRectangleBorder(
-//           borderRadius: BorderRadius.circular(20),
-//           side: BorderSide(color: Colors.white.withOpacity(0.15)),
-//         ),
-//         title: const ConstText(
-//           text: '✏️ Edit Name',
-//           color: Colors.white,
-//           fontWeight: FontWeight.w800,
-//           fontSize: 16,
-//         ),
-//         content: TextField(
-//           controller: ctrl,
-//           style: const TextStyle(color: Colors.white),
-//           decoration: InputDecoration(
-//             hintText: 'Enter your name',
-//             hintStyle: TextStyle(color: Colors.white.withOpacity(0.4)),
-//             filled: true,
-//             fillColor: Colors.white.withOpacity(0.06),
-//             border: OutlineInputBorder(
-//               borderRadius: BorderRadius.circular(12),
-//               borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
-//             ),
-//             enabledBorder: OutlineInputBorder(
-//               borderRadius: BorderRadius.circular(12),
-//               borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
-//             ),
-//           ),
-//         ),
-//         actions: [
-//           TextButton(
-//             onPressed: () => Navigator.pop(context),
-//             child: const ConstText(text: 'Cancel', color: Colors.white54),
-//           ),
-//           TextButton(
-//             onPressed: () async {
-//               Navigator.pop(context);
-//               // ✅ username bhi pass karo update mein
-//               await profile.updateProfile(username: ctrl.text);
-//             },
-//             child: const ConstText(
-//               text: 'Save',
-//               color: Color(0xFFFFD700),
-//               fontWeight: FontWeight.w800,
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-//
-//   void _confirmLogout(BuildContext context) {
-//     showDialog(
-//       context: context,
-//       builder: (_) => AlertDialog(
-//         backgroundColor: const Color(0xFF1A1A2E),
-//         shape: RoundedRectangleBorder(
-//           borderRadius: BorderRadius.circular(20),
-//           side: BorderSide(color: Colors.red.withOpacity(0.3)),
-//         ),
-//         title: const ConstText(
-//           text: '👋 Logout?',
-//           color: Colors.white,
-//           fontWeight: FontWeight.w800,
-//           fontSize: 16,
-//         ),
-//         content: const ConstText(
-//           text: 'Are you sure you want to logout?',
-//           color: Colors.white60,
-//           fontSize: 13,
-//         ),
-//         actions: [
-//           TextButton(
-//             onPressed: () => Navigator.pop(context),
-//             child: const Text('Cancel',
-//                 style: TextStyle(color: Colors.white54)),
-//           ),
-//           TextButton(
-//             onPressed: () async {
-//               await context.read<UserProvider>().logout();
-//               context.read<AuthProvider>().reset();
-//               context.read<ProfileProvider>().clear();
-//               if (!context.mounted) return;
-//               Navigator.pushAndRemoveUntil(
-//                 context,
-//                 MaterialPageRoute(builder: (_) => PremiumLudoLogin()),
-//                     (_) => false,
-//               );
-//             },
-//             child: const ConstText(
-//               text: 'Logout',
-//               color: Colors.redAccent,
-//               fontWeight: FontWeight.w800,
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-//
-//   Widget _handle() => Container(
-//     width: 40,
-//     height: 4,
-//     decoration: BoxDecoration(
-//       color: Colors.white.withOpacity(0.2),
-//       borderRadius: BorderRadius.circular(2),
-//     ),
-//   );
-//
-//   Widget _statCell(String icon, String value, String label) => Column(
-//     mainAxisSize: MainAxisSize.min,
-//     children: [
-//       ConstText(text: icon, fontSize: 18),
-//       const SizedBox(height: 4),
-//       ConstText(
-//         text: value,
-//         color: const Color(0xFFFFD700),
-//         fontSize: 15,
-//         fontWeight: FontWeight.w800,
-//       ),
-//       ConstText(
-//           text: label,
-//           color: Colors.white.withAlpha(100),
-//           fontSize: 10),
-//     ],
-//   );
-//
-//   Widget _dividerV() =>
-//       Container(width: 1, height: 40, color: Colors.white.withOpacity(0.1));
-// }
-
-import 'package:flutter/services.dart';
-
-
+// ── Main Profile Screen ──
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -490,6 +29,10 @@ class _ProfileScreenState extends State<ProfileScreen>
         vsync: this, duration: const Duration(milliseconds: 600));
     _fadeAnim = CurvedAnimation(parent: _animCtrl, curve: Curves.easeOut);
     _animCtrl.forward();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<ProfileProvider>().fetchSettings();
+    });
   }
 
   @override
@@ -519,7 +62,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                   pinned: true,
                   backgroundColor: const Color(0xFF0D0D1A),
                   leading: GestureDetector(
-                    onTap: () => Navigator.pop(context),
+                    onTap: () {
+                      if (Navigator.canPop(context)) {
+                        Navigator.pop(context);
+                      } else {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (_) => const LudoHomeScreen()),
+                        );
+                      }
+                    },
                     child: Container(
                       margin: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
@@ -531,8 +83,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ),
                   ),
                   actions: [
+                    // Quick Edit Profile Action in AppBar
                     GestureDetector(
-                      onTap: () => _showEditNameDialog(context, profile),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+                      ),
                       child: Container(
                         margin: const EdgeInsets.all(8),
                         padding: const EdgeInsets.symmetric(
@@ -608,9 +164,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                             ),
                           ),
                         ),
-                        // Name + phone
+                        // Name + phone + Coins badge
                         Positioned(
-                          bottom: 16,
+                          bottom: 12,
                           left: 0,
                           right: 0,
                           child: Column(
@@ -621,11 +177,32 @@ class _ProfileScreenState extends State<ProfileScreen>
                                 fontSize: 20,
                                 fontWeight: FontWeight.w900,
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 3),
                               ConstText(
                                 text: profile.userPhone,
                                 color: Colors.white.withOpacity(0.5),
                                 fontSize: 13,
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFD700).withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: const Color(0xFFFFD700).withOpacity(0.4)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text('🪙 ', style: TextStyle(fontSize: 12)),
+                                    ConstText(
+                                      text: '${profile.coins} Coins',
+                                      color: const Color(0xFFFFD700),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
@@ -650,24 +227,95 @@ class _ProfileScreenState extends State<ProfileScreen>
 
                         const SizedBox(height: 28),
 
-                        // ── Avatar Picker ──
-                        _sectionLabel('CHOOSE AVATAR'),
+                        // ── Account Settings ──
+                        _sectionLabel('ACCOUNT SETTINGS'),
                         const SizedBox(height: 12),
-                        _AvatarPicker(profile: profile),
+                        _MenuTile(
+                          icon: Icons.edit_attributes_rounded,
+                          title: 'Edit Profile',
+                          subtitle: 'Change your name and avatar',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+                          ),
+                        ),
 
                         const SizedBox(height: 28),
 
-                        // ── Update Button ──
-                        _GoldButton(
-                          label: 'Update Profile',
-                          isLoading: profile.editLoading,
-                          onTap: () async {
-                            final ok = await profile.updateProfile();
-                            if (!context.mounted) return;
-                            _showSnack(context,
-                                ok ? '✅ Profile updated!' : '❌ Update failed',
-                                ok ? Colors.green : Colors.redAccent);
-                          },
+                        // ── GAME & LEGAL ──
+                        _sectionLabel('GAME & LEGAL'),
+                        const SizedBox(height: 12),
+                        _MenuTile(
+                          icon: Icons.sports_esports_rounded,
+                          title: 'Game Rules & Safety',
+                          subtitle: 'Child safety and game rules',
+                          onTap: () => _showInfoDialog(
+                            context,
+                            '📜 Game Rules & Safety',
+                            profile.settingsLoading
+                                ? 'Loading...'
+                                : (profile.childSafety.isNotEmpty ? profile.childSafety : 'Game rules and safety information.'),
+                          ),
+                        ),
+                        _MenuTile(
+                          icon: Icons.privacy_tip_rounded,
+                          title: 'Privacy Policy',
+                          subtitle: 'How we protect your data',
+                          onTap: () => _showInfoDialog(
+                            context,
+                            '🔒 Privacy Policy',
+                            profile.settingsLoading
+                                ? 'Loading...'
+                                : (profile.privacyPolicy.isNotEmpty ? profile.privacyPolicy : 'Privacy policy information.'),
+                          ),
+                        ),
+                        _MenuTile(
+                          icon: Icons.description_rounded,
+                          title: 'Terms & Conditions',
+                          subtitle: 'Rules and guidelines for playing',
+                          onTap: () => _showInfoDialog(
+                            context,
+                            '📄 Terms & Conditions',
+                            profile.settingsLoading
+                                ? 'Loading...'
+                                : (profile.termsConditions.isNotEmpty ? profile.termsConditions : 'Terms and conditions information.'),
+                          ),
+                        ),
+                        _MenuTile(
+                          icon: Icons.monetization_on_rounded,
+                          title: 'Virtual Coins Policy',
+                          subtitle: 'Rules regarding in-game virtual coins',
+                          onTap: () => _showInfoDialog(
+                            context,
+                            '🪙 Virtual Coins Policy',
+                            profile.settingsLoading
+                                ? 'Loading...'
+                                : (profile.virtualCoinPolicy.isNotEmpty ? profile.virtualCoinPolicy : 'Virtual coins policy information.'),
+                          ),
+                        ),
+                        _MenuTile(
+                          icon: Icons.delete_outline_rounded,
+                          title: 'Account Deletion Policy',
+                          subtitle: 'How to delete your account',
+                          onTap: () => _showInfoDialog(
+                            context,
+                            '🗑️ Account Deletion Policy',
+                            profile.settingsLoading
+                                ? 'Loading...'
+                                : (profile.accountDeletionPolicy.isNotEmpty ? profile.accountDeletionPolicy : 'Account deletion information.'),
+                          ),
+                        ),
+                        _MenuTile(
+                          icon: Icons.info_outline_rounded,
+                          title: 'Disclaimer',
+                          subtitle: 'General application disclaimer',
+                          onTap: () => _showInfoDialog(
+                            context,
+                            'ℹ️ Disclaimer',
+                            profile.settingsLoading
+                                ? 'Loading...'
+                                : (profile.disclaimer.isNotEmpty ? profile.disclaimer : 'Disclaimer information.'),
+                          ),
                         ),
 
                         const SizedBox(height: 14),
@@ -698,60 +346,36 @@ class _ProfileScreenState extends State<ProfileScreen>
     letterSpacing: 1.8,
   );
 
-  void _showEditNameDialog(BuildContext context, ProfileProvider profile) {
-    final ctrl = TextEditingController(text: profile.userName);
+  void _showInfoDialog(BuildContext context, String title, String content) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: const Color(0xFF1A1A2E),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           side: BorderSide(color: Colors.white.withOpacity(0.15)),
         ),
-        title: const ConstText(
-          text: '✏️ Edit Name',
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-          fontSize: 16,
+        title: ConstText(
+          text: title,
+          color: const Color(0xFFFFD700),
+          fontWeight: FontWeight.w900,
+          fontSize: 18,
         ),
-        content: TextField(
-          controller: ctrl,
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: 'Enter your name',
-            hintStyle: TextStyle(color: Colors.white.withOpacity(0.4)),
-            filled: true,
-            fillColor: Colors.white.withOpacity(0.06),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide:
-              BorderSide(color: Colors.white.withOpacity(0.2)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide:
-              BorderSide(color: Colors.white.withOpacity(0.15)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide:
-              const BorderSide(color: Color(0xFFFFD700), width: 1.5),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: ConstText(
+              text: content,
+              color: Colors.white70,
+              fontSize: 13,
             ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child:
-            const ConstText(text: 'Cancel', color: Colors.white54),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              await profile.updateProfile(username: ctrl.text.trim());
-            },
             child: const ConstText(
-              text: 'Save',
+              text: 'Close',
               color: Color(0xFFFFD700),
               fontWeight: FontWeight.w800,
             ),
@@ -770,13 +394,13 @@ class _ProfileScreenState extends State<ProfileScreen>
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: Colors.red.withOpacity(0.3)),
         ),
-        title:  ConstText(
+        title: const ConstText(
           text: '👋 Logout?',
           color: Colors.white,
           fontWeight: FontWeight.w800,
           fontSize: 16,
         ),
-        content:  ConstText(
+        content: const ConstText(
           text: 'Are you sure you want to logout?',
           color: Colors.white60,
           fontSize: 13,
@@ -810,15 +434,174 @@ class _ProfileScreenState extends State<ProfileScreen>
       ),
     );
   }
+}
+
+// ── Dedicated Edit Profile Screen ──
+class EditProfileScreen extends StatefulWidget {
+  const EditProfileScreen({super.key});
+
+  @override
+  State<EditProfileScreen> createState() => _EditProfileScreenState();
+}
+
+class _EditProfileScreenState extends State<EditProfileScreen> {
+  late final TextEditingController _nameCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    final profile = context.read<ProfileProvider>();
+    _nameCtrl = TextEditingController(text: profile.userName);
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    super.dispose();
+  }
 
   void _showSnack(BuildContext ctx, String msg, Color color) {
     ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-      content: ConstText(text: msg),
+      content: ConstText(text: msg, color: Colors.white),
       backgroundColor: color,
       behavior: SnackBarBehavior.floating,
-      shape:
-      RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0D0D1A),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0D0D1A),
+        elevation: 0,
+        leading: GestureDetector(
+          onTap: () => Navigator.pop(context),
+          child: Container(
+            margin: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.arrow_back_ios_new_rounded,
+                color: Colors.white, size: 18),
+          ),
+        ),
+        title: const ConstText(
+          text: '✏️ EDIT PROFILE',
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      body: Consumer<ProfileProvider>(
+        builder: (ctx, profile, _) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Avatar Preview ──
+                Center(
+                  child: Stack(
+                    children: [
+                      _AvatarWidget(
+                        url: profile.selectedAvatar != null
+                            ? profile.avatarUrl(profile.selectedAvatar?.avatar)
+                            : profile.currentAvatarUrl,
+                        size: 110,
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFFFFD700),
+                          ),
+                          child: const Icon(Icons.camera_alt_rounded,
+                              color: Colors.black, size: 16),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 32),
+
+                // ── Username Field ──
+                ConstText(
+                  text: 'DISPLAY NAME',
+                  color: Colors.white.withOpacity(0.5),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _nameCtrl,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700),
+                  decoration: InputDecoration(
+                    hintText: 'Enter your name',
+                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.3)),
+                    filled: true,
+                    fillColor: Colors.white.withOpacity(0.06),
+                    prefixIcon: const Icon(Icons.person_outline_rounded,
+                        color: Color(0xFFFFD700)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide:
+                      const BorderSide(color: Color(0xFFFFD700), width: 1.5),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 32),
+
+                // ── Choose Avatar Picker ──
+                ConstText(
+                  text: 'CHOOSE AVATAR',
+                  color: Colors.white.withOpacity(0.5),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                ),
+                const SizedBox(height: 12),
+                _AvatarPicker(profile: profile),
+
+                const SizedBox(height: 40),
+
+                // ── Save Button ──
+                _GoldButton(
+                  label: 'Save Changes',
+                  isLoading: profile.editLoading,
+                  onTap: () async {
+                    final newName = _nameCtrl.text.trim();
+                    final ok = await profile.updateProfile(username: newName);
+                    if (!context.mounted) return;
+                    if (ok) {
+                      _showSnack(context, '✅ Profile updated successfully!', Colors.green);
+                      Navigator.pop(context);
+                    } else {
+                      _showSnack(context, '❌ Failed to update profile', Colors.redAccent);
+                    }
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 
@@ -1099,6 +882,61 @@ class _DangerButton extends StatelessWidget {
               fontSize: 15,
               fontWeight: FontWeight.w800,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Menu Tile ──
+class _MenuTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _MenuTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.04),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withOpacity(0.1)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFD700).withOpacity(0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: const Color(0xFFFFD700), size: 20),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ConstText(text: title, color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+                  const SizedBox(height: 2),
+                  ConstText(text: subtitle, color: Colors.white54, fontSize: 11),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white38, size: 14),
           ],
         ),
       ),

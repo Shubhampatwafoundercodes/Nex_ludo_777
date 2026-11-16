@@ -55,7 +55,7 @@ class _OnlineMatchmakingSheetState extends State<OnlineMatchmakingSheet> {
           ),
 
           const SizedBox(height: 20),
-          const OnlineSheetSectionLabel(label: 'ENTRY AMOUNT'),
+          const OnlineSheetSectionLabel(label: 'SELECT COINS'),
           const SizedBox(height: 10),
 
           OnlineSheetAmountChips(

@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 class OnlineFloatingChat extends StatefulWidget {
   final String message;
   final Color color;
+  final bool isTopSide;
 
   const OnlineFloatingChat({
     super.key,
     required this.message,
     required this.color,
+    this.isTopSide = false,
   });
 
   @override
@@ -35,7 +37,11 @@ class _OnlineFloatingChatState extends State<OnlineFloatingChat> with SingleTick
       TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 20),
     ]).animate(_controller);
 
-    _moveUp = Tween<double>(begin: 0.0, end: -100.0).animate(
+    // Bottom players float UP (-100), Top players float DOWN (+80)
+    _moveUp = Tween<double>(
+      begin: 0.0,
+      end: widget.isTopSide ? 80.0 : -100.0,
+    ).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
     );
 

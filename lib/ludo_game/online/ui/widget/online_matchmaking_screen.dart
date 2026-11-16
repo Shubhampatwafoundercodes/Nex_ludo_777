@@ -185,7 +185,7 @@ class _OnlineMatchmakingScreenState extends State<OnlineMatchmakingScreen> with 
               ),
               const SizedBox(height: 10),
               ConstText(
-                text: "Matching for ₹${widget.entryAmount} match",
+                text: "Matching for ${widget.entryAmount} Coins match",
                 color: Colors.white60,
                 fontSize: 16,
               ),

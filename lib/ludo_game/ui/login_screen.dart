@@ -61,19 +61,22 @@ class PremiumLudoLogin extends StatelessWidget {
                         children: [
                           Image.asset(
                             'assets/uiImage/ludo_logo.png',
-                            width: screenWidth * 0.4,
-                            height: screenHeight * 0.16,
-                            fit: BoxFit.fill,
+                            width: screenWidth * 0.48,
+                            height: screenHeight * 0.22,
+                            fit: BoxFit.contain,
                           ),
+                          // "LUDO FOR ALL" text commented out as it's already part of the logo image artwork
+                          /*
                           const AnimatedShimmerText(
-                            text: "LUDO KING",
+                            text: "LUDO FOR ALL",
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 28,
+                              fontSize: 26,
                               fontWeight: FontWeight.w900,
-                              letterSpacing: 5,
+                              letterSpacing: 4,
                             ),
                           ),
+                          */
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -214,12 +217,9 @@ class PremiumLudoLogin extends StatelessWidget {
                   
                             const SizedBox(height: 24),
                   
-                            isLoading
-                                ? const Center(
-                                child: CircularProgressIndicator(
-                                    color: Color(0xFFFFD700)))
-                                : GameActionButton(
+                            GameActionButton(
                               text: "Send OTP",
+                              isLoading: isLoading,
                               onTap: () => _sendOtp(context),
                             ),
                   
