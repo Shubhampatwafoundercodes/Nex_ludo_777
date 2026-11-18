@@ -46,7 +46,7 @@ dependencies:
   shared_preferences:
   cached_network_image:
   intl:
-  agora_rtc_engine:
+  agora_rtc_engine: ^6.6.4
   permission_handler:
   fluttertoast: ^9.0.0
 
