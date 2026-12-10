@@ -2,6 +2,12 @@ enum PlayerColor { red, green, yellow , blue}
 enum PlayerType { human, bot }
 enum GameMode { offline, online }
 
+/// Mode variants for offline gameplay
+enum OfflineLudoMode {
+  classic, // all 4 pieces must reach home to win
+  quick,   // first piece to reach home wins
+}
+
 
 
 /// Represents different types of board cells

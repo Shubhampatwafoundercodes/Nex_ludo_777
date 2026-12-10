@@ -157,6 +157,9 @@
 
       final cellSize = BoardConfig.calculateCellSize(boardSize);
       final basePawnSize = BoardConfig.calculateBoardPawnSize(cellSize);
+      final stepAnimDuration = Duration(
+        milliseconds: (230 / game.gameSpeed).round(),
+      );
 
       Piece? movingPiece;
       for (final p in game.players) {
@@ -238,14 +241,15 @@
             key: ValueKey(piece.id),
             duration: piece.isBeingKilled
                 ? const Duration(milliseconds: 35)
-                : const Duration(milliseconds: 250),
-            curve: piece.isBeingKilled ? Curves.linear : Curves.easeOutBack,
+                : stepAnimDuration,
+            curve: piece.isBeingKilled ? Curves.linear : Curves.easeOutQuad,
             left: cellCenter.dx - anchor.dx + offset.dx,
             top: cellCenter.dy - anchor.dy + offset.dy,
             child: PawnWidget(
               piece: piece,
               pawnSize: pawnSize,
               isActive: isActive,
+              moveDuration: stepAnimDuration,
               pawnImagePath:
               theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
               onTap: isActive ? () => game.movePiece(piece) : null,
@@ -269,14 +273,15 @@
             key: ValueKey(piece.id),
             duration: piece.isBeingKilled
                 ? const Duration(milliseconds: 35)
-                : const Duration(milliseconds: 250),
-            curve: piece.isBeingKilled ? Curves.linear : Curves.easeOutBack,
+                : stepAnimDuration,
+            curve: piece.isBeingKilled ? Curves.linear : Curves.easeOutQuad,
             left: cellCenter.dx - anchor.dx + offset.dx,
             top: cellCenter.dy - anchor.dy + offset.dy,
             child: PawnWidget(
               piece: piece,
               pawnSize: pawnSize,
               isActive: false,
+              moveDuration: stepAnimDuration,
               pawnImagePath: theme.getPawnImage(GameHelper.homeAreaFromColor(piece.color)),
               onTap: null,
             ),

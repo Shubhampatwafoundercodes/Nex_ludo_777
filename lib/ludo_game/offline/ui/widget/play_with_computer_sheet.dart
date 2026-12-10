@@ -22,6 +22,7 @@ class PlayWithComputerSheet extends StatefulWidget {
 class _PlayWithComputerSheetState extends State<PlayWithComputerSheet> {
   BotDifficulty? _difficulty;
   int? _playerCount; // 2 or 4
+  OfflineLudoMode _selectedMode = OfflineLudoMode.classic;
 
   // ── Build players based on selection ──
   List<Player> _buildPlayers() {
@@ -85,10 +86,65 @@ class _PlayWithComputerSheetState extends State<PlayWithComputerSheet> {
     if (_difficulty == null || _playerCount == null) return;
     final players = _buildPlayers();
     Navigator.pop(context);
-    context.read<OfflineGameProvider>().startGame(players);
+    context.read<OfflineGameProvider>().startGame(players, mode: _selectedMode);
     Navigator.pushReplacement(
       context,
       CupertinoPageRoute(builder: (_) => const LudoOfflineScreen()),
+    );
+  }
+
+  Widget _buildModeOption(OfflineLudoMode mode, String title, String subtitle) {
+    final isSelected = _selectedMode == mode;
+    return GestureDetector(
+      onTap: () => setState(() => _selectedMode = mode),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: isSelected
+              ? const LinearGradient(
+                  colors: [Color(0xFF64B5F6), Color(0xFF1E88E5)],
+                )
+              : null,
+          color: isSelected ? null : Colors.white.withOpacity(0.08),
+          border: Border.all(
+            color: isSelected ? Colors.transparent : Colors.white.withOpacity(0.18),
+            width: 1.2,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF1E88E5).withOpacity(0.4),
+                    blurRadius: 8,
+                    spreadRadius: 1,
+                  ),
+                ]
+              : null,
+        ),
+        child: Column(
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.white70,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+                fontFamily: 'Poppins',
+              ),
+            ),
+            Text(
+              subtitle,
+              style: TextStyle(
+                color: isSelected ? Colors.white.withOpacity(0.9) : Colors.white38,
+                fontSize: 9,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Poppins',
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -110,6 +166,18 @@ class _PlayWithComputerSheetState extends State<PlayWithComputerSheet> {
               fontWeight: FontWeight.w900,
               letterSpacing: 1.2,
             ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // ── Mode selection ──
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildModeOption(OfflineLudoMode.classic, '🏆 Classic', '4 Pawns to Win'),
+              const SizedBox(width: 14),
+              _buildModeOption(OfflineLudoMode.quick, '⚡ Quick', '1 Pawn to Win'),
+            ],
           ),
 
           const SizedBox(height: 16),

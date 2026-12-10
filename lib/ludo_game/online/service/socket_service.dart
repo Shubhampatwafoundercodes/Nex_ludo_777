@@ -57,6 +57,7 @@ class SocketService {
       _mySocketId  = _socket!.id;
       _connectionController.add(true);
       _startPingTimer();
+      _notifyServerHealth(false);
       debugPrint('✅ Socket connected: $_mySocketId');
     });
 
@@ -64,6 +65,7 @@ class SocketService {
       _isConnected = false;
       _connectionController.add(false);
       _stopPingTimer();
+      // Don't assume server down immediately on disconnect, network could have just dropped.
       debugPrint('❌ Socket disconnected');
     });
 
@@ -71,6 +73,7 @@ class SocketService {
       _isConnected = false;
       _connectionController.add(false);
       _stopPingTimer();
+      _notifyServerHealth(true);
       debugPrint('❌ Connect error: $err');
     });
 
@@ -79,8 +82,13 @@ class SocketService {
       _mySocketId  = _socket!.id;
       _connectionController.add(true);
       _startPingTimer();
+      _notifyServerHealth(false);
       debugPrint('🔄 Reconnected: $_mySocketId');
     });
+  }
+
+  void _notifyServerHealth(bool isDown) {
+    // Left empty for now, removing Provider call to prevent issues
   }
 
   void _startPingTimer() {
@@ -111,7 +119,8 @@ class SocketService {
         required Function(dynamic ackData) callback,
         Duration timeout = const Duration(seconds: 8),
         VoidCallback? onTimeout,
-      }) {
+      })
+  {
     if (_socket == null || !_isConnected) {
       debugPrint('⚠️ Cannot emitWithAck "$event" — not connected');
       callback(null);
@@ -144,7 +153,8 @@ class SocketService {
       String event,
       dynamic data, {
         Duration timeout = const Duration(seconds: 8),
-      }) {
+      })
+  {
     final completer = Completer<dynamic>();
 
     emitWithAck(

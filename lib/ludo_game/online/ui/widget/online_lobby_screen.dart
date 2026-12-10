@@ -3,6 +3,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
+import 'package:ludo_game/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/service/agora_service.dart';
 import 'package:ludo_game/ludo_game/online/ui/ludo_online_screen.dart';
@@ -127,11 +128,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> with TickerProvid
     }
 
     if (game.errorMsg != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(game.errorMsg!),
-        backgroundColor: Colors.red.shade800,
-        behavior: SnackBarBehavior.floating,
-      ));
+      AppToast.showError(context, game.errorMsg!);
     }
   }
   @override

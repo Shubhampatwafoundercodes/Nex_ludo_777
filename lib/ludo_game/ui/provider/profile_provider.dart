@@ -17,6 +17,7 @@ class ProfileProvider extends ChangeNotifier {
   // ── Edit profile state ────────────────────
   bool _editLoading = false;
   bool _editSuccess = false;
+  String? _updateErrorMessage;
   // ── Avatar state ──────────────────────────
   bool _avatarLoading = false;
 
@@ -76,6 +77,7 @@ class ProfileProvider extends ChangeNotifier {
   // ── Edit profile getters ──────────────────
   bool get editLoading => _editLoading;
   bool get editSuccess => _editSuccess;
+  String? get updateErrorMessage => _updateErrorMessage;
 
   // ── Avatar getters ────────────────────────
   bool get avatarLoading => _avatarLoading;
@@ -112,23 +114,39 @@ class ProfileProvider extends ChangeNotifier {
 
     _editLoading = true;
     _editSuccess = false;
+    _updateErrorMessage = null;
     notifyListeners();
     try {
       final body = <String, dynamic>{'avatar_id': selectedAvatar!.id};
       if (username != null && username.trim().isNotEmpty) {
         body['username'] = username.trim();
       }
-      await _repo.updateProfileAPi(body);
-      await fetchProfile();
-      _editSuccess = true;
-      _editLoading = false;
-      notifyListeners();
-      return true;
+      final response = await _repo.updateProfileAPi(body);
+      
+      if (response.isSuccess) {
+        await fetchProfile();
+        _editSuccess = true;
+        _editLoading = false;
+        notifyListeners();
+        return true;
+      } else {
+        // Backend sent an error (like insufficient coins)
+        _updateErrorMessage = response.message;
+        _editLoading = false;
+        notifyListeners();
+        return false;
+      }
     } catch (e) {
+      _updateErrorMessage = e.toString();
       _editLoading = false;
       notifyListeners();
       return false;
     }
+  }
+
+  void resetToCurrentAvatar() {
+    _selectedAvatar = null;
+    notifyListeners();
   }
 
   void resetEditState() {

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
+import 'package:ludo_game/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
 import 'package:ludo_game/ludo_game/repo/model/buy_coins_list_model.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
@@ -417,16 +418,7 @@ class _OnlineRoomCodeBoxState extends State<OnlineRoomCodeBox> {
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) setState(() => _copied = false);
     });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Row(children: [
-        Icon(Icons.check_circle, color: Colors.white, size: 16),
-        SizedBox(width: 8),
-        ConstText(text: 'Room code copied!'),
-      ]),
-      backgroundColor: Colors.green.shade700,
-      behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 1),
-    ));
+    AppToast.showSuccess(context, 'Room code copied!');
   }
 
   // ── Share icon tap → premium bottom sheet ──
@@ -629,16 +621,7 @@ class _ShareOptionSheetState extends State<_ShareOptionSheet>
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) setState(() => _codeCopied = false);
     });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Row(children: [
-        Icon(Icons.check_circle, color: Colors.white, size: 16),
-        SizedBox(width: 8),
-        ConstText(text: 'Room code copied!'),
-      ]),
-      backgroundColor: Colors.green.shade700,
-      behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 1),
-    ));
+    AppToast.showSuccess(context, 'Room code copied!');
   }
 
   void _shareGeneral() {

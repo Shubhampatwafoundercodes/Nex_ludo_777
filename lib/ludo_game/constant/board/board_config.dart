@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
 import 'package:flutter/material.dart';
@@ -219,16 +218,16 @@ class BoardConfig {
         return Offset(x, y); // same
 
       case PlayerColor.blue:
-      // Board 90° CW — x/y swap with adjustment
-        return Offset(x - 5, y + 7);
+        // Board 90° CW
+        return Offset(x - 5, y + 2);
 
       case PlayerColor.yellow:
-      // Board 180° — minor mirror adjustment
-        return Offset(x , y + 15);
+        // Board 180°
+        return Offset(x, y + 2);
 
       case PlayerColor.green:
-      // Board 270° CW
-        return Offset(x + 6, y +7);
+        // Board 270° CW
+        return Offset(x + 5, y + 2);
 
       default:
         return Offset(x, y);

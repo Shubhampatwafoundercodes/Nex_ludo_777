@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ludo_game/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:ludo_game/ludo_game/online/service/agora_service.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
@@ -176,12 +177,7 @@ class _VoiceCallTestScreenState extends State<VoiceCallTestScreen>
   );
 
   void _snack(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: const Color(0xFF1E1E30),
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    ));
+    AppToast.showInfo(context, msg);
   }
 
   @override

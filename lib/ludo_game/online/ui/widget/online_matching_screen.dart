@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
+import 'package:ludo_game/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
 import 'package:ludo_game/ludo_game/online/ui/ludo_online_screen.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_common_widget.dart';
@@ -54,11 +55,7 @@ class _OnlineMatchmakingScreenState extends State<OnlineMatchmakingScreen>
       ));
     }
     if (game.errorMsg != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(game.errorMsg!),
-        backgroundColor: Colors.red.shade800,
-        behavior: SnackBarBehavior.floating,
-      ));
+      AppToast.showError(context, game.errorMsg!);
     }
   }
 

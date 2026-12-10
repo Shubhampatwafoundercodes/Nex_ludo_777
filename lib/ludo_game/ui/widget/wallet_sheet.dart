@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ludo_game/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
 import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
@@ -36,15 +37,6 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
   void dispose() {
     _animCtrl.dispose();
     super.dispose();
-  }
-
-  void _showSnack(BuildContext ctx, String msg, Color color) {
-    ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-      content: ConstText(text: msg, color: Colors.white),
-      backgroundColor: color,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    ));
   }
 
   @override
@@ -310,11 +302,11 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                     final success = await ctx.read<ProfileProvider>().addCoins(coins);
                     if (!dialogCtx.mounted) return;
                     Navigator.pop(dialogCtx);
-                    _showSnack(
-                      ctx,
-                      success ? '✅ Successfully added $coins coins!' : '❌ Failed to add coins',
-                      success ? Colors.green : Colors.redAccent,
-                    );
+                    if (success) {
+                      AppToast.showSuccess(ctx, 'Successfully added $coins coins!');
+                    } else {
+                      AppToast.showError(ctx, 'Failed to add coins');
+                    }
                   },
                   child: Container(
                     width: double.infinity,
@@ -409,17 +401,17 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                     onTap: profile.addCoinLoading ? null : () async {
                       final val = amountCtrl.text.trim();
                       if (val.isEmpty) {
-                        _showSnack(ctx, 'Please enter coin amount', Colors.orange);
+                        AppToast.showInfo(ctx, 'Please enter coin amount');
                         return;
                       }
                       final success = await ctx.read<ProfileProvider>().addCoins(val);
                       if (!dialogCtx.mounted) return;
                       Navigator.pop(dialogCtx);
-                      _showSnack(
-                        ctx,
-                        success ? '✅ Successfully added $val coins!' : '❌ Failed to add coins',
-                        success ? Colors.green : Colors.redAccent,
-                      );
+                      if (success) {
+                        AppToast.showSuccess(ctx, 'Successfully added $val coins!');
+                      } else {
+                        AppToast.showError(ctx, 'Failed to add coins');
+                      }
                     },
                     child: Container(
                       width: double.infinity,

@@ -1781,6 +1781,7 @@ import 'package:ludo_game/main.dart';
     movingPieceId       = null;
     _listenersRegistered = false;
     _disconnectedUserIds.clear();
+    _audio.stopBgMusic();
     _setState(OnlineProviderState.idle);
   }
 

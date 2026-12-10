@@ -7,6 +7,7 @@ import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
 import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
 import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:ludo_game/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 // ── Main Profile Screen ──
@@ -166,7 +167,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ),
                         // Name + phone + Coins badge
                         Positioned(
-                          bottom: 12,
+                          bottom: 06,
                           left: 0,
                           right: 0,
                           child: Column(
@@ -177,13 +178,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                                 fontSize: 20,
                                 fontWeight: FontWeight.w900,
                               ),
-                              const SizedBox(height: 3),
+                              const SizedBox(height: 2),
                               ConstText(
                                 text: profile.userPhone,
                                 color: Colors.white.withOpacity(0.5),
                                 fontSize: 13,
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 3),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                                 decoration: BoxDecoration(
@@ -460,15 +461,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
-  void _showSnack(BuildContext ctx, String msg, Color color) {
-    ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-      content: ConstText(text: msg, color: Colors.white),
-      backgroundColor: color,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    ));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -582,17 +574,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
                 // ── Save Button ──
                 _GoldButton(
-                  label: 'Save Changes',
+                  label: (profile.selectedAvatar != null &&
+                          !profile.selectedAvatar!.isAlreadyPurchased &&
+                          (num.tryParse(profile.selectedAvatar!.price?.toString() ?? '0') ?? 0) > 0)
+                      ? 'Unlock for ${profile.selectedAvatar!.price} 🪙'
+                      : 'Save Changes',
                   isLoading: profile.editLoading,
                   onTap: () async {
                     final newName = _nameCtrl.text.trim();
                     final ok = await profile.updateProfile(username: newName);
                     if (!context.mounted) return;
                     if (ok) {
-                      _showSnack(context, '✅ Profile updated successfully!', Colors.green);
+                      AppToast.showSuccess(context, 'Profile updated successfully!');
                       Navigator.pop(context);
                     } else {
-                      _showSnack(context, '❌ Failed to update profile', Colors.redAccent);
+                      final errorMsg = (profile.updateErrorMessage != null &&
+                              profile.updateErrorMessage!.trim().isNotEmpty &&
+                              profile.updateErrorMessage != 'Success')
+                          ? profile.updateErrorMessage!
+                          : 'Failed to update';
+                      AppToast.showError(context, errorMsg);
+                      profile.resetToCurrentAvatar(); // Local se hi wapas original set karo API hit kiye bina
                     }
                   },
                 ),
@@ -740,6 +742,9 @@ class _AvatarPicker extends StatelessWidget {
           final av = profile.apiAvatars[i];
           final isSelected = profile.selectedAvatar?.id == av.id;
           final imgUrl = profile.avatarUrl(av.avatar);
+          final bool isPurchased = av.isAlreadyPurchased;
+          final num price = num.tryParse(av.price?.toString() ?? '0') ?? 0;
+
           return GestureDetector(
             onTap: () {
               HapticFeedback.selectionClick();
@@ -784,11 +789,11 @@ class _AvatarPicker extends StatelessWidget {
                     ),
                   ),
                 ),
-                if ((av.price ?? 0) > 0)
+                if (!isPurchased && price > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: ConstText(
-                      text: '${av.price}🪙',
+                      text: '$price🪙',
                       fontSize: 9,
                       color: const Color(0xFFFFD700),
                     ),

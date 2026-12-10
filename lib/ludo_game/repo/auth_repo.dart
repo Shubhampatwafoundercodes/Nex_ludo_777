@@ -18,9 +18,11 @@ class AuthRepository{
       final response =
       await _apiServices.getPostApiResponse(ApiUrls.loginUrl, data);
 
+      if (response is ApiResponse) return response;
+
       return ApiResponse.fromMap(
-        response.data,
-        response.statusCode,
+        response,
+        200,
       );
     } catch (e) {
       if (kDebugMode) {
@@ -44,9 +46,11 @@ class AuthRepository{
       final response =
       await _apiServices.getPostApiResponse(ApiUrls.verifyUrl, data);
 
+      if (response is ApiResponse) return response;
+
       return ApiResponse.fromMap(
-        response.data,
-        response.statusCode,
+        response,
+        200,
       );
     } catch (e) {
       if (kDebugMode) {
@@ -118,9 +122,11 @@ class AuthRepository{
         data,
       );
 
+      if (response is ApiResponse) return response;
+
       return ApiResponse.fromMap(
-        response.data,
-        response.statusCode,
+        response,
+        200,
       );
     } catch (e) {
       if (kDebugMode) {
@@ -137,9 +143,11 @@ class AuthRepository{
         data,
       );
 
+      if (response is ApiResponse) return response;
+
       return ApiResponse.fromMap(
-        response.data,
-        response.statusCode,
+        response,
+        200,
       );
     } catch (e) {
       if (kDebugMode) {
@@ -155,9 +163,11 @@ class AuthRepository{
         ApiUrls.getAllSettingsUrl,
       );
 
+      if (response is ApiResponse) return response;
+
       return ApiResponse.fromMap(
-        response.data,
-        response.statusCode,
+        response,
+        200,
       );
     } catch (e) {
       if (kDebugMode) {

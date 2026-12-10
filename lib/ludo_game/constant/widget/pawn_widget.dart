@@ -16,6 +16,7 @@ class PawnWidget extends StatefulWidget {
   final VoidCallback? onTap;
   final String pawnImagePath;
   final double? counterRotation;
+  final Duration moveDuration;
 
   const PawnWidget({
     super.key,
@@ -25,6 +26,7 @@ class PawnWidget extends StatefulWidget {
     this.isActive = false,
     this.onTap,
     this.counterRotation = 0.0,
+    this.moveDuration = const Duration(milliseconds: 240),
   });
 
   @override
@@ -51,33 +53,35 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
   void initState() {
     super.initState();
 
-    /// 🔥 MOVE CONTROLLER
+    /// 🔥 MOVE CONTROLLER - uses dynamic duration matching game speed
     _moveController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 250),
+      duration: widget.moveDuration,
     );
 
     _jump = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 0.0, end: -(widget.pawnSize * 0.6)),
-        weight: 40,
+        tween: Tween(begin: 0.0, end: -(widget.pawnSize * 0.20))
+            .chain(CurveTween(curve: Curves.easeOutQuad)),
+        weight: 50,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: -(widget.pawnSize * 0.6), end: 0.0),
-        weight: 40,
+        tween: Tween(begin: -(widget.pawnSize * 0.20), end: 0.0)
+            .chain(CurveTween(curve: Curves.easeInQuad)),
+        weight: 50,
       ),
     ]).animate(_moveController);
 
     _scale = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 1.0, end: 1.6)
+        tween: Tween(begin: 1.0, end: 1.08)
             .chain(CurveTween(curve: Curves.easeOut)),
-        weight: 40,
+        weight: 50,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: 1.6, end: 1.0)
+        tween: Tween(begin: 1.08, end: 1.0)
             .chain(CurveTween(curve: Curves.easeIn)),
-        weight: 40,
+        weight: 50,
       ),
     ]).animate(_moveController);
 
@@ -97,6 +101,10 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
   void didUpdateWidget(covariant PawnWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
 
+    if (widget.moveDuration != oldWidget.moveDuration) {
+      _moveController.duration = widget.moveDuration;
+    }
+
     final positionChanged = widget.piece.position != _lastPosition;
     if (widget.piece.isBeingKilled) {
       _moveController.stop();
@@ -105,6 +113,7 @@ class _PawnWidgetState extends State<PawnWidget> with TickerProviderStateMixin {
     }
     if (positionChanged) {
       _lastPosition = widget.piece.position;
+      _moveController.duration = widget.moveDuration;
 
       if (!widget.piece.isBeingKilled) {
         _moveController.forward(from: 0);

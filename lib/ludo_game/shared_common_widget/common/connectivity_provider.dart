@@ -6,6 +6,9 @@ class ConnectivityProvider extends ChangeNotifier {
   bool _isOnline = true;
   bool get isOnline => _isOnline;
 
+  bool _isServerDown = false;
+  bool get isServerDown => _isServerDown;
+
   Timer? _timer;
 
   ConnectivityProvider() {
@@ -13,7 +16,7 @@ class ConnectivityProvider extends ChangeNotifier {
   }
 
   void _startMonitoring() {
-    _timer = Timer.periodic(const Duration(seconds: 5), (timer) async {
+    _timer = Timer.periodic(const Duration(seconds: 3), (timer) async {
       await checkConnection();
     });
   }
@@ -36,6 +39,19 @@ class ConnectivityProvider extends ChangeNotifier {
 
     if (_isOnline != online) {
       _isOnline = online;
+      // If we go offline, we don't necessarily want to say "Server Down" yet,
+      // because the problem is local internet.
+      if (!_isOnline) {
+        _isServerDown = false;
+      }
+      notifyListeners();
+    }
+  }
+
+  /// Called from API Services or Socket Service when 5xx errors or server disconnects occur
+  void setServerDown(bool status) {
+    if (_isServerDown != status) {
+      _isServerDown = status;
       notifyListeners();
     }
   }
@@ -46,3 +62,4 @@ class ConnectivityProvider extends ChangeNotifier {
     super.dispose();
   }
 }
+

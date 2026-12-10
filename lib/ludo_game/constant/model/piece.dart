@@ -125,6 +125,9 @@ class Piece {
     // isBeingKilled, lastMoved — server ko nahi bhejna (UI only)
   };
 
+  /// Offline save/restore ke liye
+  Map<String, dynamic> toJson() => toMap();
+
 
 
 

@@ -6,6 +6,8 @@ import 'package:ludo_game/generated/assets.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
+import 'package:ludo_game/ludo_game/constant/audio/game_haptics.dart';
+import 'package:ludo_game/ludo_game/offline/service/offline_game_save_service.dart';
 import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
 import 'package:ludo_game/ludo_game/offline/provider/set_up_provider.dart' show SetupProvider;
 import 'package:ludo_game/ludo_game/offline/ui/ludo_offline_screen.dart';
@@ -25,6 +27,19 @@ class SetupOfflinePlayerSelectBottomSheet extends StatefulWidget {
 }
 
 class _SetupBottomSheetState extends State<SetupOfflinePlayerSelectBottomSheet>  {
+
+  OfflineLudoMode _selectedMode = OfflineLudoMode.classic;
+  bool _hasSavedGame = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.gameMode == GameMode.offline) {
+      OfflineGameSaveService.hasSavedGame().then((has) {
+        if (mounted) setState(() => _hasSavedGame = has);
+      });
+    }
+  }
 
   final List<TextEditingController> _nameControllers = List.generate(
     4, (i) => TextEditingController(text: 'Player ${i + 1}'),
@@ -58,7 +73,7 @@ class _SetupBottomSheetState extends State<SetupOfflinePlayerSelectBottomSheet> 
     Navigator.pop(context);
 
     if (widget.gameMode == GameMode.offline) {
-      context.read<OfflineGameProvider>().startGame(players);
+      context.read<OfflineGameProvider>().startGame(players, mode: _selectedMode);
       Navigator.pushReplacement(
         context,
         CupertinoPageRoute(builder: (_) => const LudoOfflineScreen()),
@@ -100,7 +115,65 @@ class _SetupBottomSheetState extends State<SetupOfflinePlayerSelectBottomSheet> 
             letterSpacing: 2,
           ),
 
-            SizedBox(height: 16),
+          const SizedBox(height: 12),
+
+          // 💾 RESUME GAME BANNER (IF SAVED GAME EXISTS)
+          if (_hasSavedGame && widget.gameMode == GameMode.offline) ...[
+            GestureDetector(
+              onTap: () async {
+                GameHaptics.buttonTap();
+                final navigator = Navigator.of(context);
+                final gameProvider = context.read<OfflineGameProvider>();
+                final saved = await OfflineGameSaveService.loadSavedGame();
+                if (saved != null && mounted) {
+                  navigator.pop();
+                  gameProvider.resumeSavedGame(saved);
+                  navigator.pushReplacement(
+                    CupertinoPageRoute(builder: (_) => const LudoOfflineScreen()),
+                  );
+                }
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF00E676), Color(0xFF00B0FF)],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF00E676).withOpacity(0.35),
+                      blurRadius: 10,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'Resume Previous Game',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                        fontFamily: 'Poppins',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+
+          // 🎮 GAME MODE TABS (CLASSIC vs QUICK)
+          if (widget.gameMode == GameMode.offline) ...[
+            _buildModeTabs(),
+            const SizedBox(height: 14),
+          ],
 
           // Player Count Tabs: 2P, 3P, 4P
           _buildPlayerCountTabs(setup),
@@ -125,6 +198,75 @@ class _SetupBottomSheetState extends State<SetupOfflinePlayerSelectBottomSheet> 
                 ? 8
                 : MediaQuery.of(context).padding.bottom + 12,
           ),            ],
+      ),
+    );
+  }
+
+  Widget _buildModeTabs() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _buildModeOption(OfflineLudoMode.classic, '🏆 Classic', '4 Pawns to Win'),
+        const SizedBox(width: 12),
+        _buildModeOption(OfflineLudoMode.quick, '⚡ Quick', '1 Pawn to Win'),
+      ],
+    );
+  }
+
+  Widget _buildModeOption(OfflineLudoMode mode, String title, String subtitle) {
+    final isSelected = _selectedMode == mode;
+    return GestureDetector(
+      onTap: () {
+        GameHaptics.buttonTap();
+        setState(() => _selectedMode = mode);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: isSelected
+              ? const LinearGradient(
+                  colors: [Color(0xFF64B5F6), Color(0xFF1E88E5)],
+                )
+              : null,
+          color: isSelected ? null : Colors.white.withOpacity(0.08),
+          border: Border.all(
+            color: isSelected ? Colors.transparent : Colors.white.withOpacity(0.18),
+            width: 1.2,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF1E88E5).withOpacity(0.4),
+                    blurRadius: 8,
+                    spreadRadius: 1,
+                  ),
+                ]
+              : null,
+        ),
+        child: Column(
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.white70,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+                fontFamily: 'Poppins',
+              ),
+            ),
+            Text(
+              subtitle,
+              style: TextStyle(
+                color: isSelected ? Colors.white.withOpacity(0.9) : Colors.white38,
+                fontSize: 9,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Poppins',
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

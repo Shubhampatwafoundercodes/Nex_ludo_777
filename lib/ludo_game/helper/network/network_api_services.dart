@@ -145,11 +145,12 @@ class NetworkApiServices extends BaseApiServices {
       case 200:
       case 201:
       case 202:
-      return   ApiResponse.fromMap(
-        decoded,
-        response.statusCode,
-      );
+        return ApiResponse.fromMap(
+          decoded,
+          response.statusCode,
+        );
       case 400:
+      case 422:
         return ApiResponse.fromMap(
           decoded,
           response.statusCode,
@@ -171,16 +172,10 @@ class NetworkApiServices extends BaseApiServices {
         throw TooManyRequestsException();
 
       case 500:
-        throw FetchDataException('Server Error: ${response.body}');
-
       case 502:
-        throw BadGatewayException();
-
       case 503:
-        throw ServiceUnavailableException();
-
       case 504:
-        throw GatewayTimeoutException();
+        throw FetchDataException('Server Error: ${response.statusCode}');
 
       default:
         throw FetchDataException(
@@ -213,19 +208,44 @@ class ApiResponse<T> {
   final int statusCode;
   final String message;
   final T? data;
+  final bool? success;
 
-  ApiResponse({required this.statusCode, required this.message, this.data});
+  ApiResponse({
+    required this.statusCode,
+    required this.message,
+    this.data,
+    this.success,
+  });
 
-  bool get isSuccess => statusCode == 200 || statusCode == 201;
+  bool get isSuccess =>
+      (statusCode == 200 || statusCode == 201 || statusCode == 202) && (success ?? true);
 
   factory ApiResponse.fromMap(
       dynamic map,
       int statusCode, {
+        String? message,
         T Function(dynamic json)? parser,
       }) {
-    if (map == null) return ApiResponse<T>(statusCode: statusCode, message: "No data found");
+    if (map == null) return ApiResponse<T>(statusCode: statusCode, message: message ?? "No data found");
 
-    final msg = (map is Map) ? (map['message'] ?? map['msg'] ?? "Success") : "Success";
+    if (map is ApiResponse) {
+      return ApiResponse<T>(
+        statusCode: map.statusCode,
+        message: map.message,
+        success: map.success,
+        data: parser != null && map.data != null ? parser(map.data) : map.data as T?,
+      );
+    }
+
+    final bool? isSuccess = (map is Map && map.containsKey('success'))
+        ? (map['success'] == true || map['success'] == 1 || map['success'] == 'true')
+        : null;
+
+    final fallbackMsg = (statusCode >= 400 || isSuccess == false) ? "Failed" : "Success";
+    final msg = message ??
+        ((map is Map)
+            ? (map['message'] ?? map['msg'] ?? fallbackMsg)
+            : fallbackMsg);
     final rawData = (map is Map && map.containsKey('data')) ? map['data'] : map;
 
     try {
@@ -233,17 +253,23 @@ class ApiResponse<T> {
         return ApiResponse<T>(
           statusCode: statusCode,
           message: msg,
+          success: isSuccess,
           data: parser(rawData),
         );
       }
       return ApiResponse<T>(
         statusCode: statusCode,
         message: msg,
+        success: isSuccess,
         data: rawData as T?,
       );
     } catch (e) {
       print("❌ PARSING ERROR: $e");
-      return ApiResponse<T>(statusCode: statusCode, message: "Parse Error: $e");
+      return ApiResponse<T>(
+        statusCode: statusCode,
+        message: "Parse Error: $e",
+        success: false,
+      );
     }
   }
 

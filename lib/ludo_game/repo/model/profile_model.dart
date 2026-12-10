@@ -45,6 +45,7 @@ class Avatar {
     required this.avatar,
     required this.price,
     required this.isDefault,
+    this.isPurchased,
     required this.isSelected,
   });
 
@@ -53,7 +54,15 @@ class Avatar {
   final String? avatar;
   final dynamic price;
   final int? isDefault;
+  final int? isPurchased;
   final int? isSelected;
+
+  bool get isAlreadyPurchased {
+    final purchased = (isPurchased == 1);
+    final def = (isDefault == 1);
+    final p = num.tryParse(price?.toString() ?? '0') ?? 0;
+    return purchased || def || p <= 0;
+  }
 
   factory Avatar.fromJson(Map<String, dynamic> json){
     return Avatar(
@@ -61,8 +70,9 @@ class Avatar {
       name: json["name"],
       avatar: json["avatar"],
       price: json["price"],
-      isDefault: json["is_default"],
-      isSelected: json["is_selected"],
+      isDefault: json["is_default"] == null ? 0 : int.tryParse(json["is_default"].toString()) ?? 0,
+      isPurchased: json["is_purchased"] == null ? 0 : int.tryParse(json["is_purchased"].toString()) ?? 0,
+      isSelected: json["is_selected"] == null ? 0 : int.tryParse(json["is_selected"].toString()) ?? 0,
     );
   }
 

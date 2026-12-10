@@ -48,6 +48,9 @@ class Player {
   /// Seat index room mein (0-3)
   final int? seatIndex;
 
+  /// Kills made by this player
+  final int kills;
+
   const Player({
     required this.id,
     required this.name,
@@ -57,6 +60,7 @@ class Player {
     required this.pieces,
     this.eliminated = false,
     this.score = 0,
+    this.kills = 0,
     this.botDifficulty = BotDifficulty.medium,
     this.socketId,
     this.isReady = false,
@@ -148,6 +152,12 @@ class Player {
   bool get isBot => type == PlayerType.bot;
   bool get hasWon =>
       pieces.where((p) => p.isCompleted).length == GameHelper.PIECES_PER_PLAYER;
+  bool hasWonMode({OfflineLudoMode mode = OfflineLudoMode.classic}) {
+    if (mode == OfflineLudoMode.quick) {
+      return completedPieces.isNotEmpty;
+    }
+    return completedPieces.length == GameHelper.PIECES_PER_PLAYER;
+  }
   bool get hasLeft => eliminated;
 
   List<Piece> get homePieces =>
@@ -180,6 +190,7 @@ class Player {
     List<Piece>? pieces,
     bool? eliminated,
     int? score,
+    int? kills,
     BotDifficulty? botDifficulty,
     // online
     String? socketId,
@@ -200,6 +211,7 @@ class Player {
       pieces: pieces ?? this.pieces,
       eliminated: eliminated ?? this.eliminated,
       score: score ?? this.score,
+      kills: kills ?? this.kills,
       botDifficulty: botDifficulty ?? this.botDifficulty,
       // online
       socketId: socketId ?? this.socketId,
@@ -240,6 +252,9 @@ class Player {
     // Agar botDifficulty bhi server ko bhejna hai:
     "botDifficulty":                 botDifficulty.name,
   };
+
+  /// Offline save karne ke liye thoda clean JSON
+  Map<String, dynamic> toJson() => toMap();
 
 
   factory Player.fromMap(

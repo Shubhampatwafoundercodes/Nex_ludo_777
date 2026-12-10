@@ -10,6 +10,7 @@ import 'package:ludo_game/ludo_game/online/ui/widget/online_common_widget.dart';
 import 'package:ludo_game/ludo_game/online/ui/widget/online_lobby_screen.dart';
 import 'package:ludo_game/ludo_game/res/const_text.dart';
 import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
+import 'package:ludo_game/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
 import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
 import 'package:provider/provider.dart';
@@ -85,15 +86,7 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
     if (_tab.index == 0) {
       final userCoins = int.tryParse(profile.coins.toString()) ?? 0;
       if (_selectedAmount > 0 && userCoins < _selectedAmount) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: ConstText(
-            text: '❌ Insufficient coins! You need $_selectedAmount coins (You have $userCoins)',
-            color: Colors.white,
-          ),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ));
+        AppToast.showError(context, 'Insufficient coins! You need $_selectedAmount coins (You have $userCoins)');
         return;
       }
 
@@ -107,11 +100,7 @@ class _OnlineFriendsSheetState extends State<OnlineFriendsSheet> with SingleTick
     } else {
       final code = _codeCtrl.text.trim();
       if (code.length != 6) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('Enter valid 6-digit room code'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-        ));
+        AppToast.showError(context, 'Enter valid 6-digit room code');
         return;
       }
       await lobby.proceed(

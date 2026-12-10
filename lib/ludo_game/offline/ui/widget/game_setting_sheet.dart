@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart';
+import 'package:ludo_game/ludo_game/constant/audio/game_haptics.dart';
 import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:ludo_game/ludo_game/constant/model/player.dart';
 import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
@@ -37,7 +38,10 @@ class _GameOfflineSettingSheetState extends State<GameOfflineSettingSheet> {
         .toList();
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.88,
+      ),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(context).padding.bottom + 16),
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         gradient: LinearGradient(
@@ -46,9 +50,11 @@ class _GameOfflineSettingSheetState extends State<GameOfflineSettingSheet> {
           colors: [Color(0xFF162955), Color(0xFF0A1628)],
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           // Handle
           Container(
             margin: const EdgeInsets.only(top: 12, bottom: 12),
@@ -158,6 +164,48 @@ class _GameOfflineSettingSheetState extends State<GameOfflineSettingSheet> {
             },
           ),
 
+          SizedBox(height: screenHeight * 0.01),
+
+          // Haptic Vibration toggle
+          AudioToggleTile(
+            icon: GameHaptics.instance.enabled
+                ? Icons.vibration_rounded
+                : Icons.mobile_off_rounded,
+            iconColor: const Color(0xFFFFB300),
+            label: 'Haptic Feedback',
+            isEnabled: GameHaptics.instance.enabled,
+            onToggle: () async {
+              await GameHaptics.instance.toggleHaptics();
+              setState(() {});
+            },
+          ),
+
+          SizedBox(height: screenHeight * 0.011),
+          Divider(color: Colors.white.withAlpha(30)),
+          SizedBox(height: screenHeight * 0.006),
+
+          // ── SPEED SECTION ──
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ConstText(
+              text: 'ANIMATION SPEED',
+              color: Colors.white.withAlpha(90),
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.5,
+            ),
+          ),
+          SizedBox(height: screenHeight * 0.01),
+          Row(
+            children: [
+              _buildSpeedButton(game, 1.0, '1x Normal'),
+              const SizedBox(width: 8),
+              _buildSpeedButton(game, 1.5, '1.5x Fast'),
+              const SizedBox(width: 8),
+              _buildSpeedButton(game, 2.0, '2x Turbo'),
+            ],
+          ),
+
           SizedBox(height: screenHeight * 0.011),
           Divider(color: Colors.white.withAlpha(30)),
           SizedBox(height: screenHeight * 0.006),
@@ -203,6 +251,44 @@ class _GameOfflineSettingSheetState extends State<GameOfflineSettingSheet> {
           ),
 
         ],
+      ),
+      ),
+    );
+  }
+
+  Widget _buildSpeedButton(OfflineGameProvider game, double speed, String label) {
+    final isSelected = game.gameSpeed == speed;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          GameHaptics.buttonTap();
+          game.setGameSpeed(speed);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? const Color(0xFF64B5F6).withOpacity(0.2)
+                : Colors.white.withOpacity(0.04),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected ? const Color(0xFF64B5F6) : Colors.white.withOpacity(0.12),
+              width: isSelected ? 1.5 : 1.0,
+            ),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? const Color(0xFF64B5F6) : Colors.white70,
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                fontFamily: 'Poppins',
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

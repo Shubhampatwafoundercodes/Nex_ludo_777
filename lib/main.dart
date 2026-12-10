@@ -1,7 +1,9 @@
 
 import 'package:flutter/material.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:ludo_game/ludo_game/constant/audio/audio_provider.dart';
 import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart';
+import 'package:ludo_game/ludo_game/constant/audio/game_haptics.dart';
 import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
 import 'package:ludo_game/ludo_game/offline/provider/set_up_provider.dart';
 import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
@@ -21,7 +23,9 @@ double screenHeight = 0;
 
 void main()async {
   WidgetsFlutterBinding.ensureInitialized();
+  WakelockPlus.enable(); // Prevents screen from turning off
   await AudioService.instance.init();
+  await GameHaptics.instance.init();
   runApp(const MyApp());
 }
 
@@ -74,34 +78,92 @@ class MyApp extends StatelessWidget {
                   child!,
                   Consumer<ConnectivityProvider>(
                     builder: (context, connectivity, _) {
-                      if (connectivity.isOnline) return const SizedBox.shrink();
-                      return Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
+                      if (connectivity.isOnline && !connectivity.isServerDown) {
+                        return const SizedBox.shrink();
+                      }
+                      
+                      String title = connectivity.isOnline ? "Server Maintenance" : "No Internet Connection";
+                      String subtitle = connectivity.isOnline 
+                          ? "Our servers are currently busy or under maintenance. Please try again later."
+                          : "Please check your network settings and reconnect to continue playing.";
+                      IconData iconData = connectivity.isOnline ? Icons.dns_outlined : Icons.wifi_off_rounded;
+
+                      return Positioned.fill(
                         child: Material(
-                          color: Colors.transparent,
-                          child: Container(
-                            color: Colors.red.shade800,
-                            padding: EdgeInsets.only(
-                              top: MediaQuery.of(context).padding.top + 8,
-                              bottom: 8,
-                            ),
-                            alignment: Alignment.center,
-                            child: const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.wifi_off, color: Colors.white, size: 18),
-                                SizedBox(width: 10),
-                                Text(
-                                  "No Internet Connection",
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
+                          color: Colors.black.withOpacity(0.6),
+                          child: Center(
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 40),
+                              padding: const EdgeInsets.all(24),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.2),
+                                    blurRadius: 10,
+                                    spreadRadius: 2,
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red.shade50,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(iconData, color: Colors.red.shade600, size: 48),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  Text(
+                                    title,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: Colors.black87,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 20,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    subtitle,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.grey.shade700,
+                                      fontSize: 14,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: ElevatedButton(
+                                      onPressed: () {
+                                        if (!connectivity.isOnline) {
+                                          connectivity.checkConnection();
+                                        } else {
+                                          connectivity.setServerDown(false); // temporary dismiss
+                                        }
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red.shade600,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(vertical: 14),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        connectivity.isOnline ? "Try Again" : "Check Again",
+                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

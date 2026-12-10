@@ -241,19 +241,6 @@ class BotAI {
     return GameHelper.isSafePosition(nextPos);
   }
 
-  /// Check if piece is at risk of being killed
-  bool _isAtRiskOfBeingKilled(
-      Piece piece,
-      int diceValue,
-      List<Player> allPlayers,
-      Player currentPlayer,
-      ) {
-    return KillHelper.isPieceAtRisk(
-      piece: piece,
-      currentPlayer: currentPlayer,
-      allPlayers: allPlayers,
-    );
-  }
 
   /// Calculate progress score (0-30) based on how far piece has progressed
   double _calculateProgressScore(Piece piece, Player currentPlayer) {

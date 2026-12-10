@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart';
 import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
 import 'package:ludo_game/ludo_game/offline/provider/set_up_provider.dart';
 import 'package:ludo_game/ludo_game/offline/ui/widget/play_with_computer_sheet.dart' show PlayWithComputerSheet;
@@ -26,6 +27,8 @@ class _LudoHomeScreenState extends State<LudoHomeScreen> {
   @override
   void initState() {
     super.initState();
+    // Ensure game background music is stopped on home screen
+    AudioService.instance.stopBgMusic();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final profile = context.read<ProfileProvider>();

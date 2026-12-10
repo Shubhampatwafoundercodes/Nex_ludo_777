@@ -113,7 +113,7 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
 
   @override
   void dispose() {
-    AudioService.instance.pauseBgMusic();
+    AudioService.instance.stopBgMusic();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

@@ -22,10 +22,14 @@ class AgoraManager {
   Future<void> initAgora() async {
     if (_isInitialized) return;
 
-    final status = await Permission.microphone.request();
-    if (!status.isGranted) {
-      onError?.call('Microphone permission denied');
-      return;
+    try {
+      final status = await Permission.microphone.request();
+      if (!status.isGranted) {
+        onError?.call('Microphone permission denied');
+        return;
+      }
+    } catch (e) {
+      print("⚠️ Microphone permission request skipped or in progress: $e");
     }
 
     _engine = createAgoraRtcEngine();
@@ -64,6 +68,8 @@ class AgoraManager {
         print("❌ Agora error: $err $msg");
       },
       onLeaveChannel: (connection, stats) {
+        _isChannelJoined = false;
+        _currentChannelId = null;
         print("🚪 Agora left channel");
       },
     ));
@@ -79,30 +85,72 @@ class AgoraManager {
     _isInitialized = true;
   }
 
+  bool _isChannelJoined = false;
+  String? _currentChannelId;
+
+  bool get isChannelJoined => _isChannelJoined;
+
   Future<void> joinVoiceChannel(String roomCode, int uid) async {
     if (!_isInitialized) await initAgora();
     if (_engine == null) return;
 
+    // Already in this channel? Do not join again (prevents error -17)
+    if (_isChannelJoined && _currentChannelId == roomCode) {
+      debugPrint("ℹ️ Agora: Already in channel $roomCode, skipping join");
+      return;
+    }
+
+    // In a different channel? Leave first
+    if (_isChannelJoined) {
+      try {
+        await _engine!.leaveChannel();
+      } catch (e) {
+        debugPrint("⚠️ Agora leave channel before re-join error: $e");
+      }
+      _isChannelJoined = false;
+    }
+
     debugPrint("🎤 Agora: Joining channel $roomCode with UID $uid");
 
-    await _engine!.joinChannel(
-      token: '', // Ensure Agora project is "App ID only" (No token mode)
-      channelId: roomCode,
-      uid: uid,
-      options: const ChannelMediaOptions(
-        clientRoleType: ClientRoleType.clientRoleBroadcaster,
-        publishMicrophoneTrack: true,
-        autoSubscribeAudio: true,
-      ),
-    );
+    try {
+      await _engine!.joinChannel(
+        token: '', // Ensure Agora project is "App ID only" (No token mode)
+        channelId: roomCode,
+        uid: uid,
+        options: const ChannelMediaOptions(
+          clientRoleType: ClientRoleType.clientRoleBroadcaster,
+          publishMicrophoneTrack: true,
+          autoSubscribeAudio: true,
+        ),
+      );
+      _isChannelJoined = true;
+      _currentChannelId = roomCode;
+    } on AgoraRtcException catch (e) {
+      // Error -17: ERR_JOIN_CHANNEL_REJECTED (Already joined or joining)
+      if (e.code == -17) {
+        debugPrint("ℹ️ Agora joinChannel: Already joined or in progress (-17)");
+        _isChannelJoined = true;
+        _currentChannelId = roomCode;
+      } else {
+        rethrow;
+      }
+    }
 
-    await _engine?.enableAudio();
-    await _engine?.enableLocalAudio(true);
-    await _engine?.setEnableSpeakerphone(true);
+    try {
+      await _engine?.enableAudio();
+      await _engine?.enableLocalAudio(true);
+      await _engine?.setEnableSpeakerphone(true);
+    } catch (e) {
+      debugPrint("⚠️ Agora audio config error: $e");
+    }
     
     // Ensure local stream is NOT muted initially
     _isMuted = false;
-    await _engine?.muteLocalAudioStream(false);
+    try {
+      await _engine?.muteLocalAudioStream(false);
+    } catch (e) {
+      debugPrint("⚠️ Agora muteLocalAudioStream error: $e");
+    }
   }
 
   // ── FIXED: isMuted state track karo ───────────────────────────
@@ -118,9 +166,15 @@ class AgoraManager {
   }
 
   Future<void> leave() async {
+    _isChannelJoined = false;
+    _currentChannelId = null;
     if (_engine != null) {
-      await _engine!.leaveChannel();
-      await _engine!.release();
+      try {
+        await _engine!.leaveChannel();
+        await _engine!.release();
+      } catch (e) {
+        debugPrint("⚠️ Agora leave/release error: $e");
+      }
       _engine = null;
       _isInitialized = false;
       _isMuted = false;
