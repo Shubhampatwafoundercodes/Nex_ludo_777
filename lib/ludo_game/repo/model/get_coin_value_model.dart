@@ -17,16 +17,15 @@ class GetCoinValueModel {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
-  factory GetCoinValueModel.fromJson(Map<String, dynamic> json){
+  factory GetCoinValueModel.fromJson(Map<String, dynamic> json) {
     return GetCoinValueModel(
-      id: json["id"],
-      name: json["name"],
+      id: json["id"] != null ? int.tryParse(json["id"].toString()) : null,
+      name: json["name"]?.toString(),
       amount: json["amount"],
       coins: json["coins"],
       isActive: json["is_active"],
-      createdAt: DateTime.tryParse(json["created_at"] ?? ""),
-      updatedAt: DateTime.tryParse(json["updated_at"] ?? ""),
+      createdAt: json["created_at"] != null ? DateTime.tryParse(json["created_at"].toString()) : null,
+      updatedAt: json["updated_at"] != null ? DateTime.tryParse(json["updated_at"].toString()) : null,
     );
   }
-
 }

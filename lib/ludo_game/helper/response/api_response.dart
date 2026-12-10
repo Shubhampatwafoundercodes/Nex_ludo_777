@@ -1,7 +1,7 @@
 
 
 
-import 'package:ludo_game/ludo_game/helper/response/status.dart';
+import 'package:nex_ludo_777/ludo_game/helper/response/status.dart';
 
 class ApiResponse<T> {
   Status? status;

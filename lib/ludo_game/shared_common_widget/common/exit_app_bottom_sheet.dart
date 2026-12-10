@@ -1,10 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
-import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
-import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
-import 'package:ludo_game/main.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
+import 'package:nex_ludo_777/ludo_game/ui/home/new_ludo_home_screen.dart';
+import 'package:nex_ludo_777/main.dart';
 
 class ExitAppBottomSheet extends StatelessWidget {
 
@@ -116,7 +116,7 @@ class ExitGameBottomSheet extends StatelessWidget {
                     Navigator.pushAndRemoveUntil(
                       context,
                       CupertinoPageRoute(
-                        builder: (_) => const LudoHomeScreen(),
+                        builder: (_) => const NewLudoHomeScreen(),
                       ),
                           (route) => false,
                     );

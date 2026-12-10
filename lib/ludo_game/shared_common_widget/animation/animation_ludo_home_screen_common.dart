@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
 
 class AnimatedFloat extends StatefulWidget {
   final Widget child;
@@ -294,54 +294,83 @@ class _AnimatedRotationWidgetState extends State<AnimatedRotationWidget>
 class AutoTicker extends StatefulWidget {
   final List<String> messages;
   final TextStyle style;
+  final double velocity;
 
   const AutoTicker({
     super.key,
     required this.messages,
     required this.style,
+    this.velocity = 32.0,
   });
 
   @override
   State<AutoTicker> createState() => _AutoTickerState();
 }
 
-class _AutoTickerState extends State<AutoTicker>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  int _index = 0;
+class _AutoTickerState extends State<AutoTicker> {
+  late final ScrollController _scrollController;
+  bool _isScrolling = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-        vsync: this, duration: const Duration(seconds: 3));
-
-    _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        setState(() {
-          _index = (_index + 1) % widget.messages.length;
-        });
-        _controller.forward(from: 0);
-      }
+    _scrollController = ScrollController();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startLoop();
     });
+  }
 
-    _controller.forward();
+  void _startLoop() async {
+    if (_isScrolling) return;
+    _isScrolling = true;
+
+    while (mounted) {
+      if (!_scrollController.hasClients) {
+        await Future.delayed(const Duration(milliseconds: 300));
+        continue;
+      }
+
+      final maxScroll = _scrollController.position.maxScrollExtent;
+      if (maxScroll <= 0) {
+        await Future.delayed(const Duration(milliseconds: 500));
+        continue;
+      }
+
+      final durationSeconds = (maxScroll / widget.velocity).clamp(4.0, 120.0);
+      _scrollController.jumpTo(0);
+
+      await _scrollController.animateTo(
+        maxScroll,
+        duration: Duration(milliseconds: (durationSeconds * 1000).toInt()),
+        curve: Curves.linear,
+      );
+
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 400),
-      child: Text(
-        widget.messages[_index],
-        key: ValueKey(_index),
-        style: widget.style,
+    if (widget.messages.isEmpty) return const SizedBox.shrink();
+
+    final textContent = widget.messages.join("   📢   ");
+
+    return SingleChildScrollView(
+      controller: _scrollController,
+      scrollDirection: Axis.horizontal,
+      physics: const NeverScrollableScrollPhysics(),
+      child: Padding(
+        padding: const EdgeInsets.only(right: 250),
+        child: Text(
+          "$textContent   📢   $textContent",
+          style: widget.style,
+        ),
       ),
     );
   }

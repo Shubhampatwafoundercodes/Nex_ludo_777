@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
-import 'package:ludo_game/ludo_game/online/service/socket_service.dart';
-import 'package:ludo_game/ludo_game/repo/create_join_repo.dart';
-import 'package:ludo_game/ludo_game/res/utils.dart';
+import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
+import 'package:nex_ludo_777/ludo_game/online/service/socket_service.dart';
+import 'package:nex_ludo_777/ludo_game/repo/create_join_repo.dart';
+import 'package:nex_ludo_777/ludo_game/res/utils.dart';
 
 import '../../constant/enum/enum.dart';
 

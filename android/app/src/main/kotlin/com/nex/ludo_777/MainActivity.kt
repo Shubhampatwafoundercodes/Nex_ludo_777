@@ -1,4 +1,4 @@
-package com.fc.ludo_game.ludo_game
+package com.nex.ludo_777
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -4,8 +4,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
-import 'package:ludo_game/ludo_game/constant/model/piece.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/piece.dart';
 
 
 

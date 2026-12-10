@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:ludo_game/ludo_game/helper/network/base_api_services.dart';
-import 'package:ludo_game/ludo_game/helper/network/network_api_services.dart';
-import 'package:ludo_game/ludo_game/res/api_urls.dart';
+import 'package:nex_ludo_777/ludo_game/helper/network/base_api_services.dart';
+import 'package:nex_ludo_777/ludo_game/helper/network/network_api_services.dart';
+import 'package:nex_ludo_777/ludo_game/res/api_urls.dart';
 
 class CreateJoinRepo{
 

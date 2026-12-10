@@ -1,8 +1,8 @@
   // ignore: unused_import
   import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/constant/board/board_cell.dart';
-import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_cell.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_config.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
 
 
 

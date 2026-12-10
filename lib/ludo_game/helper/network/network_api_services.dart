@@ -3,12 +3,11 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:ludo_game/ludo_game/helper/app_exception.dart';
-import 'package:ludo_game/ludo_game/helper/network/base_api_services.dart';
-import 'package:ludo_game/ludo_game/ui/login_screen.dart';
-import 'package:ludo_game/main.dart'; // navigatorKey, globalUserProvider, globalAuthProvider
+import 'package:nex_ludo_777/ludo_game/helper/app_exception.dart';
+import 'package:nex_ludo_777/ludo_game/helper/network/base_api_services.dart';
+import 'package:nex_ludo_777/ludo_game/res/app_router.dart';
+import 'package:nex_ludo_777/main.dart'; // navigatorKey, globalUserProvider, globalAuthProvider
 
 class NetworkApiServices extends BaseApiServices {
 
@@ -36,10 +35,11 @@ class NetworkApiServices extends BaseApiServices {
 
       final response = await http
           .get(uri, headers: _headers)
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 15));
 
       return _returnRequest(response);
     } on SocketException {
+      globalConnectivityProvider?.checkConnection();
       throw FetchDataException('No Internet Connection');
     }
   }
@@ -54,7 +54,7 @@ class NetworkApiServices extends BaseApiServices {
 
       final response = await http
           .post(uri, headers: _headers, body: jsonEncode(data))
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 15));
 
       return _returnRequest(response);
     } on SocketException {
@@ -175,6 +175,7 @@ class NetworkApiServices extends BaseApiServices {
       case 502:
       case 503:
       case 504:
+        globalConnectivityProvider?.setServerDown(true);
         throw FetchDataException('Server Error: ${response.statusCode}');
 
       default:
@@ -194,10 +195,7 @@ class NetworkApiServices extends BaseApiServices {
     globalAuthProvider?.reset();
 
     // 3. Login screen pe navigate karo
-    navigatorKey.currentState?.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => PremiumLudoLogin()),
-          (_) => false,
-    );
+    AppRouter.router.go(AppRouter.login);
   }
 }
 

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
-import 'package:ludo_game/ludo_game/ui/login_screen.dart';
-import 'package:ludo_game/ludo_game/ui/provider/auth_provider.dart';
-import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
-import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
-import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/ludo_game/ui/auth/login_screen.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/auth_provider.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
+import 'package:nex_ludo_777/ludo_game/ui/home/new_ludo_home_screen.dart';
 import 'package:provider/provider.dart';
-import 'package:ludo_game/ludo_game/shared_common_widget/common/app_toast.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 // ── Main Profile Screen ──
@@ -69,7 +69,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       } else {
                         Navigator.pushReplacement(
                           context,
-                          MaterialPageRoute(builder: (_) => const LudoHomeScreen()),
+                          MaterialPageRoute(builder: (_) => const NewLudoHomeScreen()),
                         );
                       }
                     },

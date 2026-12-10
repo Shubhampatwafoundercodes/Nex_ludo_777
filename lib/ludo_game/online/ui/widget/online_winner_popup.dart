@@ -1,10 +1,10 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
-import 'package:ludo_game/ludo_game/shared_common_widget/common/game_winner_popup.dart';
-import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
-import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
+import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/game_winner_popup.dart';
+import 'package:nex_ludo_777/ludo_game/ui/home/new_ludo_home_screen.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
 import 'package:provider/provider.dart';
 
 
@@ -35,7 +35,7 @@ class OnlineWinnerPopUp extends StatelessWidget {
       game.leaveRoom(userId.userId.toString());
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const LudoHomeScreen()),
+        MaterialPageRoute(builder: (_) => const NewLudoHomeScreen()),
             (route) => false,
       );
     }

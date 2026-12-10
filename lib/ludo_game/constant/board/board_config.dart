@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 // ignore: unused_import
 import 'dart:math';
 
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
 
 /// Configuration constants for the Ludo board
 class BoardConfig {

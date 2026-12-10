@@ -1,6 +1,6 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
 enum BoardThemeType {
   classic, modern, colorful, wooden, neon,
 }

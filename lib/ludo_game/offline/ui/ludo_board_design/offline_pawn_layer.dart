@@ -1,12 +1,12 @@
 
   import 'package:flutter/material.dart';
-  import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
-  import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-  import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
-  import 'package:ludo_game/ludo_game/constant/model/piece.dart';
-  import 'package:ludo_game/ludo_game/constant/widget/pawn_widget.dart';
-  import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
-  import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
+  import 'package:nex_ludo_777/ludo_game/constant/board/board_config.dart';
+  import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+  import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
+  import 'package:nex_ludo_777/ludo_game/constant/model/piece.dart';
+  import 'package:nex_ludo_777/ludo_game/constant/widget/pawn_widget.dart';
+  import 'package:nex_ludo_777/ludo_game/offline/provider/offline_game_provider.dart';
+  import 'package:nex_ludo_777/ludo_game/offline/provider/theme_provider.dart';
   import 'package:provider/provider.dart';
 
   // class OfflinePawnLayer extends StatelessWidget {

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:provider/provider.dart';
 
 

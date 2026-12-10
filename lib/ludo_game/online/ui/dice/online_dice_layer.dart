@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
-import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
-import 'package:ludo_game/ludo_game/online/service/agora_service.dart';
-import 'package:ludo_game/ludo_game/online/ui/widget/online_floating_chat.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_config.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
+import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
+import 'package:nex_ludo_777/ludo_game/online/service/agora_service.dart';
+import 'package:nex_ludo_777/ludo_game/online/ui/widget/online_floating_chat.dart';
 import 'package:provider/provider.dart';
 
 

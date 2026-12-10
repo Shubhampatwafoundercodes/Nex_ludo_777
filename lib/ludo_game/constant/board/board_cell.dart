@@ -1,6 +1,6 @@
 // ignore: unused_import
-import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_structure.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
 
 class BoardCell {
   final int position;

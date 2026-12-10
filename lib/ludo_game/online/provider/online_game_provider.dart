@@ -1,18 +1,18 @@
 
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart';
-import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-import 'package:ludo_game/ludo_game/constant/game_helper/bot_ai_service/bot_ai.dart';
-import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
-import 'package:ludo_game/ludo_game/constant/model/piece.dart';
-import 'package:ludo_game/ludo_game/constant/model/player.dart';
-import 'package:ludo_game/ludo_game/online/model/online_room.dart';
-import 'package:ludo_game/ludo_game/online/model/socket_events.dart';
-import 'package:ludo_game/ludo_game/online/service/socket_service.dart';
+import 'package:nex_ludo_777/ludo_game/constant/audio/audio_service.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_structure.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/bot_ai_service/bot_ai.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/piece.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
+import 'package:nex_ludo_777/ludo_game/online/model/online_room.dart';
+import 'package:nex_ludo_777/ludo_game/online/model/socket_events.dart';
+import 'package:nex_ludo_777/ludo_game/online/service/socket_service.dart';
 import 'dart:math';
-import 'package:ludo_game/main.dart';
+import 'package:nex_ludo_777/main.dart';
 
   class OnlineGameProvider extends ChangeNotifier {
     final _socket = SocketService.instance;

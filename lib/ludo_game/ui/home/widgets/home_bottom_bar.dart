@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
 
 class HomeBottomBar extends StatelessWidget {
   const HomeBottomBar({super.key});

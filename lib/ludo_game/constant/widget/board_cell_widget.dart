@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/constant/board/board_cell.dart';
-import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_cell.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_config.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/offline/provider/theme_provider.dart';
 import 'package:provider/provider.dart';
 
 class BoardCellWidget extends StatelessWidget {

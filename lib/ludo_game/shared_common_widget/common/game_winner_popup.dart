@@ -1,10 +1,10 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
-import 'package:ludo_game/ludo_game/constant/model/player.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
-import 'package:ludo_game/main.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/main.dart';
 
 
 class GameWinnerPopUp extends StatefulWidget {

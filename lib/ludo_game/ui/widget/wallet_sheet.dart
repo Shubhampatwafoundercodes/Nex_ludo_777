@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:ludo_game/ludo_game/shared_common_widget/common/app_toast.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
-import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
-import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/ludo_game/ui/home/new_ludo_home_screen.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:provider/provider.dart';
 
 class WalletScreen extends StatefulWidget {
@@ -53,7 +53,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
             } else {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (_) => const LudoHomeScreen()),
+                MaterialPageRoute(builder: (_) => const NewLudoHomeScreen()),
               );
             }
           },

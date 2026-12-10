@@ -1,16 +1,16 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
-import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
-import 'package:ludo_game/ludo_game/constant/model/piece.dart';
-import 'package:ludo_game/ludo_game/constant/model/player.dart';
-import 'package:ludo_game/ludo_game/constant/themes/ludo_board_theme.dart';
-import 'package:ludo_game/ludo_game/constant/widget/pawn_widget.dart';
-import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_config.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_structure.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/piece.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
+import 'package:nex_ludo_777/ludo_game/constant/themes/ludo_board_theme.dart';
+import 'package:nex_ludo_777/ludo_game/constant/widget/pawn_widget.dart';
+import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
 import 'package:provider/provider.dart';
 
 class OnlineLudoHomeLayout extends StatelessWidget {

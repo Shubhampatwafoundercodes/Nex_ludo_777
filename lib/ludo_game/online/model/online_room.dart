@@ -1,5 +1,5 @@
-import 'package:ludo_game/ludo_game/constant/model/player.dart';
-import 'package:ludo_game/ludo_game/online/model/socket_events.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
+import 'package:nex_ludo_777/ludo_game/online/model/socket_events.dart';
 
 
 enum RoomStatus { waiting, playing, finished ,closed}

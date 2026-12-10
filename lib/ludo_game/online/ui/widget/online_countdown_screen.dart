@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
-import 'package:ludo_game/ludo_game/online/ui/ludo_online_screen.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
+import 'package:nex_ludo_777/ludo_game/online/ui/ludo_online_screen.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
 import 'package:provider/provider.dart';
 
 class OnlineCountdownScreen extends StatefulWidget {

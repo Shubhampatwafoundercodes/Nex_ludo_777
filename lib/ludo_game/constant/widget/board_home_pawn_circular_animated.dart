@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/constant/model/piece.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/piece.dart';
 
 // ================================================================
 

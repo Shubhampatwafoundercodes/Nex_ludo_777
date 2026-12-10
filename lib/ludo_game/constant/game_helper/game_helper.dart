@@ -2,11 +2,11 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:ludo_game/generated/assets.dart';
-import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-import 'package:ludo_game/ludo_game/constant/model/piece.dart';
-import 'package:ludo_game/ludo_game/constant/model/player.dart';
+import 'package:nex_ludo_777/generated/assets.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_structure.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/piece.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
 
 
 /// Game Helper - Contains all utility and helper functions

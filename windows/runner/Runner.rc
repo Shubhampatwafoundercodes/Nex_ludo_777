@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.fc.ludo_game" "\0"
-            VALUE "FileDescription", "ludo_game" "\0"
+            VALUE "CompanyName", "com.nex.ludo_777" "\0"
+            VALUE "FileDescription", "nex_ludo_777" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "ludo_game" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.fc.ludo_game. All rights reserved." "\0"
-            VALUE "OriginalFilename", "ludo_game.exe" "\0"
-            VALUE "ProductName", "ludo_game" "\0"
+            VALUE "InternalName", "nex_ludo_777" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 com.nex.ludo_777. All rights reserved." "\0"
+            VALUE "OriginalFilename", "nex_ludo_777.exe" "\0"
+            VALUE "ProductName", "nex_ludo_777" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

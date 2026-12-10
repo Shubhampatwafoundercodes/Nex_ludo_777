@@ -1,15 +1,15 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/material.dart';
-import 'package:ludo_game/generated/assets.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-import 'package:ludo_game/ludo_game/constant/game_helper/bot_ai_service/bot_ai.dart';
-import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
-import 'package:ludo_game/ludo_game/constant/model/player.dart';
-import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
-import 'package:ludo_game/ludo_game/offline/ui/ludo_offline_screen.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
-import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
-import 'package:ludo_game/ludo_game/shared_common_widget/common/game_action_btn.dart';
+import 'package:nex_ludo_777/generated/assets.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/bot_ai_service/bot_ai.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
+import 'package:nex_ludo_777/ludo_game/offline/provider/offline_game_provider.dart';
+import 'package:nex_ludo_777/ludo_game/offline/ui/ludo_offline_screen.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/game_action_btn.dart';
 import 'package:provider/provider.dart';
 
 class PlayWithComputerSheet extends StatefulWidget {

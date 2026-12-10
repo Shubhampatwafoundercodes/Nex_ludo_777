@@ -1,16 +1,16 @@
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:ludo_game/generated/assets.dart';
-import 'package:ludo_game/ludo_game/constant/board/board_config.dart';
-import 'package:ludo_game/ludo_game/constant/board/board_structure.dart';
-import 'package:ludo_game/ludo_game/constant/widget/board_cell_widget.dart';
+import 'package:nex_ludo_777/generated/assets.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_config.dart';
+import 'package:nex_ludo_777/ludo_game/constant/board/board_structure.dart';
+import 'package:nex_ludo_777/ludo_game/constant/widget/board_cell_widget.dart';
 
-import 'package:ludo_game/ludo_game/offline/provider/theme_provider.dart';
-import 'package:ludo_game/ludo_game/offline/ui/dice/offline_dice_layer.dart';
-import 'package:ludo_game/ludo_game/offline/ui/ludo_board_design/offline_ludo_home_layout.dart'
+import 'package:nex_ludo_777/ludo_game/offline/provider/theme_provider.dart';
+import 'package:nex_ludo_777/ludo_game/offline/ui/dice/offline_dice_layer.dart';
+import 'package:nex_ludo_777/ludo_game/offline/ui/ludo_board_design/offline_ludo_home_layout.dart'
     show OfflineLudoHomeLayout;
-import 'package:ludo_game/ludo_game/offline/ui/ludo_board_design/offline_pawn_layer.dart';
+import 'package:nex_ludo_777/ludo_game/offline/ui/ludo_board_design/offline_pawn_layer.dart';
 
 
 import 'package:provider/provider.dart';

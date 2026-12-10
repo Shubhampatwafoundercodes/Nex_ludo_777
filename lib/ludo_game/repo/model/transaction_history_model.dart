@@ -7,13 +7,15 @@ class TransactionHistoryModel {
   final List<Transaction> transactions;
   final Meta? meta;
 
-  factory TransactionHistoryModel.fromJson(Map<String, dynamic> json){
+  factory TransactionHistoryModel.fromJson(Map<String, dynamic> json) {
     return TransactionHistoryModel(
-      transactions: json["transactions"] == null ? [] : List<Transaction>.from(json["transactions"]!.map((x) => Transaction.fromJson(x))),
-      meta: json["meta"] == null ? null : Meta.fromJson(json["meta"]),
+      transactions: json["transactions"] is List
+          ? List<Transaction>.from(
+              (json["transactions"] as List).map((x) => Transaction.fromJson(x as Map<String, dynamic>)))
+          : [],
+      meta: json["meta"] is Map<String, dynamic> ? Meta.fromJson(json["meta"]) : null,
     );
   }
-
 }
 
 class Meta {
@@ -29,15 +31,14 @@ class Meta {
   final int? total;
   final int? totalPages;
 
-  factory Meta.fromJson(Map<String, dynamic> json){
+  factory Meta.fromJson(Map<String, dynamic> json) {
     return Meta(
-      page: json["page"],
-      limit: json["limit"],
-      total: json["total"],
-      totalPages: json["total_pages"],
+      page: json["page"] != null ? int.tryParse(json["page"].toString()) : null,
+      limit: json["limit"] != null ? int.tryParse(json["limit"].toString()) : null,
+      total: json["total"] != null ? int.tryParse(json["total"].toString()) : null,
+      totalPages: json["total_pages"] != null ? int.tryParse(json["total_pages"].toString()) : null,
     );
   }
-
 }
 
 class Transaction {
@@ -63,18 +64,17 @@ class Transaction {
   final dynamic referenceId;
   final dynamic createdAt;
 
-  factory Transaction.fromJson(Map<String, dynamic> json){
+  factory Transaction.fromJson(Map<String, dynamic> json) {
     return Transaction(
-      id: json["id"],
-      userId: json["user_id"],
-      title: json["title"],
-      subtitle: json["subtitle"],
-      amount: json["amount"],
-      amountType: json["amount_type"],
-      type: json["type"],
+      id: json["id"] != null ? int.tryParse(json["id"].toString()) : null,
+      userId: json["user_id"] != null ? int.tryParse(json["user_id"].toString()) : null,
+      title: json["title"]?.toString(),
+      subtitle: json["subtitle"]?.toString(),
+      amount: json["amount"]?.toString(),
+      amountType: json["amount_type"]?.toString(),
+      type: json["type"]?.toString(),
       referenceId: json["reference_id"],
-      createdAt: DateTime.tryParse(json["created_at"] ?? ""),
+      createdAt: json["created_at"] != null ? DateTime.tryParse(json["created_at"].toString()) : null,
     );
   }
-
 }

@@ -1,13 +1,13 @@
 
 import 'package:flutter/material.dart';
-import 'package:ludo_game/generated/assets.dart';
-import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart' show AudioService;
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-import 'package:ludo_game/ludo_game/offline/provider/offline_game_provider.dart';
-import 'package:ludo_game/ludo_game/offline/ui/widget/game_setting_sheet.dart';
-import 'package:ludo_game/ludo_game/offline/ui/widget/game_offline_winner_popup.dart';
-import 'package:ludo_game/ludo_game/shared_common_widget/common/exit_app_bottom_sheet.dart';
-import 'package:ludo_game/ludo_game/shared_common_widget/game_setting_toggle_btn_widget.dart';
+import 'package:nex_ludo_777/generated/assets.dart';
+import 'package:nex_ludo_777/ludo_game/constant/audio/audio_service.dart' show AudioService;
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/offline/provider/offline_game_provider.dart';
+import 'package:nex_ludo_777/ludo_game/offline/ui/widget/game_setting_sheet.dart';
+import 'package:nex_ludo_777/ludo_game/offline/ui/widget/game_offline_winner_popup.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/exit_app_bottom_sheet.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/game_setting_toggle_btn_widget.dart';
 import 'package:provider/provider.dart';
 import 'ludo_board_design/offline_ludo_board.dart';
 

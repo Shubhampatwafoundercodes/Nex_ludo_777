@@ -1,10 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/online/ui/widget/online_common_widget.dart';
-import 'package:ludo_game/ludo_game/online/ui/widget/online_matchmaking_screen.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
-import 'package:ludo_game/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
-import 'package:ludo_game/ludo_game/ui/provider/profile_provider.dart';
+import 'package:nex_ludo_777/ludo_game/online/ui/widget/online_common_widget.dart';
+import 'package:nex_ludo_777/ludo_game/online/ui/widget/online_matchmaking_screen.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_common_bottom_sheet.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:provider/provider.dart';
 
 class OnlineMatchmakingSheet extends StatefulWidget {

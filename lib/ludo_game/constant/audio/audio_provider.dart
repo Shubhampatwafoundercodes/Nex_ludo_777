@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart' show AudioService;
+import 'package:nex_ludo_777/ludo_game/constant/audio/audio_service.dart' show AudioService;
 
 class AudioProvider extends ChangeNotifier {
   final AudioService _audio = AudioService.instance;

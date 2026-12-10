@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
 // ignore: unused_import
-import 'package:ludo_game/ludo_game/constant/model/player.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
 
 
 class SetupProvider extends ChangeNotifier {

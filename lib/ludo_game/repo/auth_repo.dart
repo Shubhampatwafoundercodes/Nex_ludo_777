@@ -1,17 +1,78 @@
 
 import 'package:flutter/foundation.dart';
-import 'package:ludo_game/ludo_game/helper/network/base_api_services.dart';
-import 'package:ludo_game/ludo_game/helper/network/network_api_services.dart';
-import 'package:ludo_game/ludo_game/repo/model/buy_coins_list_model.dart';
-import 'package:ludo_game/ludo_game/repo/model/get_coin_value_model.dart';
-import 'package:ludo_game/ludo_game/repo/model/profile_model.dart';
-import 'package:ludo_game/ludo_game/repo/model/transaction_history_model.dart';
-import 'package:ludo_game/ludo_game/res/api_urls.dart';
+import 'package:nex_ludo_777/ludo_game/helper/network/base_api_services.dart';
+import 'package:nex_ludo_777/ludo_game/helper/network/network_api_services.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/buy_coins_list_model.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/get_coin_value_model.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/profile_model.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/transaction_history_model.dart';
+import 'package:nex_ludo_777/ludo_game/res/api_urls.dart';
 
 
 class AuthRepository{
   final BaseApiServices _apiServices = NetworkApiServices();
 
+  Future<ApiResponse<dynamic>> loginWithPasswordApi(
+      String mobile,
+      String password,
+      ) async {
+    final data = {
+      "mobile": mobile,
+      "password": password,
+    };
+
+    try {
+      final response = await _apiServices.getPostApiResponse(
+        ApiUrls.loginPasswordUrl,
+        data,
+      );
+
+      if (response is ApiResponse) return response;
+
+      return ApiResponse.fromMap(
+        response,
+        200,
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error during loginWithPasswordApi: $e');
+      }
+      rethrow;
+    }
+  }
+
+  Future<ApiResponse<dynamic>> registerApi({
+    required String mobile,
+    required String password,
+    String username = '',
+    String email = '',
+  }) async {
+    final data = {
+      "mobile": mobile,
+      "password": password,
+      "username": username,
+      "email": email,
+    };
+
+    try {
+      final response = await _apiServices.getPostApiResponse(
+        ApiUrls.registerUrl,
+        data,
+      );
+
+      if (response is ApiResponse) return response;
+
+      return ApiResponse.fromMap(
+        response,
+        200,
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error during registerApi: $e');
+      }
+      rethrow;
+    }
+  }
 
   Future<ApiResponse<dynamic>> loginApi(dynamic data) async {
     try {
@@ -117,7 +178,7 @@ class AuthRepository{
   }
   Future<ApiResponse<dynamic>> updateProfileAPi(dynamic data) async {
     try {
-      final response = await _apiServices.getPostApiResponse(
+      final response = await _apiServices.getPutApiResponse(
         ApiUrls.updateProfileUrl,
         data,
       );
@@ -172,6 +233,26 @@ class AuthRepository{
     } catch (e) {
       if (kDebugMode) {
         print('Error during getAllSettingsApi: $e');
+      }
+      rethrow;
+    }
+  }
+
+  Future<ApiResponse<dynamic>> getBannersApi() async {
+    try {
+      final response = await _apiServices.getGetApiResponse(
+        ApiUrls.getBannersUrl,
+      );
+
+      if (response is ApiResponse) return response;
+
+      return ApiResponse.fromMap(
+        response,
+        200,
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error during getBannersApi: $e');
       }
       rethrow;
     }

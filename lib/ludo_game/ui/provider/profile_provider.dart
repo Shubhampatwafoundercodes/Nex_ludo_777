@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
-import 'package:ludo_game/ludo_game/repo/auth_repo.dart';
-import 'package:ludo_game/ludo_game/repo/model/buy_coins_list_model.dart';
-import 'package:ludo_game/ludo_game/repo/model/get_coin_value_model.dart';
-import 'package:ludo_game/ludo_game/repo/model/profile_model.dart';
-import 'package:ludo_game/ludo_game/repo/model/transaction_history_model.dart';
-import 'package:ludo_game/ludo_game/res/api_urls.dart';
+import 'package:flutter/widgets.dart';
+import 'package:nex_ludo_777/ludo_game/repo/auth_repo.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/banner_model.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/buy_coins_list_model.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/get_coin_value_model.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/profile_model.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/transaction_history_model.dart';
+import 'package:nex_ludo_777/ludo_game/res/api_urls.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 
 // ─────────────────────────────────────────────────────
 class ProfileProvider extends ChangeNotifier {
@@ -20,6 +23,12 @@ class ProfileProvider extends ChangeNotifier {
   String? _updateErrorMessage;
   // ── Avatar state ──────────────────────────
   bool _avatarLoading = false;
+
+  // ── Banners state ─────────────────────────
+  List<BannerModel> _banners = [];
+  List<BannerModel> get banners => _banners;
+  bool _bannersLoading = false;
+  bool get bannersLoading => _bannersLoading;
 
   // ── Coin packs state ─────────────────────
   List<BetValueModel>? _betValueModel;
@@ -49,7 +58,22 @@ class ProfileProvider extends ChangeNotifier {
   String get winRate => _profile?.stats?.winRate ?? '0%';
 
   // Avatars
-  List<Avatar> get apiAvatars => _profile?.avatars ?? [];
+  List<Avatar> get apiAvatars {
+    if (_profile?.avatars != null && _profile!.avatars.isNotEmpty) {
+      return _profile!.avatars;
+    }
+    return List.generate(
+      20,
+      (i) => Avatar(
+        id: i + 1,
+        name: 'Avatar ${i + 1}',
+        avatar: 'avatars/${i + 1}.png',
+        price: 0,
+        isDefault: i == 0 ? 1 : 0,
+        isSelected: (_selectedAvatar?.id == i + 1) ? 1 : 0,
+      ),
+    );
+  }
 
   Avatar? _selectedAvatar;
 
@@ -64,7 +88,11 @@ class ProfileProvider extends ChangeNotifier {
   String avatarUrl(String? path) {
     if (path == null || path.isEmpty) return '';
     if (path.startsWith('http')) return path;
-    return '${ApiUrls.baseUrl}$path';
+    final cleanBase = ApiUrls.baseUrl.endsWith('/')
+        ? ApiUrls.baseUrl.substring(0, ApiUrls.baseUrl.length - 1)
+        : ApiUrls.baseUrl;
+    final cleanPath = path.startsWith('/') ? path : '/$path';
+    return '$cleanBase$cleanPath';
   }
 
   String get currentAvatarUrl => avatarUrl(selectedAvatar?.avatar);
@@ -109,18 +137,25 @@ class ProfileProvider extends ChangeNotifier {
   // ── Refresh (pull-to-refresh etc) ─────────
   Future<void> refreshProfile() => fetchProfile();
 
-  Future<bool> updateProfile({String? username}) async {
-    if (selectedAvatar == null) return false;
-
+  Future<bool> updateProfile({String? username, String? email}) async {
     _editLoading = true;
     _editSuccess = false;
     _updateErrorMessage = null;
     notifyListeners();
     try {
-      final body = <String, dynamic>{'avatar_id': selectedAvatar!.id};
+      final body = <String, dynamic>{};
       if (username != null && username.trim().isNotEmpty) {
         body['username'] = username.trim();
       }
+      if (email != null && email.trim().isNotEmpty) {
+        body['email'] = email.trim();
+      }
+      if (selectedAvatar?.avatar != null && selectedAvatar!.avatar!.isNotEmpty) {
+        body['avatar'] = selectedAvatar!.avatar;
+      } else if (_profile?.avatar != null && _profile!.avatar!.isNotEmpty) {
+        body['avatar'] = _profile!.avatar;
+      }
+
       final response = await _repo.updateProfileAPi(body);
       
       if (response.isSuccess) {
@@ -130,7 +165,6 @@ class ProfileProvider extends ChangeNotifier {
         notifyListeners();
         return true;
       } else {
-        // Backend sent an error (like insufficient coins)
         _updateErrorMessage = response.message;
         _editLoading = false;
         notifyListeners();
@@ -232,6 +266,54 @@ class ProfileProvider extends ChangeNotifier {
 
     _betLoading = false;
     notifyListeners();
+  }
+
+  Future<void> fetchBanners({BuildContext? context}) async {
+    _bannersLoading = true;
+    notifyListeners();
+
+    try {
+      final response = await _repo.getBannersApi();
+
+      if (response.isSuccess && response.data != null) {
+        final list = response.data is List
+            ? response.data as List
+            : (response.data is Map && response.data['data'] is List)
+                ? response.data['data'] as List
+                : [];
+
+        _banners = list
+            .map((e) => BannerModel.fromJson(e as Map<String, dynamic>))
+            .where((b) => b.isActive == 1)
+            .toList();
+      } else {
+        if (context != null) {
+          AppToast.showError(context, "Something went wrong, please try after some time");
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) print('fetchBanners error: $e');
+      if (context != null) {
+        AppToast.showError(context, "Something went wrong, please try after some time");
+      }
+    }
+
+    _bannersLoading = false;
+    notifyListeners();
+  }
+
+  BannerModel? get topBanner {
+    final top = _banners.where((b) => b.position == 'home_top').toList();
+    if (top.isNotEmpty) return top.first;
+    return _banners.isNotEmpty ? _banners.first : null;
+  }
+
+  BannerModel? getBannerByTitle(String titleKey) {
+    final matches = _banners.where((b) =>
+      b.title.toLowerCase().trim() == titleKey.toLowerCase().trim() ||
+      b.title.toLowerCase().contains(titleKey.toLowerCase())
+    ).toList();
+    return matches.isNotEmpty ? matches.first : null;
   }
 
   // ═════════════════════════════════════════
@@ -355,6 +437,13 @@ class ProfileProvider extends ChangeNotifier {
           _virtualCoinPolicy = map['virtual_coin_policy']?.toString() ?? '';
           _accountDeletionPolicy = map['account_deletion_policy']?.toString() ?? '';
           _disclaimer = map['disclaimer']?.toString() ?? '';
+
+          if (map['banners'] is List && (map['banners'] as List).isNotEmpty) {
+            _banners = (map['banners'] as List)
+                .map((e) => BannerModel.fromJson(e as Map<String, dynamic>))
+                .where((b) => b.isActive == 1)
+                .toList();
+          }
         }
       }
     } catch (e) {

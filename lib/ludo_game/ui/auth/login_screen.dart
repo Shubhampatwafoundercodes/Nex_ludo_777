@@ -1,0 +1,524 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nex_ludo_777/ludo_game/res/app_router.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_text_field.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/auth_provider.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
+import 'package:provider/provider.dart';
+
+class PremiumLudoLogin extends StatefulWidget {
+  const PremiumLudoLogin({super.key});
+
+  @override
+  State<PremiumLudoLogin> createState() => _PremiumLudoLoginState();
+}
+
+class _PremiumLudoLoginState extends State<PremiumLudoLogin> {
+  bool isLoginTab = true;
+
+  final TextEditingController phoneCtrl = TextEditingController();
+  final TextEditingController passCtrl = TextEditingController();
+  final TextEditingController nameCtrl = TextEditingController();
+  final TextEditingController emailCtrl = TextEditingController();
+  final TextEditingController confirmPassCtrl = TextEditingController();
+
+  bool obscurePassword = true;
+  bool obscureConfirmPassword = true;
+  String? localErrorMsg;
+
+  @override
+  void dispose() {
+    phoneCtrl.dispose();
+    passCtrl.dispose();
+    nameCtrl.dispose();
+    emailCtrl.dispose();
+    confirmPassCtrl.dispose();
+    super.dispose();
+  }
+
+  void _switchTab(bool login) {
+    if (isLoginTab == login) return;
+    setState(() {
+      isLoginTab = login;
+      localErrorMsg = null;
+    });
+    context.read<AuthProvider>().reset();
+  }
+
+  Future<void> _handleSubmit() async {
+    final authProvider = context.read<AuthProvider>();
+    final userProvider = context.read<UserProvider>();
+    final profileProvider = context.read<ProfileProvider>();
+
+    final mobile = phoneCtrl.text.trim();
+    final password = passCtrl.text.trim();
+
+    setState(() {
+      localErrorMsg = null;
+    });
+
+    if (mobile.isEmpty || mobile.length != 10) {
+      setState(() {
+        localErrorMsg = 'Please enter a valid 10-digit mobile number';
+      });
+      return;
+    }
+
+    if (password.isEmpty) {
+      setState(() {
+        localErrorMsg = 'Please enter password';
+      });
+      return;
+    }
+
+    if (isLoginTab) {
+      final success = await authProvider.loginWithPassword(
+        mobile: mobile,
+        password: password,
+        userProvider: userProvider,
+        profileProvider: profileProvider,
+      );
+
+      if (!mounted) return;
+      if (success) {
+        context.go(AppRouter.home);
+      }
+    } else {
+      final name = nameCtrl.text.trim();
+      if (name.isEmpty) {
+        setState(() {
+          localErrorMsg = 'Please enter your Full Name';
+        });
+        return;
+      }
+
+      final confirmPass = confirmPassCtrl.text.trim();
+      if (confirmPass != password) {
+        setState(() {
+          localErrorMsg = 'Passwords do not match';
+        });
+        return;
+      }
+
+      final success = await authProvider.registerUser(
+        mobile: mobile,
+        password: password,
+        username: name,
+        email: emailCtrl.text.trim(),
+        userProvider: userProvider,
+        profileProvider: profileProvider,
+      );
+
+      if (!mounted) return;
+      if (success) {
+        context.go(AppRouter.home);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AuthProvider>(
+      builder: (ctx, auth, _) {
+        final isLoading = auth.state == AuthState.loading;
+        final errorText = localErrorMsg ?? (auth.state == AuthState.error ? auth.errorMsg : null);
+
+        return Scaffold(
+          body: Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFF060412),
+                  Color(0xFF0E0926),
+                  Color(0xFF160E36),
+                  Color(0xFF090618),
+                ],
+              ),
+            ),
+            child: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SizedBox(height: 10),
+
+                      // ── Compact App Logo ──────────────────────────────────
+                      Image.asset(
+                        'assets/uiImage/ludo_logo.png',
+                        height: 95,
+                        fit: BoxFit.contain,
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      ConstText(
+                        text: "PREMIUM GAMING",
+                        color: const Color(0xFF9E87F5),
+                        fontSize: 11,
+                        letterSpacing: 3.0,
+                        fontWeight: FontWeight.w700,
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // ── Enhanced Glassmorphic Card Container ───────────────
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(24),
+                          color: const Color(0xFF130F2A).withOpacity(0.92),
+                          border: Border.all(
+                            color: const Color(0xFF7C4DFF).withOpacity(0.22),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.7),
+                              blurRadius: 30,
+                              offset: const Offset(0, 15),
+                            ),
+                            BoxShadow(
+                              color: const Color(0xFF7C4DFF).withOpacity(0.18),
+                              blurRadius: 25,
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // ── Tab Switcher (Login / Sign Up) ─────────────
+                            Container(
+                              height: 48,
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0A071E),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.08),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () => _switchTab(true),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 200),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(10),
+                                          gradient: isLoginTab
+                                              ? const LinearGradient(
+                                                  colors: [Color(0xFF7C4DFF), Color(0xFF536DFE)],
+                                                )
+                                              : null,
+                                          color: isLoginTab ? null : Colors.transparent,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          "Login",
+                                          style: TextStyle(
+                                            color: isLoginTab ? Colors.white : Colors.white60,
+                                            fontWeight: isLoginTab ? FontWeight.bold : FontWeight.w500,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () => _switchTab(false),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 200),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(10),
+                                          gradient: !isLoginTab
+                                              ? const LinearGradient(
+                                                  colors: [Color(0xFF7C4DFF), Color(0xFF536DFE)],
+                                                )
+                                              : null,
+                                          color: !isLoginTab ? null : Colors.transparent,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          "Sign Up",
+                                          style: TextStyle(
+                                            color: !isLoginTab ? Colors.white : Colors.white60,
+                                            fontWeight: !isLoginTab ? FontWeight.bold : FontWeight.w500,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 18),
+
+                            // ── Subtitle / Header inside Card ─────────────
+                            Text(
+                              isLoginTab ? "Welcome Back!" : "Create Account",
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              isLoginTab
+                                  ? "Enter your mobile number & password to continue"
+                                  : "Fill details below to register your account",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.55),
+                                fontSize: 12,
+                              ),
+                            ),
+
+                            const SizedBox(height: 20),
+
+                            // ── Reusable AppTextField Components ────────────
+                            if (!isLoginTab) ...[
+                              // Username Field
+                              AppTextField(
+                                controller: nameCtrl,
+                                hintText: "Full Name",
+                                prefixIcon: Icons.person_outline,
+                                keyboardType: TextInputType.name,
+                              ),
+                              const SizedBox(height: 14),
+
+                              // Email Field
+                              AppTextField(
+                                controller: emailCtrl,
+                                hintText: "Email Address (Optional)",
+                                prefixIcon: Icons.email_outlined,
+                                keyboardType: TextInputType.emailAddress,
+                              ),
+                              const SizedBox(height: 14),
+                            ],
+
+                            // Mobile Number Field using AppTextField
+                            AppTextField(
+                              controller: phoneCtrl,
+                              hintText: "Mobile Number",
+                              keyboardType: TextInputType.phone,
+                              maxLength: 10,
+                              prefixWidget: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 14),
+                                    child: Text(
+                                      "+91",
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 1,
+                                    height: 20,
+                                    color: Colors.white24,
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 14),
+
+                            // Password Field using AppTextField
+                            AppTextField(
+                              controller: passCtrl,
+                              hintText: "Password",
+                              prefixIcon: Icons.lock_outline,
+                              obscureText: obscurePassword,
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                  color: Colors.white60,
+                                  size: 20,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    obscurePassword = !obscurePassword;
+                                  });
+                                },
+                              ),
+                            ),
+
+                            if (!isLoginTab) ...[
+                              const SizedBox(height: 14),
+                              // Confirm Password Field using AppTextField
+                              AppTextField(
+                                controller: confirmPassCtrl,
+                                hintText: "Confirm Password",
+                                prefixIcon: Icons.lock_outline,
+                                obscureText: obscureConfirmPassword,
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
+                                    color: Colors.white60,
+                                    size: 20,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      obscureConfirmPassword = !obscureConfirmPassword;
+                                    });
+                                  },
+                                ),
+                              ),
+                            ],
+
+                            // Error Display
+                            if (errorText != null && errorText.isNotEmpty) ...[
+                              const SizedBox(height: 14),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: Colors.redAccent.withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: Colors.redAccent.withOpacity(0.35),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.error_outline,
+                                      color: Colors.redAccent,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        errorText,
+                                        style: const TextStyle(
+                                          color: Colors.redAccent,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+
+                            const SizedBox(height: 22),
+
+                            // ── Theme-Matching Purple/Indigo Action Button ───
+                            GestureDetector(
+                              onTap: isLoading ? null : _handleSubmit,
+                              child: Container(
+                                height: 50,
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFF7C4DFF),
+                                      Color(0xFF536DFE),
+                                    ],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF7C4DFF).withOpacity(0.4),
+                                      blurRadius: 18,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
+                                alignment: Alignment.center,
+                                child: isLoading
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                        ),
+                                      )
+                                    : Text(
+                                        isLoginTab ? "LOGIN" : "REGISTER",
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                          letterSpacing: 1.2,
+                                        ),
+                                      ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 16),
+
+                            // Terms & Policies Footer
+                            Text.rich(
+                              TextSpan(
+                                text: "By continuing you agree to our ",
+                                children: [
+                                  TextSpan(
+                                    text: "Terms",
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.85),
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                  const TextSpan(text: " & "),
+                                  TextSpan(
+                                    text: "Privacy Policy",
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.85),
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                  const TextSpan(text: " • "),
+                                  TextSpan(
+                                    text: "Refund Policy",
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.85),
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.45),
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

@@ -2,16 +2,16 @@
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:ludo_game/ludo_game/constant/audio/audio_provider.dart';
-import 'package:ludo_game/ludo_game/constant/audio/audio_service.dart';
-import 'package:ludo_game/ludo_game/constant/game_helper/game_helper.dart';
-import 'package:ludo_game/ludo_game/constant/model/player.dart';
-import 'package:ludo_game/ludo_game/online/provider/online_game_provider.dart';
-import 'package:ludo_game/ludo_game/res/const_text.dart';
-import 'package:ludo_game/ludo_game/ui/ludo_home_screen.dart';
-import 'package:ludo_game/ludo_game/shared_common_widget/game_setting_toggle_btn_widget.dart';
-import 'package:ludo_game/ludo_game/ui/provider/user_provider.dart';
-import 'package:ludo_game/main.dart';
+import 'package:nex_ludo_777/ludo_game/constant/audio/audio_provider.dart';
+import 'package:nex_ludo_777/ludo_game/constant/audio/audio_service.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
+import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
+import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
+import 'package:nex_ludo_777/ludo_game/ui/home/new_ludo_home_screen.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/game_setting_toggle_btn_widget.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
+import 'package:nex_ludo_777/main.dart';
 import 'package:provider/provider.dart';
 
 
@@ -232,7 +232,7 @@ class _GameOnlineSettingSheetState extends State<GameOnlineSettingSheet> {
               Navigator.pushReplacement(
                 context,
                 CupertinoPageRoute(
-                  builder: (context) => LudoHomeScreen(),
+                  builder: (context) => const NewLudoHomeScreen(),
                 ),
               );
             },
@@ -251,7 +251,7 @@ class _GameOnlineSettingSheetState extends State<GameOnlineSettingSheet> {
               Navigator.pushReplacement(
                 context,
                 CupertinoPageRoute(
-                  builder: (context) => LudoHomeScreen(),
+                  builder: (context) => const NewLudoHomeScreen(),
                 ),
               );
             },

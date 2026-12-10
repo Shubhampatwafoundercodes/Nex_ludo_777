@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ludo_game/ludo_game/constant/enum/enum.dart';
-import 'package:ludo_game/ludo_game/constant/game_helper/bot_ai_service/bot_ai.dart';
-import 'package:ludo_game/ludo_game/constant/model/piece.dart';
-import 'package:ludo_game/ludo_game/constant/model/player.dart';
+import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/bot_ai_service/bot_ai.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/piece.dart';
+import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
 
 /// 💾 Service for persisting and resuming offline games
 class OfflineGameSaveService {
