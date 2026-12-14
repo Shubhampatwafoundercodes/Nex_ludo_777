@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/banner_model.dart';
 import 'package:nex_ludo_777/ludo_game/res/api_urls.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:nex_ludo_777/ludo_game/ui/home/widgets/home_notice_bar.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:provider/provider.dart';
@@ -57,7 +58,7 @@ class HomeViewContent extends StatelessWidget {
                           end: Alignment.bottomRight,
                         ),
                         height: 160,
-                        onGameSheetTap: () => onPlayGame?.call("ludo_nexus"),
+                        onGameSheetTap: () => AppToast.showError(context, "Currently Unavailable"),
                       ),
 
                       const SizedBox(height: 14),
@@ -97,26 +98,16 @@ class HomeViewContent extends StatelessWidget {
                               ),
                               height: 310,
                               topBadge: _buildCoinBadge(),
-                              onGameSheetTap: () => onPlayGame?.call("ludo_nexus_league"),
+                              onGameSheetTap: () => AppToast.showError(context, "Currently Unavailable"),
                             ),
                           ),
 
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 03),
 
-                          // Right Column (2 Cards: Snakes & Ladders, Ludo Turbo)
+                          // Right Column (Top Card: Ludo Turbo [ACTIVE], Bottom Card: Snakes & Ladders)
                           Expanded(
                             child: Column(
                               children: [
-                                _buildDynamicBannerCard(
-                                  banner: snakesBanner,
-                                  fallbackTitle: "Snakes & Ladders",
-                                  fallbackGradient: const LinearGradient(
-                                    colors: [Color(0xFF0072FF), Color(0xFF00C6FF)],
-                                  ),
-                                  height: 148,
-                                  onGameSheetTap: () => onPlayGame?.call("snakes_ladders"),
-                                ),
-                                const SizedBox(height: 14),
                                 _buildDynamicBannerCard(
                                   banner: turboBanner,
                                   fallbackTitle: "Ludo Turbo",
@@ -125,6 +116,16 @@ class HomeViewContent extends StatelessWidget {
                                   ),
                                   height: 148,
                                   onGameSheetTap: () => onPlayGame?.call("ludo_turbo"),
+                                ),
+                                const SizedBox(height: 05),
+                                _buildDynamicBannerCard(
+                                  banner: snakesBanner,
+                                  fallbackTitle: "Snakes & Ladders",
+                                  fallbackGradient: const LinearGradient(
+                                    colors: [Color(0xFF0072FF), Color(0xFF00C6FF)],
+                                  ),
+                                  height: 148,
+                                  onGameSheetTap: () => AppToast.showError(context, "Currently Unavailable"),
                                 ),
                               ],
                             ),
@@ -142,10 +143,7 @@ class HomeViewContent extends StatelessWidget {
                           colors: [Color(0xFF140D2E), Color(0xFF2E1C5E)],
                         ),
                         height: 155,
-                        onGameSheetTap: () {
-                          // Tap action disabled / commented out for Ludo Ninja as requested
-                          // onPlayGame?.call("ludo_ninja");
-                        },
+                        onGameSheetTap: () => AppToast.showError(context, "Currently Unavailable"),
                       ),
 
                       const SizedBox(height: 14),
@@ -159,10 +157,7 @@ class HomeViewContent extends StatelessWidget {
                         gradient: const LinearGradient(
                           colors: [Color(0xFF0F0B38), Color(0xFF381577)],
                         ),
-                        onTap: () {
-                          // Tap action disabled / commented out for Sports Prediction as requested
-                          // onPlayGame?.call("sports_prediction");
-                        },
+                        onTap: () => AppToast.showError(context, "Currently Unavailable"),
                       ),
 
                       const SizedBox(height: 70), // Space for floating bottom navbar

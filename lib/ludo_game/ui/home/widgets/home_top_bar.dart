@@ -136,13 +136,13 @@ class HomeTopBar extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           ConstText(
-                            text: '${auth.coins}',
+                            text: '₹${auth.walletAmount.toStringAsFixed(2)}',
                             color: const Color(0xFFFFD700),
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                           ),
                           ConstText(
-                            text: 'coins',
+                            text: 'Wallet',
                             color: Colors.white.withAlpha(140),
                             fontSize: 10,
                             letterHeight: 0,

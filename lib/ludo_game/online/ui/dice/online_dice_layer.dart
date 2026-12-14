@@ -426,6 +426,8 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
     return Stack(
       clipBehavior: Clip.none,
       children: [
+        // ── Floating Chat Message Bubble (Commented Out as Requested) ──
+        /*
         if (activeMsg != null)
           Positioned(
             top: widget.isTopSide ? cardH + 5 : -30,
@@ -438,6 +440,7 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
               isTopSide: widget.isTopSide,
             ),
           ),
+        */
         SizedBox(
           width: cardW,
           child: Transform.scale(
@@ -598,6 +601,8 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
             ),
           ),
         ),
+        // ── Message Icon & Popup (Commented Out as Requested) ──
+        /*
         Positioned(
           top: 0,
           right: widget.isRightSide ? 0 : null,
@@ -611,6 +616,9 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
             ),
           ),
         ),
+        */
+        // ── Mic Button Removed (Agora Voice Call Disabled) ──
+        /*
         if (widget.isLocalPlayer)
           Positioned(
             top: 0,
@@ -642,6 +650,7 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
               ),
             ),
           ),
+        */
         if (widget.isActive && widget.isLocalPlayer)
           Positioned(
             // top:    widget.isTopSide ? null : -(arrowSize * 0.4),

@@ -13,8 +13,8 @@ class WalletScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<ProfileProvider>(
       builder: (context, profile, _) {
-        final coins = profile.coins?.toString() ?? '0';
-        final walletAmount = profile.walletAmount.toInt().toString();
+        final coins = '₹${profile.walletAmount.toStringAsFixed(2)}';
+        final walletAmount = profile.walletAmount.toStringAsFixed(2);
 
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FD),

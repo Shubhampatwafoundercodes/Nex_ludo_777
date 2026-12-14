@@ -51,7 +51,7 @@ class AccountView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<ProfileProvider>(
       builder: (context, profile, _) {
-        final coins = profile.coins?.toString() ?? '0.00';
+        final coins = '₹${profile.walletAmount.toStringAsFixed(2)}';
         final username = profile.userName.isNotEmpty ? profile.userName : 'PLAYER3722';
         final phone = profile.userPhone.isNotEmpty ? profile.userPhone : '7271023722';
         final userId = profile.userId.isNotEmpty ? profile.userId : 'SEB6F4B7';

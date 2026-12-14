@@ -34,10 +34,12 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
       AudioService.instance.playBgMusic();
     }
     
-    // Start chat simulation for attractive UI testing
+    // Start chat simulation commented out as requested
+    /*
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<OnlineGameProvider>().startChatSimulation();
     });
+    */
   }
 
   void _onBackPressed() {

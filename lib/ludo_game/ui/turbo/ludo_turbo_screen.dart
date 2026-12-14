@@ -1,33 +1,16 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
+import 'package:nex_ludo_777/ludo_game/online/provider/online_lobby_provider.dart';
+import 'package:nex_ludo_777/ludo_game/online/ui/widget/online_matchmaking_screen.dart';
+import 'package:nex_ludo_777/ludo_game/repo/auth_repo.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/tournament_model.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/smooth_page_route.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/wallet/wallet_screen.dart';
 import 'package:provider/provider.dart';
-
-class TurboContest {
-  final String id;
-  final int joinedCount;
-  final int maxPlayers;
-  final int winnersCount;
-  final String prizePool;
-  final int entryFee;
-  final String entryFeeLabel;
-  final bool isHot;
-  int secondsLeft;
-
-  TurboContest({
-    required this.id,
-    required this.joinedCount,
-    this.maxPlayers = 2,
-    this.winnersCount = 1,
-    required this.prizePool,
-    required this.entryFee,
-    required this.entryFeeLabel,
-    this.isHot = false,
-    required this.secondsLeft,
-  });
-}
 
 class LudoTurboScreen extends StatefulWidget {
   const LudoTurboScreen({super.key});
@@ -43,12 +26,13 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
 
-  late List<TurboContest> _contests;
+  late List<TournamentModel> _contests;
 
   @override
   void initState() {
     super.initState();
-    _initContests();
+    _initDefaultContests();
+    _fetchTournamentsFromApi();
     _startTimer();
 
     _pulseController = AnimationController(
@@ -61,58 +45,108 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
     );
   }
 
-  void _initContests() {
+  void _initDefaultContests() {
     _contests = [
-      TurboContest(
-        id: '1',
-        joinedCount: 1,
-        prizePool: 'FREE',
-        entryFee: 0,
-        entryFeeLabel: 'Free',
-        secondsLeft: 56,
-      ),
-      TurboContest(
-        id: '2',
-        joinedCount: 1,
-        prizePool: '5',
-        entryFee: 3,
-        entryFeeLabel: '3',
-        isHot: true, // 2nd Contest tagged as HOT
-        secondsLeft: 126,
-      ),
-      TurboContest(
-        id: '3',
-        joinedCount: 5,
-        prizePool: '18',
-        entryFee: 10,
-        entryFeeLabel: '10',
-        secondsLeft: 50,
-      ),
-      TurboContest(
-        id: '4',
-        joinedCount: 2,
-        prizePool: '45',
-        entryFee: 25,
-        entryFeeLabel: '25',
-        secondsLeft: 177,
-      ),
-      TurboContest(
-        id: '5',
-        joinedCount: 8,
-        prizePool: '90',
-        entryFee: 50,
-        entryFeeLabel: '50',
-        secondsLeft: 95,
-      ),
-      TurboContest(
-        id: '6',
-        joinedCount: 12,
-        prizePool: '180',
-        entryFee: 100,
-        entryFeeLabel: '100',
-        secondsLeft: 215,
-      ),
+      TournamentModel.fromJson({
+        'id': 1,
+        'title': 'TURBO',
+        'type': '2P',
+        'players': 1,
+        'max_players': 2,
+        'mode': 'TURBO',
+        'prize_pool': 'FREE',
+        'entry_fee': 0,
+        'timer': 56,
+        'waiting_time': 30,
+      }),
+      TournamentModel.fromJson({
+        'id': 2,
+        'title': 'TURBO',
+        'type': '2P',
+        'players': 1,
+        'max_players': 2,
+        'mode': 'TURBO',
+        'prize_pool': '5',
+        'entry_fee': 3,
+        'timer': 126,
+        'waiting_time': 30,
+      }),
+      TournamentModel.fromJson({
+        'id': 3,
+        'title': 'TURBO',
+        'type': '2P',
+        'players': 5,
+        'max_players': 2,
+        'mode': 'TURBO',
+        'prize_pool': '18',
+        'entry_fee': 10,
+        'timer': 50,
+        'waiting_time': 30,
+      }),
+      TournamentModel.fromJson({
+        'id': 4,
+        'title': 'TURBO',
+        'type': '2P',
+        'players': 2,
+        'max_players': 2,
+        'mode': 'TURBO',
+        'prize_pool': '45',
+        'entry_fee': 25,
+        'timer': 177,
+        'waiting_time': 30,
+      }),
+      TournamentModel.fromJson({
+        'id': 5,
+        'title': 'TURBO',
+        'type': '2P',
+        'players': 8,
+        'max_players': 2,
+        'mode': 'TURBO',
+        'prize_pool': '90',
+        'entry_fee': 50,
+        'timer': 95,
+        'waiting_time': 30,
+      }),
+      TournamentModel.fromJson({
+        'id': 6,
+        'title': 'TURBO',
+        'type': '2P',
+        'players': 12,
+        'max_players': 2,
+        'mode': 'TURBO',
+        'prize_pool': '180',
+        'entry_fee': 100,
+        'timer': 215,
+        'waiting_time': 30,
+      }),
     ];
+  }
+
+  Future<void> _fetchTournamentsFromApi() async {
+    try {
+      final response = await AuthRepository().getTournamentsApi(type: '2P');
+      if (response.isSuccess && response.data != null) {
+        final list = response.data is List
+            ? response.data as List
+            : (response.data is Map && response.data['data'] is List)
+                ? response.data['data'] as List
+                : [];
+
+        if (list.isNotEmpty) {
+          final parsed = list
+              .map((e) => TournamentModel.fromJson(e as Map<String, dynamic>))
+              .toList();
+
+          if (mounted) {
+            setState(() {
+              _contests = parsed;
+            });
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('fetchTournaments error: $e');
+    }
   }
 
   void _startTimer() {
@@ -143,115 +177,54 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
     return '${minutes}m ${seconds}s';
   }
 
-  void _handleEntryTap(TurboContest contest) {
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.15),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
+  bool _isNavigating = false;
+
+  void _safeNavigate(VoidCallback action) {
+    if (_isNavigating) return;
+    _isNavigating = true;
+    action();
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted) _isNavigating = false;
+    });
+  }
+
+  void _handleEntryTap(TournamentModel contest) {
+    final lobbyProvider = context.read<OnlineLobbyProvider>();
+    if (lobbyProvider.isLoading || _isNavigating) return; // Prevent duplicate taps
+
+    final profile = context.read<ProfileProvider>();
+    final walletAmount = profile.walletAmount;
+
+    if (contest.entryFee > 0 && walletAmount < contest.entryFee) {
+      AppToast.showError(
+        context,
+        'Insufficient wallet balance (₹${walletAmount.toStringAsFixed(0)}). Please add cash to join ₹${contest.entryFeeLabel} match.',
+      );
+      return;
+    }
+
+    _safeNavigate(() async {
+      final gameProvider = context.read<OnlineGameProvider>();
+
+      final roomCode = await lobbyProvider.joinMatchmakingProcess(
+        context: context,
+        tournamentId: contest.id,
+        playerId: profile.userId,
+        gameProvider: gameProvider,
+      );
+
+      if (roomCode != null && mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => OnlineMatchmakingScreen(
+              playerCount: contest.maxPlayers,
+              entryAmount: contest.entryFee,
+            ),
           ),
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-              // Maintenance Animated Icon
-              ScaleTransition(
-                scale: _pulseAnimation,
-                child: Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFFFEF3C7),
-                    border: Border.all(color: const Color(0xFFFCD34D), width: 2),
-                  ),
-                  child: const Icon(
-                    Icons.engineering_rounded,
-                    size: 40,
-                    color: Color(0xFFD97706),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // Title
-              const Text(
-                'LUDO TURBO UNDER MAINTENANCE',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF92400E),
-                  letterSpacing: 0.5,
-                  fontFamily: 'Poppins',
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // Message
-              Text(
-                'Entry for ${contest.entryFeeLabel == 'Free' ? 'Free Match' : '₹${contest.entryFeeLabel}'} is temporarily disabled.\n\nLudo Turbo matchmaking servers are currently undergoing scheduled maintenance & upgrades. Please check back shortly!',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF78350F),
-                  height: 1.4,
-                  fontFamily: 'Poppins',
-                ),
-              ),
-              const SizedBox(height: 22),
-
-              // GOT IT / Close Button
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF5E35B1), Color(0xFF4A148C)],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF5E35B1).withOpacity(0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: const Text(
-                    'GOT IT',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.8,
-                      fontFamily: 'Poppins',
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        ),
-      ),
-    );
+        );
+      }
+    });
   }
 
   void _openWallet() {
@@ -264,179 +237,240 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     final profile = context.watch<ProfileProvider>();
-    final walletDisplay = profile.coins?.toString() ?? '3.00';
+    final isLobbyLoading = context.watch<OnlineLobbyProvider>().isLoading;
+    final walletDisplay = '₹${profile.walletAmount.toStringAsFixed(2)}';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FE),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // ── Top Header Bar ──────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Row(
-                children: [
-                  // Back Arrow Button
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      child: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        color: Color(0xFF5E35B1),
-                        size: 22,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-
-                  // Title: Nexus Ludo
-                  const Text(
-                    'Nexus Ludo',
-                    style: TextStyle(
-                      color: Color(0xFF1F1C38),
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Poppins',
-                    ),
-                  ),
-
-                  const Spacer(),
-
-                  // Colorful 4-Squares App Grid Icon
-                  Container(
-                    width: 32,
-                    height: 32,
-                    padding: const EdgeInsets.all(4),
-                    child: GridView.count(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 3,
-                      crossAxisSpacing: 3,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: [
-                        Container(decoration: BoxDecoration(color: const Color(0xFF3B82F6), borderRadius: BorderRadius.circular(3))),
-                        Container(decoration: BoxDecoration(color: const Color(0xFF22C55E), borderRadius: BorderRadius.circular(3))),
-                        Container(decoration: BoxDecoration(color: const Color(0xFFEF4444), borderRadius: BorderRadius.circular(3))),
-                        Container(decoration: BoxDecoration(color: const Color(0xFFEAB308), borderRadius: BorderRadius.circular(3))),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(width: 10),
-
-                  // Wallet Balance Capsule
-                  GestureDetector(
-                    onTap: _openWallet,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF4A148C),
-                        borderRadius: BorderRadius.circular(22),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF4A148C).withOpacity(0.3),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        walletDisplay,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // ── Filter Bar (ALL, 2P, 4P) ──────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Container(
-                height: 48,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A),
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                padding: const EdgeInsets.all(4),
-                child: Row(
-                  children: [
-                    _buildFilterTab(label: 'ALL', index: 0),
-                    _buildFilterTab(label: '2P', index: 1, isHot: true),
-                    _buildFilterTab(
-                      label: '4P',
-                      index: 2,
-                      isMaintenance: true,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // ── Section Title Row: TURBO MATCHES & LIVE NOW (Pushed slightly lower)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
-              child: Row(
-                children: [
-                  const Text(
-                    'TURBO MATCHES',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF94A3B8),
-                      letterSpacing: 1.2,
-                      fontFamily: 'Poppins',
-                    ),
-                  ),
-                  const Spacer(),
-                  Row(
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                // ── Top Header Bar ──────────────────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Row(
                     children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color(0xFF6366F1),
+                      // Back Arrow Button
+                      GestureDetector(
+                        onTap: () => Navigator.of(context).pop(),
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          child: const Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            color: Color(0xFF5E35B1),
+                            size: 22,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 4),
+
+                      // Title: Nexus Ludo
                       const Text(
-                        'LIVE NOW',
+                        'Nexus Ludo',
                         style: TextStyle(
-                          fontSize: 12,
+                          color: Color(0xFF1F1C38),
+                          fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF6366F1),
-                          letterSpacing: 0.8,
                           fontFamily: 'Poppins',
+                        ),
+                      ),
+
+                      const Spacer(),
+
+                      // Colorful 4-Squares App Grid Icon
+                      Container(
+                        width: 32,
+                        height: 32,
+                        padding: const EdgeInsets.all(4),
+                        child: GridView.count(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 3,
+                          crossAxisSpacing: 3,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            Container(decoration: BoxDecoration(color: const Color(0xFF3B82F6), borderRadius: BorderRadius.circular(3))),
+                            Container(decoration: BoxDecoration(color: const Color(0xFF22C55E), borderRadius: BorderRadius.circular(3))),
+                            Container(decoration: BoxDecoration(color: const Color(0xFFEF4444), borderRadius: BorderRadius.circular(3))),
+                            Container(decoration: BoxDecoration(color: const Color(0xFFEAB308), borderRadius: BorderRadius.circular(3))),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      // Wallet Balance Capsule
+                      GestureDetector(
+                        onTap: _openWallet,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF4A148C),
+                            borderRadius: BorderRadius.circular(22),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF4A148C).withOpacity(0.3),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            walletDisplay,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'Poppins',
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ],
+                ),
+
+                // ── Filter Bar (ALL, 2P, 4P) ──────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Container(
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A),
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      children: [
+                        _buildFilterTab(label: 'ALL', index: 0),
+                        _buildFilterTab(label: '2P', index: 1, isHot: true),
+                        _buildFilterTab(
+                          label: '4P',
+                          index: 2,
+                          isMaintenance: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // ── Section Title Row: TURBO MATCHES & LIVE NOW
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
+                  child: Row(
+                    children: [
+                      const Text(
+                        'TURBO MATCHES',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF94A3B8),
+                          letterSpacing: 1.2,
+                          fontFamily: 'Poppins',
+                        ),
+                      ),
+                      const Spacer(),
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Color(0xFF6366F1),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'LIVE NOW',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF6366F1),
+                              letterSpacing: 0.8,
+                              fontFamily: 'Poppins',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // ── Body Area: Match Cards List or 4P Under Maintenance ──
+                Expanded(
+                  child: _selectedFilter == 2
+                      ? _buildUnderMaintenanceView()
+                      : RefreshIndicator(
+                          onRefresh: _fetchTournamentsFromApi,
+                          child: ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+                            itemCount: _contests.length,
+                            itemBuilder: (context, index) {
+                              return _buildContestCard(_contests[index]);
+                            },
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Industry-Level Loading Overlay & Pointer Lock ─────────────────
+          if (isLobbyLoading)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black.withOpacity(0.6),
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1B1647),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: const Color(0xFFFFD700).withOpacity(0.4), width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFFD700).withOpacity(0.2),
+                          blurRadius: 20,
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        CupertinoActivityIndicator(
+                          radius: 18,
+                          color: Color(0xFFFFD700),
+                        ),
+                        SizedBox(height: 16),
+                        Text(
+                          'JOINING MATCH...',
+                          style: TextStyle(
+                            color: Color(0xFFFFD700),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.2,
+                            fontFamily: 'Poppins',
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          'Connecting to matchmaking server...',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontFamily: 'Poppins',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-
-            // ── Body Area: Match Cards List or 4P Under Maintenance ──
-            Expanded(
-              child: _selectedFilter == 2
-                  ? _buildUnderMaintenanceView()
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
-                      itemCount: _contests.length,
-                      itemBuilder: (context, index) {
-                        return _buildContestCard(_contests[index]);
-                      },
-                    ),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -646,7 +680,7 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
   }
 
   // ── Single Contest Card Widget ─────────────────────────────────────
-  Widget _buildContestCard(TurboContest contest) {
+  Widget _buildContestCard(TournamentModel contest) {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
@@ -792,7 +826,7 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              contest.prizePool,
+                              contest.prizePoolLabel,
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,

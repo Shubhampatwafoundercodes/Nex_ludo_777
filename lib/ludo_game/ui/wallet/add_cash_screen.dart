@@ -72,7 +72,7 @@ class _AddCashScreenState extends State<AddCashScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = context.watch<ProfileProvider>();
-    final currentBalance = profile.coins?.toString() ?? '3';
+    final currentBalance = '₹${profile.walletAmount.toStringAsFixed(2)}';
 
     return Scaffold(
       backgroundColor: const Color(0xFF090D1A),

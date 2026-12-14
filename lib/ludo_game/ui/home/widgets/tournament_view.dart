@@ -21,7 +21,7 @@ class _TournamentViewState extends State<TournamentView> {
   Widget build(BuildContext context) {
     return Consumer<ProfileProvider>(
       builder: (context, profile, _) {
-        final coins = profile.coins?.toString() ?? '0.00';
+        final coins = '₹${profile.walletAmount.toStringAsFixed(2)}';
 
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FD),

@@ -5,6 +5,7 @@ import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart
 import 'package:nex_ludo_777/ludo_game/online/service/socket_service.dart';
 import 'package:nex_ludo_777/ludo_game/repo/create_join_repo.dart';
 import 'package:nex_ludo_777/ludo_game/res/utils.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 
 import '../../constant/enum/enum.dart';
 
@@ -157,9 +158,60 @@ class OnlineLobbyProvider extends ChangeNotifier {
 
   }
 
+  // ── Matchmaking Join Process (Provider Architecture) ───────────────
+  Future<String?> joinMatchmakingProcess({
+    required BuildContext context,
+    required int tournamentId,
+    required String playerId,
+    required OnlineGameProvider gameProvider,
+  }) async {
+    _setLoading(true);
 
+    try {
+      final apiResult = await _createJoinRepo.joinMatchmakingApi({
+        'tournament_id': tournamentId,
+      });
 
+      debugPrint('📥 Matchmaking API isSuccess: ${apiResult.isSuccess} | data: ${apiResult.data}');
 
+      if (!apiResult.isSuccess || apiResult.data == null) {
+        final error = apiResult.message.isNotEmpty ? apiResult.message : 'Failed to join matchmaking';
+        if (context.mounted) AppToast.showError(context, error);
+        _setLoading(false);
+        return null;
+      }
+
+      final dataMap = apiResult.data is Map ? apiResult.data as Map : {};
+      final innerData = dataMap['data'] is Map ? dataMap['data'] as Map : dataMap;
+      final roomCode = (innerData['room_code'] ?? dataMap['room_code'])?.toString();
+
+      if (roomCode == null || roomCode.isEmpty) {
+        final error = apiResult.message.isNotEmpty ? apiResult.message : 'Invalid room code from server';
+        if (context.mounted) AppToast.showError(context, error);
+        _setLoading(false);
+        return null;
+      }
+
+      debugPrint('🔑 Matchmaking roomCode extracted: $roomCode | Connecting socket...');
+
+      // Connect socket & emit join_room
+      if (!_socket.isConnected) {
+        _socket.connect();
+        await _waitForConnection(timeout: 5);
+      }
+
+      gameProvider.init();
+      gameProvider.joinRoom(roomCode: roomCode, playerId: playerId);
+
+      _setLoading(false);
+      return roomCode;
+    } catch (e) {
+      debugPrint('❌ joinMatchmakingProcess error: $e');
+      _setLoading(false);
+      if (context.mounted) AppToast.showError(context, 'Failed to join matchmaking: $e');
+      return null;
+    }
+  }
 
     void reset() {
       _enteredRoomCode = '';

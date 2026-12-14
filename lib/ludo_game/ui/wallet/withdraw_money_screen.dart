@@ -74,7 +74,7 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
   Widget build(BuildContext context) {
     final profile = context.watch<ProfileProvider>();
     final winningBalance = '0.00';
-    final depositBalance = profile.coins?.toString() ?? '0.00';
+    final depositBalance = profile.walletAmount.toStringAsFixed(2);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FE),

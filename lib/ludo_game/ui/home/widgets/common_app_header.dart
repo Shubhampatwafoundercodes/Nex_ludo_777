@@ -21,7 +21,7 @@ class CommonAppHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<ProfileProvider>(
       builder: (context, profile, _) {
-        final walletAmount = profile.coins?.toString() ?? '0.00';
+        final walletAmount = '₹${profile.walletAmount.toStringAsFixed(2)}';
         final avatarUrl = profile.currentAvatarUrl;
 
         return Padding(

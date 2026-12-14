@@ -258,4 +258,24 @@ class AuthRepository{
     }
   }
 
+  Future<ApiResponse<dynamic>> getTournamentsApi({String type = '2P'}) async {
+    try {
+      final response = await _apiServices.getGetApiResponse(
+        '${ApiUrls.apiVerifyUrl}game/tournaments?type=$type',
+      );
+
+      if (response is ApiResponse) return response;
+
+      return ApiResponse.fromMap(
+        response,
+        200,
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error during getTournamentsApi: $e');
+      }
+      rethrow;
+    }
+  }
+
 }

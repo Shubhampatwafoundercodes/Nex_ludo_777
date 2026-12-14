@@ -85,27 +85,28 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
             child: const OnlineFriendsSheet(),
           ),
         );
-      } else if (gameType == "ludo_nexus") {
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => ChangeNotifierProvider.value(
-            value: context.read<SetupProvider>(),
-            child: const SetupOfflinePlayerSelectBottomSheet(gameMode: GameMode.offline),
-          ),
-        );
-      } else {
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => ChangeNotifierProvider.value(
-            value: context.read<SetupProvider>(),
-            child: const PlayWithComputerSheet(),
-          ),
-        );
       }
+      // else if (gameType == "ludo_nexus") {
+      //   showModalBottomSheet(
+      //     context: context,
+      //     isScrollControlled: true,
+      //     backgroundColor: Colors.transparent,
+      //     builder: (_) => ChangeNotifierProvider.value(
+      //       value: context.read<SetupProvider>(),
+      //       child: const SetupOfflinePlayerSelectBottomSheet(gameMode: GameMode.offline),
+      //     ),
+      //   );
+      // } else {
+      //   showModalBottomSheet(
+      //     context: context,
+      //     isScrollControlled: true,
+      //     backgroundColor: Colors.transparent,
+      //     builder: (_) => ChangeNotifierProvider.value(
+      //       value: context.read<SetupProvider>(),
+      //       child: const PlayWithComputerSheet(),
+      //     ),
+      //   );
+      // }
     });
   }
 

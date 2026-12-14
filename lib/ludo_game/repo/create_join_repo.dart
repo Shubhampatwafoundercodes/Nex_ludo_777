@@ -31,7 +31,7 @@ final BaseApiServices _apiServices =NetworkApiServices();
       return ApiResponse.fromMap(
         res.data,
         res.statusCode,
-      );;
+      );
     }  catch(e) {
       if (kDebugMode) {
         print('Error occurred during JoinRoomApi: $e');
@@ -49,6 +49,35 @@ final BaseApiServices _apiServices =NetworkApiServices();
     }  catch(e) {
       if (kDebugMode) {
         print('Error occurred during cancelRoomApi: $e');
+      }
+      rethrow;
+    }
+  }
+
+  Future<ApiResponse<dynamic>> joinMatchmakingApi(dynamic data) async {
+    try {
+      dynamic res =
+      await _apiServices.getPostApiResponse(ApiUrls.joinMatchmakingUrl, data);
+      return ApiResponse.fromMap(
+        res.data,
+        res.statusCode,
+      );
+    } catch(e) {
+      if (kDebugMode) {
+        print('Error occurred during joinMatchmakingApi: $e');
+      }
+      rethrow;
+    }
+  }
+
+  Future<ApiResponse<dynamic>> cancelMatchmakingApi(dynamic data) async {
+    try {
+      dynamic res =
+      await _apiServices.getPostApiResponse(ApiUrls.cancelMatchmakingUrl, data);
+      return ApiResponse(statusCode: res.statusCode, message: res.message);
+    } catch(e) {
+      if (kDebugMode) {
+        print('Error occurred during cancelMatchmakingApi: $e');
       }
       rethrow;
     }
