@@ -162,9 +162,11 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
               ),
             ],
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               // Maintenance Animated Icon
               ScaleTransition(
                 scale: _pulseAnimation,
@@ -246,6 +248,7 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
               ),
             ],
           ),
+        ),
         ),
       ),
     );

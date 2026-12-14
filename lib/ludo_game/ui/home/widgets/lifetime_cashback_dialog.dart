@@ -55,9 +55,11 @@ class LifetimeCashbackDialog extends StatelessWidget {
                 ),
               ],
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                 // ── Top Bar: Close (X) & Badge ─────────────────────
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -335,6 +337,7 @@ class LifetimeCashbackDialog extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ],
       ),
     );
