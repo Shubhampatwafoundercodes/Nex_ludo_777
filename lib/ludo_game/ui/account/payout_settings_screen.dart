@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
+import 'package:provider/provider.dart';
 
 class PayoutSettingsScreen extends StatefulWidget {
   const PayoutSettingsScreen({super.key});
@@ -17,12 +18,14 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
   final TextEditingController _ifscController = TextEditingController();
 
   bool _isSaving = false;
-  bool _isAlreadySaved = false;
+  bool _initialized = false;
 
   @override
   void initState() {
     super.initState();
-    _loadSavedPayoutDetails();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ProfileProvider>().fetchPayoutDetails();
+    });
   }
 
   @override
@@ -35,16 +38,16 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
     super.dispose();
   }
 
-  Future<void> _loadSavedPayoutDetails() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _upiController.text = prefs.getString('payout_upi_id') ?? '';
-      _bankNameController.text = prefs.getString('payout_bank_name') ?? '';
-      _accountNumberController.text = prefs.getString('payout_account_number') ?? '';
-      _accountHolderController.text = prefs.getString('payout_account_holder_name') ?? '';
-      _ifscController.text = prefs.getString('payout_ifsc_code') ?? '';
-      _isAlreadySaved = prefs.getBool('payout_is_saved') ?? false;
-    });
+  void _populateFromProfile(ProfileProvider profile) {
+    if (_initialized) return;
+    if (profile.hasPayoutDetails) {
+      _upiController.text = profile.savedUpiId;
+      _bankNameController.text = profile.savedBankName;
+      _accountNumberController.text = profile.savedAccountNumber;
+      _accountHolderController.text = profile.savedAccountHolderName;
+      _ifscController.text = profile.savedIfscCode;
+      _initialized = true;
+    }
   }
 
   Future<void> _savePayoutDetails() async {
@@ -52,7 +55,7 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
     final bank = _bankNameController.text.trim();
     final accNo = _accountNumberController.text.trim();
     final holder = _accountHolderController.text.trim();
-    final ifsc = _ifscController.text.trim();
+    final ifsc = _ifscController.text.trim().toUpperCase();
 
     if (upi.isEmpty && (bank.isEmpty || accNo.isEmpty || holder.isEmpty || ifsc.isEmpty)) {
       AppToast.showError(context, 'Please fill in complete UPI or Bank account details');
@@ -63,21 +66,25 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
       _isSaving = true;
     });
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('payout_upi_id', upi);
-    await prefs.setString('payout_bank_name', bank);
-    await prefs.setString('payout_account_number', accNo);
-    await prefs.setString('payout_account_holder_name', holder);
-    await prefs.setString('payout_ifsc_code', ifsc);
-    await prefs.setBool('payout_is_saved', true);
+    final profile = context.read<ProfileProvider>();
+    final body = {
+      "upi_id": upi,
+      "bank_name": bank,
+      "account_number": accNo,
+      "account_holder_name": holder,
+      "ifsc_code": ifsc,
+    };
+
+    final success = await profile.savePayoutDetails(context, body);
 
     if (!mounted) return;
     setState(() {
       _isSaving = false;
-      _isAlreadySaved = true;
     });
 
-    AppToast.showSuccess(context, 'Payout details saved successfully!');
+    if (success) {
+      _initialized = true;
+    }
   }
 
   Widget _buildFieldLabel(String label) {
@@ -96,25 +103,27 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
   Widget _buildInputField({
     required TextEditingController controller,
     required String hintText,
+    required bool isLocked,
     TextInputType keyboardType = TextInputType.text,
     TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF6F8FC),
+        color: isLocked ? const Color(0xFFF0FDF4) : const Color(0xFFF6F8FC),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: const Color(0xFFEDF2F7),
-          width: 1,
+          color: isLocked ? const Color(0xFF22C55E) : const Color(0xFFEDF2F7),
+          width: isLocked ? 1.5 : 1.0,
         ),
       ),
       child: TextField(
         controller: controller,
-        enabled: !_isAlreadySaved,
+        enabled: !isLocked,
+        readOnly: isLocked,
         keyboardType: keyboardType,
         textCapitalization: textCapitalization,
         style: TextStyle(
-          color: _isAlreadySaved ? const Color(0xFF4C5680) : const Color(0xFF1E2640),
+          color: isLocked ? const Color(0xFF14532D) : const Color(0xFF1E2640),
           fontSize: 14,
           fontWeight: FontWeight.w600,
           fontFamily: 'Poppins',
@@ -137,6 +146,10 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final profile = context.watch<ProfileProvider>();
+    _populateFromProfile(profile);
+    final isLocked = profile.hasPayoutDetails;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FD),
       body: SafeArea(
@@ -174,6 +187,32 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                       fontFamily: 'Poppins',
                     ),
                   ),
+                  const Spacer(),
+                  if (isLocked)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDCFCE7),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF86EFAC)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.lock_rounded, size: 12, color: Color(0xFF15803D)),
+                          SizedBox(width: 4),
+                          Text(
+                            'SAVED',
+                            style: TextStyle(
+                              color: Color(0xFF15803D),
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'Poppins',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -191,27 +230,29 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF2FE),
+                        color: isLocked ? const Color(0xFFF0FDF4) : const Color(0xFFEFF2FE),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: const Color(0xFFDCE2FF),
+                          color: isLocked ? const Color(0xFF86EFAC) : const Color(0xFFDCE2FF),
                           width: 1,
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
-                            Icons.info_outline_rounded,
-                            color: Color(0xFF536DFE),
+                            isLocked ? Icons.verified_user_rounded : Icons.info_outline_rounded,
+                            color: isLocked ? const Color(0xFF16A34A) : const Color(0xFF536DFE),
                             size: 20,
                           ),
-                          SizedBox(width: 12),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              "Once your UPI ID or Bank Account is saved, it cannot be changed by you. Contact Support if you need to update it.",
+                              isLocked
+                                  ? "Your Payout Details are saved and locked for secure withdrawals. Contact Support if you need to update them."
+                                  : "Once your UPI ID or Bank Account is saved, it cannot be changed by you. Contact Support if you need to update it.",
                               style: TextStyle(
-                                color: Color(0xFF4C5680),
+                                color: isLocked ? const Color(0xFF14532D) : const Color(0xFF4C5680),
                                 fontSize: 13,
                                 height: 1.4,
                                 fontWeight: FontWeight.w500,
@@ -271,6 +312,7 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                           _buildInputField(
                             controller: _upiController,
                             hintText: "e.g. yourname@okhdfcbank",
+                            isLocked: isLocked,
                           ),
 
                           const SizedBox(height: 20),
@@ -306,6 +348,7 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                           _buildInputField(
                             controller: _bankNameController,
                             hintText: "e.g. State Bank of India",
+                            isLocked: isLocked,
                           ),
 
                           const SizedBox(height: 16),
@@ -316,6 +359,7 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                             controller: _accountNumberController,
                             hintText: "9 - 18 digit account number",
                             keyboardType: TextInputType.number,
+                            isLocked: isLocked,
                           ),
 
                           const SizedBox(height: 16),
@@ -325,6 +369,7 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                           _buildInputField(
                             controller: _accountHolderController,
                             hintText: "Full name as on bank account",
+                            isLocked: isLocked,
                           ),
 
                           const SizedBox(height: 16),
@@ -335,6 +380,7 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                             controller: _ifscController,
                             hintText: "SBIN0012345",
                             textCapitalization: TextCapitalization.characters,
+                            isLocked: isLocked,
                           ),
 
                           const SizedBox(height: 28),
@@ -346,15 +392,15 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                             child: Container(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(16),
-                                gradient: _isAlreadySaved
+                                gradient: isLocked
                                     ? const LinearGradient(
-                                        colors: [Color(0xFF9E9E9E), Color(0xFF757575)],
+                                        colors: [Color(0xFF22C55E), Color(0xFF16A34A)],
                                       )
                                     : const LinearGradient(
                                         colors: [Color(0xFF536DFE), Color(0xFF6C5CE7)],
                                       ),
                                 boxShadow: [
-                                  if (!_isAlreadySaved)
+                                  if (!isLocked)
                                     BoxShadow(
                                       color: const Color(0xFF536DFE).withOpacity(0.35),
                                       blurRadius: 12,
@@ -363,7 +409,7 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                                 ],
                               ),
                               child: ElevatedButton(
-                                onPressed: (_isSaving || _isAlreadySaved)
+                                onPressed: (_isSaving || isLocked)
                                     ? null
                                     : _savePayoutDetails,
                                 style: ElevatedButton.styleFrom(
@@ -387,8 +433,8 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
                                           Text(
-                                            _isAlreadySaved
-                                                ? "PAYOUT DETAILS SAVED"
+                                            isLocked
+                                                ? "PAYOUT DETAILS LOCKED"
                                                 : "SAVE PAYOUT DETAILS",
                                             style: const TextStyle(
                                               color: Colors.white,
@@ -400,7 +446,7 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                                           ),
                                           const SizedBox(width: 10),
                                           Icon(
-                                            _isAlreadySaved
+                                            isLocked
                                                 ? Icons.lock_rounded
                                                 : Icons.save_outlined,
                                             color: Colors.white,

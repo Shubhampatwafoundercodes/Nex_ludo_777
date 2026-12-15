@@ -4,6 +4,7 @@ import 'package:nex_ludo_777/ludo_game/helper/network/base_api_services.dart';
 import 'package:nex_ludo_777/ludo_game/helper/network/network_api_services.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/buy_coins_list_model.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/get_coin_value_model.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/payout_details_model.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/profile_model.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/transaction_history_model.dart';
 import 'package:nex_ludo_777/ludo_game/res/api_urls.dart';
@@ -273,6 +274,61 @@ class AuthRepository{
     } catch (e) {
       if (kDebugMode) {
         print('Error during getTournamentsApi: $e');
+      }
+      rethrow;
+    }
+  }
+
+  Future<ApiResponse<PayoutDetailsModel>> getPayoutDetailsApi() async {
+    try {
+      final response = await _apiServices.getGetApiResponse(
+        ApiUrls.payoutDetailsUrl,
+      );
+
+      if (response is ApiResponse<PayoutDetailsModel>) return response;
+
+      return ApiResponse.fromMap(
+        response,
+        200,
+        parser: (json) => PayoutDetailsModel.fromJson(
+          json is Map<String, dynamic>
+              ? json
+              : (json is List && json.isNotEmpty && json.first is Map)
+                  ? json.first as Map<String, dynamic>
+                  : {},
+        ),
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error during getPayoutDetailsApi: $e');
+      }
+      rethrow;
+    }
+  }
+
+  Future<ApiResponse<PayoutDetailsModel>> savePayoutDetailsApi(dynamic data) async {
+    try {
+      final response = await _apiServices.getPostApiResponse(
+        ApiUrls.payoutDetailsUrl,
+        data,
+      );
+
+      if (response is ApiResponse<PayoutDetailsModel>) return response;
+
+      return ApiResponse.fromMap(
+        response,
+        200,
+        parser: (json) => PayoutDetailsModel.fromJson(
+          json is Map<String, dynamic>
+              ? json
+              : (json is List && json.isNotEmpty && json.first is Map)
+                  ? json.first as Map<String, dynamic>
+                  : {},
+        ),
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error during savePayoutDetailsApi: $e');
       }
       rethrow;
     }

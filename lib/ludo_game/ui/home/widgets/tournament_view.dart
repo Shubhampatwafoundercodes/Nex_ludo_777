@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/smooth_page_route.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
+import 'package:nex_ludo_777/ludo_game/ui/wallet/wallet_screen.dart';
 import 'package:provider/provider.dart';
 
 class TournamentView extends StatefulWidget {
@@ -59,25 +61,33 @@ class _TournamentViewState extends State<TournamentView> {
                       const Spacer(),
 
                       // Top Right Wallet Balance Pill
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF6C5CE7),
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF6C5CE7).withOpacity(0.3),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            SmoothPageRoute(child: const WalletScreen()),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF6C5CE7),
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF6C5CE7).withOpacity(0.3),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            coins,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
                             ),
-                          ],
-                        ),
-                        child: Text(
-                          coins,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),

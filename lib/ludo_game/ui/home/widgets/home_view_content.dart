@@ -32,6 +32,7 @@ class HomeViewContent extends StatelessWidget {
           onRefresh: () async {
             await profile.fetchProfile();
             await profile.fetchBanners();
+            await profile.fetchPayoutDetails();
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),

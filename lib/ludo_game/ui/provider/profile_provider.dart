@@ -4,6 +4,7 @@ import 'package:nex_ludo_777/ludo_game/repo/auth_repo.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/banner_model.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/buy_coins_list_model.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/get_coin_value_model.dart';
+import 'package:nex_ludo_777/ludo_game/repo/model/payout_details_model.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/profile_model.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/transaction_history_model.dart';
 import 'package:nex_ludo_777/ludo_game/res/api_urls.dart';
@@ -132,6 +133,65 @@ class ProfileProvider extends ChangeNotifier {
     }
     _profileLoading = false;
     notifyListeners();
+  }
+
+  // ── Payout Details State & Methods ────────────────────────────────
+  PayoutDetailsModel? _payoutDetails;
+  bool _payoutLoading = false;
+
+  PayoutDetailsModel? get payoutDetails => _payoutDetails;
+  bool get payoutLoading => _payoutLoading;
+  bool get hasPayoutDetails => _payoutDetails != null && _payoutDetails!.isNotEmpty;
+
+  String get savedUpiId => _payoutDetails?.upiId ?? '';
+  String get savedBankName => _payoutDetails?.bankName ?? '';
+  String get savedAccountNumber => _payoutDetails?.accountNumber ?? '';
+  String get savedAccountHolderName => _payoutDetails?.accountHolderName ?? '';
+  String get savedIfscCode => _payoutDetails?.ifscCode ?? '';
+
+  Future<void> fetchPayoutDetails() async {
+    _payoutLoading = true;
+    notifyListeners();
+    try {
+      final res = await _repo.getPayoutDetailsApi();
+      if (res.isSuccess && res.data != null) {
+        _payoutDetails = res.data;
+      } else {
+        _payoutDetails = null;
+      }
+    } catch (e) {
+      if (kDebugMode) print('fetchPayoutDetails error: $e');
+      _payoutDetails = null;
+    }
+    _payoutLoading = false;
+    notifyListeners();
+  }
+
+  Future<bool> savePayoutDetails(BuildContext context, Map<String, dynamic> data) async {
+    _payoutLoading = true;
+    notifyListeners();
+    try {
+      final res = await _repo.savePayoutDetailsApi(data);
+      final isSuccess = res.isSuccess && res.data != null && res.data!.isNotEmpty;
+      final serverMsg = res.message.isNotEmpty ? res.message : 'Failed to save payout details';
+
+      if (isSuccess) {
+        _payoutDetails = res.data;
+        _payoutLoading = false;
+        notifyListeners();
+        if (context.mounted) AppToast.showSuccess(context, serverMsg);
+        return true;
+      } else {
+        if (context.mounted) AppToast.showError(context, serverMsg);
+      }
+    } catch (e) {
+      if (kDebugMode) print('savePayoutDetails error: $e');
+      final errorMsg = e.toString().replaceAll('Exception:', '').trim();
+      if (context.mounted) AppToast.showError(context, errorMsg.isNotEmpty ? errorMsg : 'Failed to save payout details');
+    }
+    _payoutLoading = false;
+    notifyListeners();
+    return false;
   }
 
   // ── Refresh (pull-to-refresh etc) ─────────

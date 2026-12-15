@@ -49,6 +49,7 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
       }
       profile.fetchSettings();
       profile.fetchBanners();
+      profile.fetchPayoutDetails();
 
       // Show first-time / app-open deposit cashback promo popup dialog
       LifetimeCashbackDialog.show(context);

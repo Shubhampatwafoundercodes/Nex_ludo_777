@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -15,12 +16,17 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
   late final TextEditingController _holderNameCtrl;
 
   int _amount = 0;
+  bool _initialized = false;
 
   @override
   void initState() {
     super.initState();
     final profile = context.read<ProfileProvider>();
-    _holderNameCtrl = TextEditingController(text: profile.userName.isNotEmpty ? profile.userName : 'Player3722');
+    _holderNameCtrl = TextEditingController(
+      text: profile.savedAccountHolderName.isNotEmpty
+          ? profile.savedAccountHolderName
+          : (profile.userName.isNotEmpty ? profile.userName : 'Player3722'),
+    );
 
     _amountCtrl.addListener(() {
       final parsed = int.tryParse(_amountCtrl.text.replaceAll(',', '')) ?? 0;
@@ -29,6 +35,10 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
           _amount = parsed;
         });
       }
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ProfileProvider>().fetchPayoutDetails();
     });
   }
 
@@ -40,32 +50,51 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
     super.dispose();
   }
 
+  void _checkAndPreFillPayout(ProfileProvider profile) {
+    if (_initialized) return;
+    if (profile.hasPayoutDetails) {
+      if (profile.savedUpiId.isNotEmpty) {
+        _upiIdCtrl.text = profile.savedUpiId;
+      } else if (profile.savedAccountNumber.isNotEmpty) {
+        _upiIdCtrl.text = '${profile.savedBankName} (${profile.savedAccountNumber})';
+      }
+      if (profile.savedAccountHolderName.isNotEmpty) {
+        _holderNameCtrl.text = profile.savedAccountHolderName;
+      }
+      _initialized = true;
+    }
+  }
+
   bool get _isValidWithdrawal => _amount >= 200 && _amount <= 20000 && _upiIdCtrl.text.trim().isNotEmpty;
 
   void _handleWithdraw() {
     if (_amount < 200) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Minimum withdrawal amount is ₹200'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+      AppToast.showError(context, 'Minimum withdrawal amount is ₹200');
       return;
     }
     if (_upiIdCtrl.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid UPI ID (e.g. username@upi)'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+      AppToast.showError(context, 'Please fill payout settings or enter a valid UPI ID');
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Withdrawal request of ₹$_amount via UPI submitted!'),
-        backgroundColor: const Color(0xFF10B981),
+    AppToast.showSuccess(context, 'Withdrawal request of ₹$_amount via UPI submitted!');
+  }
+
+  Widget _buildLimitPill({required String text, required Color bgColor, required Color textColor}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: textColor,
+          fontSize: 10.5,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'Poppins',
+        ),
       ),
     );
   }
@@ -73,8 +102,10 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = context.watch<ProfileProvider>();
+    _checkAndPreFillPayout(profile);
     final winningBalance = '0.00';
     final depositBalance = profile.walletAmount.toStringAsFixed(2);
+    final isLocked = profile.hasPayoutDetails;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FE),
@@ -100,10 +131,9 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                       children: [
                         GestureDetector(
                           onTap: () => Navigator.pop(context),
-                          behavior: HitTestBehavior.opaque,
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            child: const Icon(
+                          child: const Padding(
+                            padding: EdgeInsets.all(4.0),
+                            child: Icon(
                               Icons.arrow_back_ios_new_rounded,
                               color: Colors.white,
                               size: 20,
@@ -112,60 +142,72 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                         ),
                         const SizedBox(width: 8),
                         const Text(
-                          'Withdraw Money',
+                          'WITHDRAW MONEY',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 20,
+                            fontSize: 18,
                             fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
                             fontFamily: 'Poppins',
                           ),
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
 
-                    // ── Balances Breakdown Side-by-Side Cards ──────────
+                    // Balance Cards Row
                     Row(
                       children: [
-                        // Left Card: WINNING BALANCE
+                        // WINNING BALANCE Card
                         Expanded(
                           child: Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: Colors.white.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.white.withOpacity(0.2)),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.2),
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'WINNING BALANCE',
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.5,
-                                    fontFamily: 'Poppins',
-                                  ),
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 28,
+                                      height: 28,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: const Color(0xFF10B981).withOpacity(0.25),
+                                      ),
+                                      child: const Icon(
+                                        Icons.emoji_events_rounded,
+                                        color: Color(0xFF34D399),
+                                        size: 16,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Text(
+                                      'WINNINGS',
+                                      style: TextStyle(
+                                        color: Color(0xFFD8B4FE),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 0.5,
+                                        fontFamily: 'Poppins',
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 10),
                                 Text(
-                                  winningBalance,
+                                  '₹$winningBalance',
                                   style: const TextStyle(
-                                    color: Color(0xFF22C55E),
+                                    color: Colors.white,
                                     fontSize: 22,
                                     fontWeight: FontWeight.bold,
-                                    fontFamily: 'Poppins',
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                const Text(
-                                  'Withdrawable',
-                                  style: TextStyle(
-                                    color: Colors.white60,
-                                    fontSize: 11,
                                     fontFamily: 'Poppins',
                                   ),
                                 ),
@@ -176,44 +218,55 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
 
                         const SizedBox(width: 12),
 
-                        // Right Card: DEPOSIT BALANCE
+                        // DEPOSIT BALANCE Card
                         Expanded(
                           child: Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: Colors.white.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.white.withOpacity(0.2)),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.2),
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'DEPOSIT BALANCE',
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.5,
-                                    fontFamily: 'Poppins',
-                                  ),
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 28,
+                                      height: 28,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: const Color(0xFF3B82F6).withOpacity(0.25),
+                                      ),
+                                      child: const Icon(
+                                        Icons.account_balance_wallet_rounded,
+                                        color: Color(0xFF60A5FA),
+                                        size: 16,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Text(
+                                      'DEPOSIT',
+                                      style: TextStyle(
+                                        color: Color(0xFFD8B4FE),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 0.5,
+                                        fontFamily: 'Poppins',
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 10),
                                 Text(
-                                  depositBalance,
+                                  '₹$depositBalance',
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 22,
                                     fontWeight: FontWeight.bold,
-                                    fontFamily: 'Poppins',
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                const Text(
-                                  'Not withdrawable',
-                                  style: TextStyle(
-                                    color: Colors.white60,
-                                    fontSize: 11,
                                     fontFamily: 'Poppins',
                                   ),
                                 ),
@@ -310,27 +363,29 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(color: const Color(0xFFDDD6FE)),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.smartphone_rounded, color: Color(0xFF6D28D9), size: 22),
-                          SizedBox(width: 12),
+                          const Icon(Icons.smartphone_rounded, color: Color(0xFF6D28D9), size: 22),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'UPI Withdrawal',
-                                  style: TextStyle(
+                                  isLocked ? 'Verified Payout Account' : 'UPI Withdrawal',
+                                  style: const TextStyle(
                                     color: Color(0xFF4C1D95),
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: 'Poppins',
                                   ),
                                 ),
-                                SizedBox(height: 2),
+                                const SizedBox(height: 2),
                                 Text(
-                                  'Amount below 2,000 — UPI auto-selected',
-                                  style: TextStyle(
+                                  isLocked
+                                      ? 'Withdrawals will be transferred to your saved payout account'
+                                      : 'Amount below 2,000 — UPI auto-selected',
+                                  style: const TextStyle(
                                     color: Color(0xFF7C3AED),
                                     fontSize: 11,
                                     fontFamily: 'Poppins',
@@ -339,6 +394,8 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                               ],
                             ),
                           ),
+                          if (isLocked)
+                            const Icon(Icons.verified_rounded, color: Color(0xFF16A34A), size: 20),
                         ],
                       ),
                     ),
@@ -363,31 +420,56 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'UPI DETAILS',
-                            style: TextStyle(
-                              color: Color(0xFF94A3B8),
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.8,
-                              fontFamily: 'Poppins',
-                            ),
+                          Row(
+                            children: [
+                              const Text(
+                                'PAYOUT ACCOUNT',
+                                style: TextStyle(
+                                  color: Color(0xFF94A3B8),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.8,
+                                  fontFamily: 'Poppins',
+                                ),
+                              ),
+                              const Spacer(),
+                              if (isLocked)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFDCFCE7),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Text(
+                                    'VERIFIED',
+                                    style: TextStyle(
+                                      color: Color(0xFF15803D),
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Poppins',
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                           const SizedBox(height: 14),
 
-                          // UPI ID Field
+                          // UPI / Account Number Field
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: isLocked ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(
+                                color: isLocked ? const Color(0xFF22C55E) : const Color(0xFFE2E8F0),
+                                width: isLocked ? 1.5 : 1.0,
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'UPI ID',
+                                  'UPI ID / ACCOUNT NUMBER',
                                   style: TextStyle(
                                     color: Color(0xFF94A3B8),
                                     fontSize: 10,
@@ -398,16 +480,16 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                                 const SizedBox(height: 4),
                                 TextField(
                                   controller: _upiIdCtrl,
-                                  onChanged: (_) => setState(() {}),
-                                  style: const TextStyle(
-                                    color: Color(0xFF1E293B),
+                                  enabled: !isLocked,
+                                  readOnly: isLocked,
+                                  style: TextStyle(
+                                    color: isLocked ? const Color(0xFF14532D) : const Color(0xFF1E293B),
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     fontFamily: 'Poppins',
                                   ),
                                   decoration: const InputDecoration(
-                                    hintText: 'yourname@upi',
-                                    hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 14, fontFamily: 'Poppins'),
+                                    hintText: 'e.g. yourname@okhdfcbank',
                                     border: InputBorder.none,
                                     isDense: true,
                                     contentPadding: EdgeInsets.zero,
@@ -417,15 +499,18 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                             ),
                           ),
 
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
 
-                          // ACCOUNT HOLDER NAME Field
+                          // Account Holder Name Field
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: isLocked ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(
+                                color: isLocked ? const Color(0xFF22C55E) : const Color(0xFFE2E8F0),
+                                width: isLocked ? 1.5 : 1.0,
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,8 +527,10 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                                 const SizedBox(height: 4),
                                 TextField(
                                   controller: _holderNameCtrl,
-                                  style: const TextStyle(
-                                    color: Color(0xFF1E293B),
+                                  enabled: !isLocked,
+                                  readOnly: isLocked,
+                                  style: TextStyle(
+                                    color: isLocked ? const Color(0xFF14532D) : const Color(0xFF1E293B),
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     fontFamily: 'Poppins',
@@ -461,48 +548,58 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 24),
 
-                    // ── Withdraw Action Button ─────────────────────────
-                    GestureDetector(
-                      onTap: _handleWithdraw,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                    // ── WITHDRAW MONEY Button ───────────────────────────
+                    SizedBox(
+                      width: double.infinity,
+                      height: 54,
+                      child: Container(
                         decoration: BoxDecoration(
-                          color: _isValidWithdrawal ? const Color(0xFF6D28D9) : const Color(0xFFE2E8F0),
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: _isValidWithdrawal
-                              ? [
-                                  BoxShadow(
-                                    color: const Color(0xFF6D28D9).withOpacity(0.4),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ]
-                              : [],
-                        ),
-                        alignment: Alignment.center,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.smartphone_rounded,
-                              size: 20,
-                              color: _isValidWithdrawal ? Colors.white : const Color(0xFF94A3B8),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Withdraw via UPI',
-                              style: TextStyle(
-                                color: _isValidWithdrawal ? Colors.white : const Color(0xFF94A3B8),
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'Poppins',
+                          borderRadius: BorderRadius.circular(16),
+                          gradient: _isValidWithdrawal
+                              ? const LinearGradient(
+                                  colors: [Color(0xFF6D28D9), Color(0xFF4C1D95)],
+                                )
+                              : const LinearGradient(
+                                  colors: [Color(0xFFCBD5E1), Color(0xFF94A3B8)],
+                                ),
+                          boxShadow: [
+                            if (_isValidWithdrawal)
+                              BoxShadow(
+                                color: const Color(0xFF6D28D9).withOpacity(0.35),
+                                blurRadius: 12,
+                                offset: const Offset(0, 6),
                               ),
-                            ),
                           ],
+                        ),
+                        child: ElevatedButton(
+                          onPressed: _isValidWithdrawal ? _handleWithdraw : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            disabledBackgroundColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'WITHDRAW MONEY',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.8,
+                                  fontFamily: 'Poppins',
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -513,25 +610,6 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLimitPill({required String text, required Color bgColor, required Color textColor}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: textColor,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          fontFamily: 'Poppins',
         ),
       ),
     );
