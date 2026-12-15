@@ -44,7 +44,8 @@ class OnlinePawnLayer extends StatelessWidget {
 
         final List<Widget> pawnWidgets = [];
 
-        // ── 1. Target Indicators (Static Circular Highlight) ──
+        // ── 1. Target Indicators (Commented Out as Requested) ──
+        /*
         if (state.isMyTurn && state.phase == GamePhase.selectingPiece && state.diceValue > 0) {
           for (final piece in state.localPlayer?.pieces ?? <Piece>[]) {
             if (GameHelper.canPieceMove(piece: piece, diceValue: state.diceValue, playerColor: piece.color)) {
@@ -69,6 +70,7 @@ class OnlinePawnLayer extends StatelessWidget {
             }
           }
         }
+        */
 
         // ── 2. Kill Indicators ──
         if (state.isMyTurn && state.phase == GamePhase.selectingPiece && state.diceValue > 0) {

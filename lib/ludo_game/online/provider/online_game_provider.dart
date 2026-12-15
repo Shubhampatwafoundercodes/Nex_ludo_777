@@ -10,6 +10,7 @@ import 'package:nex_ludo_777/ludo_game/constant/model/piece.dart';
 import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
 import 'package:nex_ludo_777/ludo_game/online/model/online_room.dart';
 import 'package:nex_ludo_777/ludo_game/online/model/socket_events.dart';
+import 'package:nex_ludo_777/ludo_game/online/model/socket_models.dart';
 import 'package:nex_ludo_777/ludo_game/online/service/socket_service.dart';
 import 'dart:math';
 import 'package:nex_ludo_777/main.dart';
@@ -51,14 +52,43 @@ import 'package:nex_ludo_777/main.dart';
     int  _consecutiveSixes = 0;
     bool _killThisTurn     = false;
 
-    // ── TIMER & MISSES ──
-    static const int turnTimeLimit = 30; // seconds
-    int _remainingTime = turnTimeLimit;
+    // ── DYNAMIC TIMERS FROM BACKEND ──
+    int _turnTimeLimit = 30; // Dynamic from server payload
+    int get turnTimeLimit => _turnTimeLimit;
+
+    int _remainingTime = 30;
     int get remainingTime => _remainingTime;
+    int _turnEndsAtTimestamp = 0;
+    double _winningAmount = 0.0;
+    double get winningAmount => _winningAmount;
+
+    double get turnTimerProgress {
+      if (_turnEndsAtTimestamp <= 0) return (_remainingTime / turnTimeLimit).clamp(0.0, 1.0);
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final remainingMs = _turnEndsAtTimestamp - nowMs;
+      final totalMs = turnTimeLimit * 1000;
+      return (remainingMs / totalMs).clamp(0.0, 1.0);
+    }
+
+    // ── 5-MINUTE TOTAL MATCH TIMER (RECONNECTION PROOF) ──
+    int _matchTotalSeconds = 300; // Default 300s = 5m
+    int _matchStartTimestamp = 0; // Server Unix timestamp in ms
+    Timer? _matchTimerCountdown;
+
+    int get matchRemainingSeconds {
+      if (_matchStartTimestamp <= 0) return _matchTotalSeconds;
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final elapsedSec = ((nowMs - _matchStartTimestamp) / 1000).round();
+      return (_matchTotalSeconds - elapsedSec).clamp(0, _matchTotalSeconds);
+    }
     
-    // Timer? _turnCountdown;
-    // final Map<String, int> _missedChancesMap = {}; // playerId -> count
-    // int getMissedChances(String pid) => _missedChancesMap[pid] ?? 0;
+    Timer? _turnCountdown;
+    final Map<String, int> _missedChancesMap = {}; // playerId -> count
+    int getMissedChances(String pid) {
+      final p = players.cast<Player?>().firstWhere((pl) => pl?.id == pid || pl?.userId == pid, orElse: () => null);
+      if (p != null) return p.missedTurns;
+      return _missedChancesMap[pid] ?? 0;
+    }
 
     bool _isWaitingForAck = false;
     bool get isWaitingForAck => _isWaitingForAck;
@@ -675,10 +705,11 @@ import 'package:nex_ludo_777/main.dart';
 
         debugPrint('✅ ACK positions: $confirmedPositions');
 
-        // Step-by-step animate karo
+        // Step-by-step animate karo aur live score add karo
         for (final pos in confirmedPositions) {
           _audio.playMoveStep();
           _updatePiece(piece, pos, _currentPlayerIndex);
+          _addPlayerScore(_currentPlayerIndex, 1);
           notifyListeners();
           await Future.delayed(const Duration(milliseconds: 250));
         }
@@ -813,6 +844,20 @@ import 'package:nex_ludo_777/main.dart';
     return true;
   }
 
+  void _addPlayerScore(int playerIndex, int points) {
+    if (playerIndex < 0 || playerIndex >= players.length) return;
+    final p = players[playerIndex];
+    final newScore = (p.score + points).clamp(0, 9999);
+    _setPlayer(playerIndex, p.copyWith(score: newScore));
+  }
+
+  void _deductPlayerScore(int playerIndex, int points) {
+    if (playerIndex < 0 || playerIndex >= players.length) return;
+    final p = players[playerIndex];
+    final newScore = (p.score - points).clamp(0, 9999);
+    _setPlayer(playerIndex, p.copyWith(score: newScore));
+  }
+
   Future<void> _animateKillAndSendHome(Piece piece, int playerIndex) async {
     final player     = players[playerIndex];
     final pieceIndex = GameHelper.findPieceIndex(piece: piece, player: player);
@@ -823,6 +868,10 @@ import 'package:nex_ludo_777/main.dart';
       area:       area,
       currentPos: piece.position,
     );
+
+    final stepsTraveled = reversePath.length;
+    _deductPlayerScore(playerIndex, stepsTraveled);
+    _addPlayerScore(_currentPlayerIndex, stepsTraveled);
 
     if (reversePath.isEmpty) {
       _sendPieceHome(playerIndex, pieceIndex);
@@ -1088,10 +1137,30 @@ import 'package:nex_ludo_777/main.dart';
     _setState(OnlineProviderState.idle);
   }
 
+  void _initMatchTimer(Map<String, dynamic> map) {
+    _matchTotalSeconds = (map['match_timer'] as num?)?.toInt() ??
+                         (map['timerSeconds'] as num?)?.toInt() ?? 300;
+
+    final rawTimestamp = (map['game_start_timestamp'] as num?)?.toInt() ??
+                         (map['gameStartTimestamp'] as num?)?.toInt() ?? 0;
+
+    _matchStartTimestamp = rawTimestamp > 0 ? rawTimestamp : DateTime.now().millisecondsSinceEpoch;
+
+    _matchTimerCountdown?.cancel();
+    _matchTimerCountdown = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_disposed || _phase == GamePhase.gameOver) {
+        timer.cancel();
+        return;
+      }
+      notifyListeners();
+    });
+  }
+
   void _onGameStarted(dynamic data) {
     final map = _toMap(data); if (map == null) return;
     final mySavedId = globalUserProvider?.userId??"";
     _room               = OnlineRoom.fromMap(map,mySocketId:_socket.mySocketId ?? '', myUserId: mySavedId,);
+    _initMatchTimer(map);
     debugPrint('🔍 localPlayer: ${localPlayer?.name} | isHost: ${localPlayer?.isHost}');
     debugPrint('🔍 currentPlayerIndex: $_currentPlayerIndex');
     debugPrint('🔍 currentPlayer: ${currentPlayer?.name}');
@@ -1266,10 +1335,20 @@ import 'package:nex_ludo_777/main.dart';
       return;
     }
 
-    // 🔥 FIX: Ignore our own turn-changed broadcast to avoid phase resets
-    if (fromPlayerId == localPlayer?.id) {
-      debugPrint("⏭️ [OWN TURN BROADCAST] Ignoring to prevent phase reset | extra: $isExtraTurn");
+    // 🔥 Update players missed_turns & scores even if it's our own turn broadcast
+    if (fromPlayerId == localPlayer?.id || fromPlayerId == localPlayer?.userId) {
+      debugPrint("⏭️ [OWN TURN BROADCAST] Updating missed_turns & score | extra: $isExtraTurn");
       _isWaitingForAck = false;
+      if (map[SocketPayloadKeys.players] is List && _room != null) {
+        final updatedRoomMap = _room!.toMap();
+        updatedRoomMap[SocketPayloadKeys.players] = map[SocketPayloadKeys.players];
+        _room = OnlineRoom.fromMap(
+          updatedRoomMap,
+          mySocketId: _socket.mySocketId ?? '',
+          myUserId: globalUserProvider?.userId ?? '',
+        );
+        notifyListeners();
+      }
       return;
     }
     
@@ -1302,12 +1381,26 @@ import 'package:nex_ludo_777/main.dart';
       });
       return;
     }
-    _applyTurnChange(newIndex, isExtraTurn);
+    _applyTurnChange(newIndex, isExtraTurn, map);
     debugPrint('🔄 Turn → ${currentPlayer?.name} | My turn: $isMyTurn');
   }
 
-  void _applyTurnChange(int newIndex, bool isExtraTurn) {
-    /* OLD CODE: ... */
+  void _applyTurnChange(int newIndex, bool isExtraTurn, [Map<String, dynamic>? map]) {
+    if (map != null) {
+      _initMatchTimer(map);
+
+      // Parse updated players list from turn_changed payload so missed_turns & score update dynamically!
+      if (map[SocketPayloadKeys.players] is List && _room != null) {
+        final updatedRoomMap = _room!.toMap();
+        updatedRoomMap[SocketPayloadKeys.players] = map[SocketPayloadKeys.players];
+        _room = OnlineRoom.fromMap(
+          updatedRoomMap,
+          mySocketId: _socket.mySocketId ?? '',
+          myUserId: globalUserProvider?.userId ?? '',
+        );
+      }
+    }
+
     final isSamePlayer = (newIndex == _currentPlayerIndex);
     _currentPlayerIndex = newIndex;
     _isWaitingForAck = false;
@@ -1321,34 +1414,57 @@ import 'package:nex_ludo_777/main.dart';
       _audio.play(AudioEvent.extraTurn);
     }
     
-    // 🔥 TIMER COMMENTED FOR NOW
-    // _startTurnTimer();
+    _startTurnTimer(map);
 
     debugPrint('🔄 Turn Applied → ${currentPlayer?.name} | My turn: $isMyTurn | Phase: $_phase');
     notifyListeners();
   }
 
-    /* ── TIMER LOGIC COMMENTED ──
-    void _startTurnTimer() {
-      _turnCountdown?.cancel();
-      _remainingTime = turnTimeLimit;
-      
-      if (_phase == GamePhase.gameOver) return;
+  void _startTurnTimer([Map<String, dynamic>? map]) {
+    _turnCountdown?.cancel();
 
-      _turnCountdown = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (_remainingTime > 0) {
-          _remainingTime--;
-          notifyListeners();
-        } else {
-          _handleTurnTimeout();
-        }
-      });
+    if (map != null) {
+      _turnTimeLimit = (map['turn_timer'] as num?)?.toInt() ??
+                       (map['turnTimerSeconds'] as num?)?.toInt() ?? _turnTimeLimit;
+
+      final endsAt = (map['turnEndsAt'] as num?)?.toInt() ?? 0;
+      if (endsAt > 0) {
+        _turnEndsAtTimestamp = endsAt;
+      } else {
+        _turnEndsAtTimestamp = DateTime.now().millisecondsSinceEpoch + (_turnTimeLimit * 1000);
+      }
+    } else {
+      _turnEndsAtTimestamp = DateTime.now().millisecondsSinceEpoch + (_turnTimeLimit * 1000);
     }
 
-    void _stopTurnTimer() {
-      _turnCountdown?.cancel();
+    _syncRemainingTime();
+
+    if (_phase == GamePhase.gameOver) return;
+
+    _turnCountdown = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+      if (_disposed || _phase == GamePhase.gameOver) {
+        timer.cancel();
+        return;
+      }
+      _syncRemainingTime();
+    });
+  }
+
+  void _syncRemainingTime() {
+    if (_turnEndsAtTimestamp <= 0) return;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final remainingMs = _turnEndsAtTimestamp - nowMs;
+    final calculated = (remainingMs / 1000).ceil().clamp(0, turnTimeLimit);
+    if (calculated != _remainingTime) {
+      _remainingTime = calculated;
       notifyListeners();
     }
+  }
+
+  void _stopTurnTimer() {
+    _turnCountdown?.cancel();
+    notifyListeners();
+  }
 
     void _handleTurnTimeout() {
       _stopTurnTimer();
@@ -1382,7 +1498,6 @@ import 'package:nex_ludo_777/main.dart';
         }
       }
     }
-    */
 
 
   void _onRemoteNoValidMoves(dynamic data) {
@@ -1406,22 +1521,54 @@ import 'package:nex_ludo_777/main.dart';
   }
 
   void _onRemoteGameOver(dynamic data) {
-    final map       = _toMap(data); if (map == null) return;
-    final rankingData = List<Map>.from(map['rankings'] as List? ?? []);
+    final map = _toMap(data); if (map == null) return;
+    final gameOverModel = GameOverModel.fromJson(map);
+
+    _winningAmount = (map['winningAmount'] as num?)?.toDouble() ??
+                     (map['winning_amount'] as num?)?.toDouble() ??
+                     (map['prize_won'] as num?)?.toDouble() ?? 0.0;
+
     _rankings.clear();
-    for (final r in rankingData) {
-      final p = players.cast<Player?>()
-          .firstWhere((pl) => pl?.id == r['playerId'], orElse: () => null);
-      if (p != null && !_rankings.any((rk) => rk.id == p.id)) {
-        _rankings.add(p);
+
+    for (final r in gameOverModel.rankings) {
+      final existingPlayer = players.cast<Player?>().firstWhere(
+        (pl) => pl != null && (
+          pl.id == r.id ||
+          pl.userId == r.id ||
+          pl.id == r.userId ||
+          pl.userId == r.userId ||
+          pl.id == 'p${r.id}' ||
+          pl.id == 'p${r.userId}'
+        ),
+        orElse: () => null,
+      );
+
+      final finalPlayer = (existingPlayer != null)
+          ? existingPlayer.copyWith(
+              score: r.score,
+              eliminated: r.eliminated,
+            )
+          : r;
+
+      if (!_rankings.any((rk) => rk.id == finalPlayer.id)) {
+        _rankings.add(finalPlayer);
       }
     }
 
-    _winner = _rankings.isNotEmpty ? _rankings.first : null;
-    _phase  = GamePhase.gameOver;
+    final winnerIdStr = gameOverModel.winnerId;
+    _winner = _rankings.cast<Player?>().firstWhere(
+      (pl) => pl != null && (
+        pl.id == winnerIdStr ||
+        pl.userId == winnerIdStr ||
+        pl.id == 'p${winnerIdStr}'
+      ),
+      orElse: () => _rankings.isNotEmpty ? _rankings.first : null,
+    );
+
+    _phase = GamePhase.gameOver;
     _audio.stopBgMusic();
     _setState(OnlineProviderState.gameOver);
-    debugPrint('🏆 GAME OVER | Winner: ${_winner?.name}');
+    debugPrint('🏆 GAME OVER | Winner: ${_winner?.name} | Amount: $_winningAmount');
   }
 
     // void _onPlayerLeft(dynamic data) {

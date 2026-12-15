@@ -223,7 +223,7 @@ class BoardConfig {
 
       case PlayerColor.yellow:
         // Board 180°
-        return Offset(x, y + 2);
+        return Offset(x, y +15);
 
       case PlayerColor.green:
         // Board 270° CW

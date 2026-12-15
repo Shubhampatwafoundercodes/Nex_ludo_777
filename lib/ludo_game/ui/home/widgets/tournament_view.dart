@@ -97,7 +97,7 @@ class _TournamentViewState extends State<TournamentView> {
 
                 const SizedBox(height: 12),
 
-                // ── Segmented Tab Switcher (LIVE | UPCOMING | COMPLETED) ──
+                // ── Segmented Tab Switcher (UPCOMING | COMPLETED) ──
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 16),
                   padding: const EdgeInsets.all(5),
@@ -107,7 +107,6 @@ class _TournamentViewState extends State<TournamentView> {
                   ),
                   child: Row(
                     children: [
-                      _buildSubTab(0, "LIVE"),
                       _buildSubTab(1, "UPCOMING"),
                       _buildSubTab(2, "COMPLETED"),
                     ],

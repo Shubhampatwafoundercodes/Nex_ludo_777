@@ -51,6 +51,9 @@ class Player {
   /// Kills made by this player
   final int kills;
 
+  /// Missed turns count (0..3)
+  final int missedTurns;
+
   const Player({
     required this.id,
     required this.name,
@@ -61,6 +64,7 @@ class Player {
     this.eliminated = false,
     this.score = 0,
     this.kills = 0,
+    this.missedTurns = 0,
     this.botDifficulty = BotDifficulty.medium,
     this.socketId,
     this.isReady = false,
@@ -191,6 +195,7 @@ class Player {
     bool? eliminated,
     int? score,
     int? kills,
+    int? missedTurns,
     BotDifficulty? botDifficulty,
     // online
     String? socketId,
@@ -212,6 +217,7 @@ class Player {
       eliminated: eliminated ?? this.eliminated,
       score: score ?? this.score,
       kills: kills ?? this.kills,
+      missedTurns: missedTurns ?? this.missedTurns,
       botDifficulty: botDifficulty ?? this.botDifficulty,
       // online
       socketId: socketId ?? this.socketId,
@@ -322,7 +328,8 @@ class Player {
       isLocalPlayer: isLocalPlayer,
       pieces: piecesList,
       eliminated: parseBool(map[SocketPayloadKeys.eliminated] ?? map['eliminated']),
-      score: map[SocketPayloadKeys.score] as int? ?? 0,
+      score: (map[SocketPayloadKeys.score] as num?)?.toInt() ?? (map['score'] as num?)?.toInt() ?? 0,
+      missedTurns: (map['missed_turns'] as num?)?.toInt() ?? (map['missedTurns'] as num?)?.toInt() ?? 0,
       botDifficulty: BotDifficulty.values.firstWhere(
             (e) => e.name == (map['botDifficulty'] ?? 'medium'),
         orElse: () => BotDifficulty.medium,

@@ -44,6 +44,7 @@ class OnlineWinnerPopUp extends StatelessWidget {
       ranked: ranked,
       unranked: unranked,
       leftPlayers: left,
+      winningAmount: game.winningAmount,
       getRank: (p) => game.getRankOf(p.id),
       onHome: leaveAndGoHome,
     );

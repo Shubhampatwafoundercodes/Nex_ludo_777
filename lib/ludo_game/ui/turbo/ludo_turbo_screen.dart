@@ -356,12 +356,12 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
                   ),
                 ),
 
-                // ── Section Title Row: TURBO MATCHES & LIVE NOW
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
+                // ── Section Title Row: TURBO MATCHES
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 22, 20, 10),
                   child: Row(
                     children: [
-                      const Text(
+                      Text(
                         'TURBO MATCHES',
                         style: TextStyle(
                           fontSize: 14,
@@ -370,30 +370,6 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
                           letterSpacing: 1.2,
                           fontFamily: 'Poppins',
                         ),
-                      ),
-                      const Spacer(),
-                      Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Color(0xFF6366F1),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Text(
-                            'LIVE NOW',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF6366F1),
-                              letterSpacing: 0.8,
-                              fontFamily: 'Poppins',
-                            ),
-                          ),
-                        ],
                       ),
                     ],
                   ),

@@ -1,21 +1,19 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:nex_ludo_777/generated/assets.dart';
 import 'package:nex_ludo_777/ludo_game/constant/audio/audio_provider.dart';
 import 'package:nex_ludo_777/ludo_game/constant/audio/audio_service.dart';
 import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
+import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
 import 'package:nex_ludo_777/ludo_game/online/service/agora_service.dart';
 import 'package:nex_ludo_777/ludo_game/online/ui/ludo_board_design/online_ludo_board.dart';
 import 'package:nex_ludo_777/ludo_game/online/ui/widget/online_game_setting_screen.dart';
 import 'package:nex_ludo_777/ludo_game/online/ui/widget/online_winner_popup.dart';
-import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
-import 'package:nex_ludo_777/ludo_game/ui/home/new_ludo_home_screen.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/exit_app_bottom_sheet.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/game_setting_toggle_btn_widget.dart';
+import 'package:nex_ludo_777/ludo_game/ui/home/new_ludo_home_screen.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
 import 'package:provider/provider.dart';
-
 
 class OnlineLudoScreen extends StatefulWidget {
   const OnlineLudoScreen({super.key});
@@ -24,8 +22,7 @@ class OnlineLudoScreen extends StatefulWidget {
   State<OnlineLudoScreen> createState() => _OnlineLudoScreenState();
 }
 
-class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindingObserver {
-
+class _OnlineLudoScreenState extends State<OnlineLudoScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -33,13 +30,6 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
     if (AudioService.instance.bgMusicEnabled) {
       AudioService.instance.playBgMusic();
     }
-    
-    // Start chat simulation commented out as requested
-    /*
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<OnlineGameProvider>().startChatSimulation();
-    });
-    */
   }
 
   void _onBackPressed() {
@@ -55,51 +45,13 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
 
           voice.leaveVoice();
           game.leaveRoom(userId.userId);
-          Navigator.pushReplacement(context,CupertinoPageRoute(builder: (context)=>const NewLudoHomeScreen()));
+          Navigator.pushReplacement(context, CupertinoPageRoute(builder: (context) => const NewLudoHomeScreen()));
         },
       ),
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     );
   }
 
   void _showOptionsMenu(BuildContext context) {
-
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -135,6 +87,8 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
 
   @override
   Widget build(BuildContext context) {
+    final topPadding = MediaQuery.of(context).padding.top;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -145,9 +99,9 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
         top: false,
         child: Scaffold(
           body: Container(
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               image: DecorationImage(
-                image: AssetImage(Assets.assets.uiImage.ludobg.path),
+                image: AssetImage('assets/uiImage/ludobg.png'),
                 fit: BoxFit.fill,
               ),
             ),
@@ -157,22 +111,27 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
                 // ── BOARD (Static part) ──
                 const RepaintBoundary(child: Center(child: OnlineLudoBoard())),
 
+                // ── TOP EXTREME LEFT: ULTRA COMPACT LIVE SCORE LEADERBOARD WIDGET ──
                 Positioned(
-                  top: MediaQuery.of(context).padding.top + 12,
+                  top: topPadding + 10,
+                  left: 0,
+                  child: const OnlineLiveScoreLeaderboardCard(),
+                ),
+
+                // ── TOP CENTER: 5-MINUTE TOTAL MATCH TIMER (RECONNECTION PROOF) ──
+                Positioned(
+                  top: topPadding + 10,
+                  child: const OnlineMatchTotalTimerWidget(),
+                ),
+
+                // ── TOP RIGHT: GAME SETTINGS BUTTON ──
+                Positioned(
+                  top: topPadding + 12,
                   right: 16,
                   child: GameSettingMenuBtn(
                     onTap: () => _showOptionsMenu(context),
                   ),
                 ),
-
-                /* ── REMOVED REDUNDANT SOCKET BANNER - GLOBAL INTERNET CHECKER ADDED ──
-                Selector<OnlineGameProvider, bool>(
-                  selector: (_, p) => p.isConnected,
-                  builder: (context, isConnected, child) {
-                    if (isConnected) return const SizedBox.shrink();
-                    return Positioned(...)
-                ),
-                */
 
                 // ── WINNER POPUP (Selective rebuild) ──
                 Selector<OnlineGameProvider, GamePhase>(
@@ -201,19 +160,24 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.black45,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.white10),
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
-                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.network_check, color: pingColor, size: 12),
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: pingColor,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'PING: ${ping}ms',
-                                  style: TextStyle(
-                                    color: pingColor,
+                                  '${ping}ms',
+                                  style: const TextStyle(
+                                    color: Colors.white,
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -235,3 +199,342 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen>  with WidgetsBindin
   }
 }
 
+// ═════════════════════════════════════════════════════════════════════
+// OnlineMatchTotalTimerWidget — TOP CENTER 5-MINUTE TOTAL MATCH TIMER
+// ═════════════════════════════════════════════════════════════════════
+class OnlineMatchTotalTimerWidget extends StatelessWidget {
+  const OnlineMatchTotalTimerWidget({super.key});
+
+  String _formatMatchTime(int totalSec) {
+    final m = (totalSec ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSec % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final game = context.watch<OnlineGameProvider>();
+    final remaining = game.matchRemainingSeconds;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F172A).withOpacity(0.92),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: remaining <= 30 ? const Color(0xFFFF453A) : const Color(0xFFFFD700).withOpacity(0.6),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.35),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.access_time_rounded,
+            size: 15,
+            color: remaining <= 30 ? const Color(0xFFFF453A) : const Color(0xFFFFD700),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            _formatMatchTime(remaining),
+            style: TextStyle(
+              color: remaining <= 30 ? const Color(0xFFFF453A) : Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.8,
+              fontFamily: 'Poppins',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// OnlineLiveScoreLeaderboardCard — ULTRA COMPACT EXTREME LEFT SCOREBOARD
+// ═════════════════════════════════════════════════════════════════════
+class OnlineLiveScoreLeaderboardCard extends StatefulWidget {
+  const OnlineLiveScoreLeaderboardCard({super.key});
+
+  @override
+  State<OnlineLiveScoreLeaderboardCard> createState() => _OnlineLiveScoreLeaderboardCardState();
+}
+
+class _OnlineLiveScoreLeaderboardCardState extends State<OnlineLiveScoreLeaderboardCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseCtrl;
+  bool _isExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulseCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final game = context.watch<OnlineGameProvider>();
+    final players = [...game.players];
+
+    if (players.isEmpty) return const SizedBox.shrink();
+
+    // Sort players by live score in descending order (#1 Leader on top)
+    players.sort((a, b) => b.score.compareTo(a.score));
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _isExpanded = !_isExpanded;
+        });
+      },
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeInOut,
+        padding: EdgeInsets.symmetric(
+          horizontal: _isExpanded ? 10 : 5,
+          vertical: _isExpanded ? 8 : 4,
+        ),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A).withOpacity(0.92),
+          borderRadius: const BorderRadius.only(
+            topRight: Radius.circular(14),
+            bottomRight: Radius.circular(14),
+          ),
+          border: Border.all(
+            color: const Color(0xFFFFD700).withOpacity(0.5),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.35),
+              blurRadius: 8,
+              offset: const Offset(2, 3),
+            ),
+          ],
+        ),
+        child: _isExpanded
+            ? _buildExpandedContent(players)
+            : _buildCollapsedContent(players),
+      ),
+    );
+  }
+
+  // ── COLLAPSED STATE: Ultra Narrow Vertical Capsule (~42px width) ──
+  Widget _buildCollapsedContent(List<dynamic> players) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Header Row: 🔴 ▶
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedBuilder(
+              animation: _pulseCtrl,
+              builder: (_, __) => Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.redAccent,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.redAccent.withOpacity(_pulseCtrl.value),
+                      blurRadius: 4,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 3),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: Color(0xFFFFD700),
+              size: 13,
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 3),
+
+        // Vertical Ultra-Compact Scores (Highest Score on Top #1)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(players.length, (i) {
+            final p = players[i];
+            final pColor = GameHelper.uiColorFromPlayerColor(p.color);
+            final isLeader = i == 0 && p.score > 0;
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: pColor,
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    '${p.score}',
+                    style: TextStyle(
+                      color: isLeader ? const Color(0xFFFFD700) : (p.isLocalPlayer ? const Color(0xFFFFD700) : Colors.white),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                      fontFamily: 'Poppins',
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  // ── EXPANDED STATE: Detailed Vertical Leaderboard List with Usernames ──
+  Widget _buildExpandedContent(List<dynamic> players) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── Header Row ──
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedBuilder(
+              animation: _pulseCtrl,
+              builder: (_, __) => Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.redAccent,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.redAccent.withOpacity(_pulseCtrl.value),
+                      blurRadius: 6,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Text(
+              'LIVE SCORE',
+              style: TextStyle(
+                color: Color(0xFFFFD700),
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.8,
+                fontFamily: 'Poppins',
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.chevron_left_rounded,
+              color: Color(0xFFFFD700),
+              size: 16,
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 6),
+
+        // ── Sorted Active Players Score List (Top to Bottom) ──
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(players.length, (index) {
+            final player = players[index];
+            final playerColor = GameHelper.uiColorFromPlayerColor(player.color);
+            final isLeader = index == 0 && player.score > 0;
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '#${index + 1}',
+                    style: TextStyle(
+                      color: isLeader ? const Color(0xFFFFD700) : Colors.white60,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Poppins',
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+
+                  // Player Color Dot
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: playerColor,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+
+                  SizedBox(
+                    width: 52,
+                    child: Text(
+                      player.isLocalPlayer ? 'You' : player.name,
+                      style: TextStyle(
+                        color: player.isLocalPlayer ? const Color(0xFFFFD700) : Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Poppins',
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+
+                  const SizedBox(width: 6),
+
+                  Text(
+                    '${player.score}',
+                    style: TextStyle(
+                      color: isLeader ? const Color(0xFFFFD700) : Colors.white70,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      fontFamily: 'Poppins',
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+}

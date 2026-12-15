@@ -202,6 +202,12 @@ File: `lib/ludo_game/online/model/socket_events.dart`
    - Searching slots cycle through `assets/uiImage/avtaar/1.png` to `7.png` every 200ms with a glowing pulse ring.
    - The 30-second countdown timer is managed client-side (`Timer.periodic`) for smooth `00:30 -> 00:00` UI countdown. When server emits `game_started`, timer cancels & game opens. If 30s timeout completes without a match, matchmaking cancels automatically and refunds entry fee.
 
+8. **Score-Based Ludo System**:
+   - Live score is displayed on each player's avatar card (`⭐ score`).
+   - Moving forward adds points equal to step count (`+diceValue`).
+   - Killing an opponent's pawn deducts the steps traveled from the killed player (`-steps`) and adds those points to the killer player (`+steps`).
+   - Backend manages `score` inside socket events (`piece_moved`, `pieceKilled`, `game_over`). Highest score wins!
+
 ---
 
 ## 8. Realtime `"players"` Array Payload Schema & Key Breakdown
@@ -285,6 +291,31 @@ Below is the complete JSON structure and field specification for the `"players":
 - `position` (Integer): `-1` (Home), `1..52` (Track), `53..58` (Home Stretch), `99` (Finished).
 - `homeSlotIndex` (Integer): Slot index (0, 1, 2, 3) inside home base.
 - `isCompleted` (Boolean): `true` if piece reached finish target.
+
+---
+
+## 9. Recent Advanced Features & API Specifications
+
+1. **Payout & Bank Settings System**:
+   - `GET /api/wallet/payout-details` & `POST /api/wallet/payout-details`.
+   - `PayoutDetailsModel` parses UPI ID, Bank Name, Account Number, Account Holder Name, IFSC Code.
+   - When saved, fields pre-fill with **Green Border (`#22C55E`)**, text fields are **LOCKED (`readOnly: true`)**, and save button is disabled.
+
+2. **Expandable Top-Left Live Leaderboard Widget**:
+   - Ultra-compact vertical capsule pinned to extreme left (`left: 0`).
+   - Default state shows pulsing red dot + scores (`🔴 ⭐ 25 ▶`).
+   - Tapping expands to show full sorted rankings (#1 Leader on top).
+
+3. **Reconnection-Proof 5-Minute Match Timer**:
+   - Positioned Top Center (`⏱ MM:SS`).
+   - Dynamically calculates `(match_timer - (nowMs - game_start_timestamp)/1000)` so remaining match time is 100% identical on all devices upon reconnection.
+
+4. **15-Second Turn Timer Ring & 3 Missed Chances Dots**:
+   - 60FPS smooth shrinking square timer ring around active avatar box (turns RED for last 5s).
+   - 3 Missed Chances Dots Badge (`top: -8`) on avatar top border: `⚪ ⚪ ⚪` (0) ➔ `🔴 ⚪ ⚪` (1) ➔ `🔴 🔴 ⚪` (2) ➔ `🔴 🔴 🔴` (3 - Disqualified).
+
+5. **Celebration & Winner Popup**:
+   - `GameWinnerPopUp` displays `CONGRATULATIONS!`, animated fireworks/confetti particles, `PRIZE WON: ₹X.XX`, and plays win sound effect when local player wins!
 
 ---
 

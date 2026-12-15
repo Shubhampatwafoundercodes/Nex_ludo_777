@@ -187,9 +187,9 @@ class WalletScreen extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                     color: Colors.white,
-                    child: Row(
+                    child: const Row(
                       children: [
-                        const Text(
+                        Text(
                           "Transaction History",
                           style: TextStyle(
                             color: Color(0xFF130E2E),
@@ -197,61 +197,8 @@ class WalletScreen extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const Spacer(),
-
-                        // TDS Badge
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFF3E0),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFFFB74D)),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(Icons.arrow_downward_rounded, size: 12, color: Color(0xFFE65100)),
-                              SizedBox(width: 2),
-                              Text(
-                                "TDS",
-                                style: TextStyle(
-                                  color: Color(0xFFE65100),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(width: 8),
-
-                        // PDF Badge
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFEBEE),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFE57373)),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(Icons.arrow_downward_rounded, size: 12, color: Color(0xFFD32F2F)),
-                              SizedBox(width: 2),
-                              Text(
-                                "PDF",
-                                style: TextStyle(
-                                  color: Color(0xFFD32F2F),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(width: 8),
-
-                        const Icon(
+                        Spacer(),
+                        Icon(
                           Icons.arrow_forward_ios_rounded,
                           color: Color(0xFFC4C8D8),
                           size: 16,

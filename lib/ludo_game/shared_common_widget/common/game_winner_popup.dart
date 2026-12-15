@@ -1,34 +1,23 @@
 // ignore_for_file: deprecated_member_use
 
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
 import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
 import 'package:nex_ludo_777/main.dart';
 
-
 class GameWinnerPopUp extends StatefulWidget {
-  /// Players in rank order (1st, 2nd, ...)
   final List<Player> ranked;
-
-  /// Players who haven't finished yet (edge case)
   final List<Player> unranked;
-
-  /// Players who left mid-game
   final List<Player> leftPlayers;
-
-  /// Rank of a player — caller provides this function
-  /// Offline: (p) => game.getRankOf(p.color)
-  /// Online:  (p) => game.getRankOf(p.color)  ← same now (unified model)
   final int? Function(Player) getRank;
-
-  /// Show HOST badge next to name (online only)
   final bool showHostBadge;
+  final double winningAmount;
 
   final String? primaryLabel;
   final IconData? primaryIcon;
   final VoidCallback? onPrimary;
-
   final VoidCallback? onHome;
 
   const GameWinnerPopUp({
@@ -38,7 +27,7 @@ class GameWinnerPopUp extends StatefulWidget {
     required this.leftPlayers,
     required this.getRank,
     required this.onHome,
-
+    this.winningAmount = 0.0,
     this.primaryLabel,
     this.primaryIcon,
     this.onPrimary,
@@ -49,11 +38,11 @@ class GameWinnerPopUp extends StatefulWidget {
   State<GameWinnerPopUp> createState() => _GameWinnerPopUpState();
 }
 
-class _GameWinnerPopUpState extends State<GameWinnerPopUp>
-    with TickerProviderStateMixin {
+class _GameWinnerPopUpState extends State<GameWinnerPopUp> with TickerProviderStateMixin {
   late AnimationController _ctrl;
   late Animation<double> _scale;
   late Animation<double> _fade;
+  late AnimationController _confettiCtrl;
 
   @override
   void initState() {
@@ -65,77 +54,103 @@ class _GameWinnerPopUpState extends State<GameWinnerPopUp>
     _scale = CurvedAnimation(parent: _ctrl, curve: Curves.elasticOut);
     _fade  = CurvedAnimation(parent: _ctrl, curve: Curves.easeIn);
     _ctrl.forward();
+
+    _confettiCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2500),
+    )..repeat();
   }
 
   @override
   void dispose() {
     _ctrl.dispose();
+    _confettiCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final bool isWinnerLocal = widget.ranked.isNotEmpty && widget.ranked.first.isLocalPlayer;
+
     return FadeTransition(
       opacity: _fade,
       child: Container(
-        color: Colors.black.withAlpha(150),
-        child: Center(
-          child: ScaleTransition(
-            scale: _scale,
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 28),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF1A3A7A), Color(0xFF0D1E4A)],
-                ),
-                border: Border.all(
-                  color: const Color(0xFF3D72C8).withAlpha(110),
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF1E88E5).withAlpha(60),
-                    blurRadius: 40,
-                    spreadRadius: 5,
+        color: Colors.black.withAlpha(160),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // ── Celebration Confetti Overlay ──
+            if (isWinnerLocal)
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _confettiCtrl,
+                  builder: (_, __) => CustomPaint(
+                    painter: _ConfettiCelebrationPainter(animValue: _confettiCtrl.value),
                   ),
-                ],
+                ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // ── Trophy header ──
-                  _buildHeader(),
 
-                  Divider(color: Colors.white.withAlpha(20), height: 1),
+            Center(
+              child: ScaleTransition(
+                scale: _scale,
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 28),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(28),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF1A3A7A), Color(0xFF0D1E4A)],
+                    ),
+                    border: Border.all(
+                      color: const Color(0xFF3D72C8).withAlpha(110),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF1E88E5).withAlpha(60),
+                        blurRadius: 40,
+                        spreadRadius: 5,
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // ── Trophy header ──
+                      _buildHeader(isWinnerLocal),
 
-                  // ── Rankings ──
-                  _buildRankings(),
+                      Divider(color: Colors.white.withAlpha(20), height: 1),
 
-                  SizedBox(height: screenHeight * 0.012),
-                  Divider(color: Colors.white.withAlpha(10), height: 1),
+                      // ── Rankings ──
+                      _buildRankings(),
 
-                  // ── Buttons ──
-                  _buildButtons(),
-                ],
+                      SizedBox(height: screenHeight * 0.012),
+                      Divider(color: Colors.white.withAlpha(10), height: 1),
+
+                      // ── Buttons ──
+                      _buildButtons(),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(bool isWinnerLocal) {
+    final winnerName = widget.ranked.isNotEmpty ? widget.ranked.first.name : 'Player';
+
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 20),
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         gradient: LinearGradient(
           colors: [
-            const Color(0xFFFFD700).withAlpha(30),
+            const Color(0xFFFFD700).withAlpha(40),
             Colors.transparent,
           ],
           begin: Alignment.topCenter,
@@ -144,22 +159,61 @@ class _GameWinnerPopUpState extends State<GameWinnerPopUp>
       ),
       child: Column(
         children: [
-          const ConstText(text: '🏆', fontSize: 48),
-          const SizedBox(height: 6),
-          const ConstText(
-            text: 'GAME OVER',
-            color: Color(0xFFFFD700),
-            fontSize: 22,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 3,
+          Text(
+            isWinnerLocal ? '🎉 🏆 🎉' : '🏆',
+            style: const TextStyle(fontSize: 48),
           ),
-          if (widget.ranked.isNotEmpty)
-            ConstText(
-              text: '${widget.ranked.first.name} wins!',
-              color: Colors.white.withAlpha(120),
-              fontSize: 14,
-              letterSpacing: 0.5,
+          const SizedBox(height: 6),
+          Text(
+            isWinnerLocal ? 'CONGRATULATIONS!' : 'GAME OVER',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFFFFD700),
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 2,
+              fontFamily: 'Poppins',
             ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            isWinnerLocal
+                ? 'You won the match!'
+                : '$winnerName wins the match!',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.85),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Poppins',
+            ),
+          ),
+          if (widget.winningAmount > 0 && isWinnerLocal) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFD700),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFFFD700).withOpacity(0.4),
+                    blurRadius: 10,
+                  ),
+                ],
+              ),
+              child: Text(
+                'PRIZE WON: ₹${widget.winningAmount.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.5,
+                  fontFamily: 'Poppins',
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -219,8 +273,6 @@ class _GameWinnerPopUpState extends State<GameWinnerPopUp>
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       child: Row(
         children: [
-
-          /// ✅ OPTIONAL PRIMARY BUTTON
           if (widget.onPrimary != null &&
               widget.primaryLabel != null &&
               widget.primaryIcon != null) ...[
@@ -239,8 +291,7 @@ class _GameWinnerPopUpState extends State<GameWinnerPopUp>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(widget.primaryIcon!,
-                            color: Colors.white, size: 18),
+                        Icon(widget.primaryIcon!, color: Colors.white, size: 18),
                         const SizedBox(width: 6),
                         ConstText(
                           text: widget.primaryLabel!,
@@ -254,32 +305,32 @@ class _GameWinnerPopUpState extends State<GameWinnerPopUp>
                 ),
               ),
             ),
-
             SizedBox(width: screenWidth * 0.015),
           ],
 
-          /// ✅ ALWAYS HOME BUTTON
           Expanded(
             child: GestureDetector(
               onTap: widget.onHome,
               child: Container(
                 height: 48,
                 decoration: BoxDecoration(
-                  color: Colors.white70,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Center(
+                child: const Center(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.home_rounded,
-                          color: Colors.blue, size: 18),
-                      const SizedBox(width: 6),
-                      ConstText(
-                        text: 'Home',
-                        // color: Colors.white.withAlpha(140),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                      Icon(Icons.home_rounded, color: Colors.blue, size: 18),
+                      SizedBox(width: 6),
+                      Text(
+                        'Home',
+                        style: TextStyle(
+                          color: Colors.blue,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          fontFamily: 'Poppins',
+                        ),
                       ),
                     ],
                   ),
@@ -290,13 +341,9 @@ class _GameWinnerPopUpState extends State<GameWinnerPopUp>
         ],
       ),
     );
-  }}
+  }
+}
 
-// ════════════════════════════════════════════════════════════════
-
-// showHostBadge: online mein true, offline mein false (default)
-
-// ════════════════════════════════════════════════════════════════
 class _RankRow extends StatelessWidget {
   final Player player;
   final int? rank;
@@ -316,84 +363,66 @@ class _RankRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = GameHelper.uiColorFromPlayerColor(player.color);
+    final uiColor = GameHelper.uiColorFromPlayerColor(player.color);
 
-    final Widget rankBadge = _buildRankBadge();
-    String displayName = player.isLocalPlayer ? "You" : player.name;
-    if (isLeft) {
-      displayName = "$displayName (Left)";
-    }
+    String rankText = '-';
+    if (rank != null) rankText = '#$rank';
+    if (isLeft) rankText = 'LEFT';
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: isLeft
-            ? Colors.redAccent.withOpacity(0.05)
-            : (rank == 1 ? const Color(0xFFFFD700).withOpacity(0.08) : Colors.white.withOpacity(0.04)),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isLeft
-              ? Colors.redAccent.withOpacity(0.2)
-              : (rank == 1 ? const Color(0xFFFFD700).withOpacity(0.3) : color.withOpacity(0.2)),
-          width: 1,
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          rankBadge,
-          const SizedBox(width: 12),
-
-          // Color dot
           Container(
-            width: 8,
-            height: 8,
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color,
-              boxShadow: isLeft ? [] : [
-                BoxShadow(color: color.withOpacity(0.5), blurRadius: 4),
-              ],
+              color: uiColor.withAlpha(40),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: uiColor.withAlpha(120)),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              rankText,
+              style: TextStyle(
+                color: rank == 1 ? const Color(0xFFFFD700) : Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Poppins',
+              ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
 
-          // Name + optional host badge
           Expanded(
             child: Row(
               children: [
-                Flexible(
-                  child: Text(
-                    displayName,
-                    style: TextStyle(
-                      color: isLeft
-                          ? Colors.white.withOpacity(0.4)
-                          : Colors.white.withOpacity(0.9),
-                      fontSize: 14,
-                      fontWeight: (rank == 1 || player.isLocalPlayer)
-                          ? FontWeight.w800
-                          : FontWeight.w600,
-                      fontFamily: 'Poppins',
-                    ),
-                    overflow: TextOverflow.ellipsis,
+                Text(
+                  player.isLocalPlayer ? 'You' : player.name,
+                  style: TextStyle(
+                    color: player.isLocalPlayer ? const Color(0xFFFFD700) : Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Poppins',
                   ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                // Online: HOST badge
                 if (showHostBadge && player.isHost) ...[
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 4, vertical: 1),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFD700).withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(3),
+                      color: const Color(0xFFFFD700),
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const ConstText(
-                      text: 'HOST',
-                      color: Color(0xFFFFD700),
-                      fontSize: 8,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
+                    child: const Text(
+                      'HOST',
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Poppins',
+                      ),
                     ),
                   ),
                 ],
@@ -401,77 +430,50 @@ class _RankRow extends StatelessWidget {
             ),
           ),
 
-          // Piece completion dots
-          if (!isLeft)
-            Row(
-              children: List.generate(totalPieces, (i) {
-                final done = i < completedCount;
-                return Container(
-                  margin: const EdgeInsets.only(left: 3),
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: done ? color : color.withAlpha(40),
-                    border: Border.all(
-                      color: color.withAlpha(90),
-                      width: 1,
-                    ),
-                  ),
-                );
-              }),
+          Text(
+            '⭐ ${player.score}',
+            style: const TextStyle(
+              color: Color(0xFFFFD700),
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Poppins',
             ),
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildRankBadge() {
-    if (isLeft) {
-      return Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white.withAlpha(30),
-        ),
-        child: const Icon(Icons.directions_run,
-            color: Colors.redAccent, size: 16),
-      );
+class _ConfettiCelebrationPainter extends CustomPainter {
+  final double animValue;
+  _ConfettiCelebrationPainter({required this.animValue});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final colors = [
+      const Color(0xFFFFD700),
+      const Color(0xFFFF3D00),
+      const Color(0xFF00E676),
+      const Color(0xFF29B6F6),
+      const Color(0xFFE040FB),
+    ];
+
+    final random = math.Random(42);
+    for (int i = 0; i < 45; i++) {
+      final color = colors[i % colors.length];
+      final paint = Paint()..color = color.withOpacity((1.0 - animValue * 0.3).clamp(0.0, 1.0));
+
+      final startX = random.nextDouble() * size.width;
+      final startY = (random.nextDouble() * 0.4) * size.height;
+      final speed = 150.0 + random.nextDouble() * 250.0;
+      final y = (startY + (animValue * speed)) % size.height;
+      final x = startX + math.sin(animValue * 8 + i) * 25;
+
+      canvas.drawCircle(Offset(x, y), 3.5 + (i % 3), paint);
     }
-    if (rank == 1) {
-      return const SizedBox(
-          width: 32,
-          height: 32,
-          child: Center(child: ConstText(text: '🥇', fontSize: 22)));
-    }
-    if (rank == 2) {
-      return const SizedBox(
-          width: 32,
-          height: 32,
-          child: Center(child: ConstText(text: '🥈', fontSize: 22)));
-    }
-    if (rank == 3) {
-      return const SizedBox(
-          width: 32,
-          height: 32,
-          child: Center(child: ConstText(text: '🥉', fontSize: 22)));
-    }
-    return Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withAlpha(20),
-      ),
-      child: Center(
-        child: ConstText(
-          text: rank != null ? '#$rank' : '-',
-          color: Colors.white.withAlpha(100),
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
   }
+
+  @override
+  bool shouldRepaint(_ConfettiCelebrationPainter oldDelegate) => true;
 }

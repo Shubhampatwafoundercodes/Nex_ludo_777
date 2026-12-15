@@ -466,20 +466,22 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
                       children: [
                         Stack(
                           alignment: Alignment.center,
+                          clipBehavior: Clip.none,
                           children: [
-                            /* ── SQUARE TIMER UI COMMENTED ──
+                            // ── ACTIVE TURN SQUARE TIMER RING (60FPS Ultra-Smooth Progress) ──
                             if (widget.isActive)
                               SizedBox(
-                                width: avatarSize + 12,
-                                height: avatarSize + 12,
+                                width: avatarSize + 4,
+                                height: avatarSize + 4,
                                 child: CustomPaint(
                                   painter: SquareTimerPainter(
-                                    progress: remaining / 30,
-                                    color: remaining < 5 ? Colors.red : Colors.greenAccent,
+                                    progress: widget.game.turnTimerProgress,
+                                    color: remaining <= 5 ? const Color(0xFFFF453A) : const Color(0xFF00FF88),
                                   ),
                                 ),
                               ),
-                            */
+
+                            // ── Avatar Box Container ──
                             Container(
                               width:  avatarSize,
                               height: avatarSize,
@@ -515,10 +517,51 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
                                 ),
                               ),
                             ),
+
+                            // ── 3 MISSED CHANCES DOTS BADGE (Positioned right on top border) ──
+                            Positioned(
+                              top: -8,
+                              child: Transform.scale(
+                                scaleX: widget.isRightSide ? -1.0 : 1.0,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0F172A).withOpacity(0.95),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: widget.color.withOpacity(0.8), width: 1.2),
+                                    boxShadow: [
+                                      BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 4),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: List.generate(3, (i) {
+                                      final missedCount = widget.player.missedTurns;
+                                      final isMissed = i < missedCount;
+                                      return Container(
+                                        width: 5,
+                                        height: 5,
+                                        margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: isMissed ? const Color(0xFFFF453A) : const Color(0xFF64748B),
+                                          boxShadow: [
+                                            if (isMissed)
+                                              BoxShadow(
+                                                color: const Color(0xFFFF453A).withOpacity(0.8),
+                                                blurRadius: 4,
+                                              ),
+                                          ],
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 3),
-// ... (rest of avatar section)
 
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 250),
@@ -530,33 +573,21 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
                                 : Colors.black54,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child:  Transform.scale(
-                        scaleX: widget.isRightSide ? -1.0 : 1.0,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                widget.playerName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: widget.showImage
-                                      ? FontWeight.w800
-                                      : FontWeight.w500,
-                                ),
+                          child: Transform.scale(
+                            scaleX: widget.isRightSide ? -1.0 : 1.0,
+                            child: Text(
+                              widget.playerName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: widget.showImage
+                                    ? FontWeight.w800
+                                    : FontWeight.w500,
                               ),
-                              /* ── MISSED CHANCES COMMENTED ──
-                              if (missed > 0)
-                                Text(
-                                  'Missed: $missed/3',
-                                  style: const TextStyle(color: Colors.yellow, fontSize: 8, fontWeight: FontWeight.bold),
-                                ),
-                              */
-                            ],
+                            ),
                           ),
-                        ),
                         ),
                       ],
                     ),
@@ -803,34 +834,4 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
     );
   }
 }
-
-// class SquareTimerPainter extends CustomPainter {
-//   final double progress;
-//   final Color color;
-//
-//   SquareTimerPainter({required this.progress, required this.color});
-//
-//   @override
-//   void paint(Canvas canvas, Size size) {
-//     final paint = Paint()
-//       ..color = color
-//       ..strokeWidth = 4
-//       ..style = PaintingStyle.stroke
-//       ..strokeCap = StrokeCap.round;
-//
-//     final rect = Rect.fromLTWH(0, 0, size.width, size.height);
-//     final path = Path();
-//     path.addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(12)));
-//
-//     final pathMetrics = path.computeMetrics();
-//     for (final metric in pathMetrics) {
-//       final extractPath = metric.extractPath(0.0, metric.length * progress);
-//       canvas.drawPath(extractPath, paint);
-//     }
-//   }
-//
-//   @override
-//   bool shouldRepaint(SquareTimerPainter oldDelegate) =>
-//     oldDelegate.progress != progress || oldDelegate.color != color;
-// }
 

@@ -41,18 +41,38 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final profile = context.read<ProfileProvider>();
+      // Unused coin pack API calls commented out as requested
+      /*
       if (profile.betValueModel == null || profile.betValueModel!.isEmpty) {
         profile.fetchCoinPacks();
       }
       if (profile.getCoinsValueModel == null || profile.getCoinsValueModel!.isEmpty) {
         profile.getCoinValueApi();
       }
-      profile.fetchSettings();
-      profile.fetchBanners();
-      profile.fetchPayoutDetails();
+      */
+      // ALWAYS fetch profile on returning to home so wallet balance & stats update!
+      profile.fetchProfile();
+
+      // Only fetch banners once if not already cached
+      if (profile.banners.isEmpty) {
+        profile.fetchBanners();
+      }
+
+      // Only fetch payout details once if not already loaded
+      if (profile.payoutDetails == null) {
+        profile.fetchPayoutDetails();
+      }
+
+      // Only fetch settings/legal policies once if not already cached
+      if (profile.privacyPolicy.isEmpty) {
+        profile.fetchSettings();
+      }
+
+      // profile.fetchSettings();
 
       // Show first-time / app-open deposit cashback promo popup dialog
       LifetimeCashbackDialog.show(context);
+
     });
   }
 
@@ -76,17 +96,18 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
           context,
           SmoothPageRoute(child: const LudoTurboScreen()),
         );
-      } else if (gameType == "ludo_nexus_league" || gameType == "play_friends") {
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => ChangeNotifierProvider.value(
-            value: context.read<OnlineGameProvider>(),
-            child: const OnlineFriendsSheet(),
-          ),
-        );
       }
+      // else if (gameType == "ludo_nexus_league" || gameType == "play_friends") {
+      //   showModalBottomSheet(
+      //     context: context,
+      //     isScrollControlled: true,
+      //     backgroundColor: Colors.transparent,
+      //     builder: (_) => ChangeNotifierProvider.value(
+      //       value: context.read<OnlineGameProvider>(),
+      //       child: const OnlineFriendsSheet(),
+      //     ),
+      //   );
+      // }
       // else if (gameType == "ludo_nexus") {
       //   showModalBottomSheet(
       //     context: context,
@@ -126,7 +147,13 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        _showExitSheet();
+        if (_currentIndex != 0) {
+          setState(() {
+            _currentIndex = 0; // Switch to HOME Tab first
+          });
+        } else {
+          _showExitSheet(); // On HOME Tab, show Exit App Confirmation
+        }
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFF8F9FD),
