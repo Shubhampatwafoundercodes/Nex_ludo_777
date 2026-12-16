@@ -126,6 +126,7 @@ class OnlineDiceLayer extends StatelessWidget {
         // final showImage  = isActive;
         // final playerName = player.isLocalPlayer ? 'You' : player.name;
 
+        /*
         if (isActive) {
           debugPrint(
             '🎲 [DICE LAYER] player: ${player.name} | '
@@ -136,6 +137,7 @@ class OnlineDiceLayer extends StatelessWidget {
                 'isMyTurn: ${game.isMyTurn}',
           );
         }
+        */
 
         // final alignment = _rotatedAlignment(player.color, localColor);
         // final isRightSide = alignment == Alignment.topRight ||

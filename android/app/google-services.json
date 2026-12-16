@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "993501088664",
+    "project_id": "nexludo-59124",
+    "storage_bucket": "nexludo-59124.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:993501088664:android:09468924e079c3c6df39ed",
+        "android_client_info": {
+          "package_name": "com.nex.ludo_777"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCz_IHmtEmCsQT7xn1cDf3LW5UYs8Krgh4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

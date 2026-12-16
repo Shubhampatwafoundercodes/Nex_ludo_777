@@ -8,6 +8,7 @@ import 'package:nex_ludo_777/ludo_game/repo/model/payout_details_model.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/profile_model.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/transaction_history_model.dart';
 import 'package:nex_ludo_777/ludo_game/res/api_urls.dart';
+import 'package:nex_ludo_777/ludo_game/service/fcm_service.dart';
 
 
 class AuthRepository{
@@ -17,9 +18,11 @@ class AuthRepository{
       String mobile,
       String password,
       ) async {
-    final data = {
+    final fcmToken = await FcmService.getFcmToken();
+    final data = <String, dynamic>{
       "mobile": mobile,
       "password": password,
+      if (fcmToken != null && fcmToken.isNotEmpty) "fcm_token": fcmToken,
     };
 
     try {
@@ -47,12 +50,16 @@ class AuthRepository{
     required String password,
     String username = '',
     String email = '',
+    String referralCode = '',
   }) async {
-    final data = {
+    final fcmToken = await FcmService.getFcmToken();
+    final data = <String, dynamic>{
       "mobile": mobile,
       "password": password,
       "username": username,
       "email": email,
+      if (referralCode.trim().isNotEmpty) "refer_code": referralCode.trim(),
+      if (fcmToken != null && fcmToken.isNotEmpty) "fcm_token": fcmToken,
     };
 
     try {
@@ -77,8 +84,14 @@ class AuthRepository{
 
   Future<ApiResponse<dynamic>> loginApi(dynamic data) async {
     try {
+      final fcmToken = await FcmService.getFcmToken();
+      final body = data is Map<String, dynamic>
+          ? Map<String, dynamic>.from(data)
+          : <String, dynamic>{};
+      if (fcmToken != null && fcmToken.isNotEmpty) body["fcm_token"] = fcmToken;
+
       final response =
-      await _apiServices.getPostApiResponse(ApiUrls.loginUrl, data);
+      await _apiServices.getPostApiResponse(ApiUrls.loginUrl, body);
 
       if (response is ApiResponse) return response;
 
@@ -99,9 +112,11 @@ class AuthRepository{
       String number,
       String otp,
       ) async {
-    final data = {
+    final fcmToken = await FcmService.getFcmToken();
+    final data = <String, dynamic>{
       "mobile": number,
       "otp": otp,
+      if (fcmToken != null && fcmToken.isNotEmpty) "fcm_token": fcmToken,
     };
 
     try {

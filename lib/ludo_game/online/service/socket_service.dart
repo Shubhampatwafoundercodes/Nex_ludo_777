@@ -30,8 +30,12 @@ class SocketService {
 
 
   void connect() {
-    if (_socket != null && _isConnected) {
-      debugPrint('🔌 Already connected: $_mySocketId');
+    if (_socket != null) {
+      if (_isConnected) {
+        debugPrint('🔌 Already connected: $_mySocketId');
+      } else {
+        debugPrint('🔌 Connection already in progress...');
+      }
       return;
     }
 
@@ -175,8 +179,16 @@ class SocketService {
 
 
   void emit(String event, [dynamic data]) {
-    if (_socket == null || !_isConnected) {
-      debugPrint('⚠️ Cannot emit "$event" — not connected');
+    if (_socket == null) {
+      debugPrint('⚠️ Cannot emit "$event" — socket is null');
+      return;
+    }
+    if (!_isConnected) {
+      debugPrint('⏳ Socket connecting... queuing emit "$event" on connect');
+      _socket!.once('connect', (_) {
+        debugPrint('📤 EMIT (queued): $event | $data');
+        _socket!.emit(event, data);
+      });
       return;
     }
     debugPrint('📤 EMIT: $event | $data');

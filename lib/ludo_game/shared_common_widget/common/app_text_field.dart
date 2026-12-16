@@ -13,6 +13,7 @@ class AppTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final FocusNode? focusNode;
   final bool enabled;
+  final TextCapitalization textCapitalization;
 
   const AppTextField({
     super.key,
@@ -24,6 +25,7 @@ class AppTextField extends StatelessWidget {
     this.suffixIcon,
     this.obscureText = false,
     this.keyboardType = TextInputType.text,
+    this.textCapitalization = TextCapitalization.none,
     this.maxLength,
     this.onChanged,
     this.focusNode,
@@ -89,6 +91,7 @@ class AppTextField extends StatelessWidget {
                   enabled: enabled,
                   obscureText: obscureText,
                   keyboardType: keyboardType,
+                  textCapitalization: textCapitalization,
                   maxLength: maxLength,
                   onChanged: onChanged,
                   style: const TextStyle(

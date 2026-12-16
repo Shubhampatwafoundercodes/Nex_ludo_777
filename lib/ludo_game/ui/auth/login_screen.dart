@@ -23,6 +23,7 @@ class _PremiumLudoLoginState extends State<PremiumLudoLogin> {
   final TextEditingController nameCtrl = TextEditingController();
   final TextEditingController emailCtrl = TextEditingController();
   final TextEditingController confirmPassCtrl = TextEditingController();
+  final TextEditingController referralCtrl = TextEditingController();
 
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
@@ -35,6 +36,7 @@ class _PremiumLudoLoginState extends State<PremiumLudoLogin> {
     nameCtrl.dispose();
     emailCtrl.dispose();
     confirmPassCtrl.dispose();
+    referralCtrl.dispose();
     super.dispose();
   }
 
@@ -107,6 +109,7 @@ class _PremiumLudoLoginState extends State<PremiumLudoLogin> {
         password: password,
         username: name,
         email: emailCtrl.text.trim(),
+        referralCode: referralCtrl.text.trim(),
         userProvider: userProvider,
         profileProvider: profileProvider,
       );
@@ -384,6 +387,14 @@ class _PremiumLudoLoginState extends State<PremiumLudoLogin> {
                                     });
                                   },
                                 ),
+                              ),
+                              const SizedBox(height: 14),
+                              // Referral Code Field (Optional)
+                              AppTextField(
+                                controller: referralCtrl,
+                                hintText: "Referral Code (Optional)",
+                                prefixIcon: Icons.card_giftcard_rounded,
+                                textCapitalization: TextCapitalization.characters,
                               ),
                             ],
 

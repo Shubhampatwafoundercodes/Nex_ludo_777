@@ -13,6 +13,7 @@ import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/connectivity_
 import 'package:nex_ludo_777/ludo_game/ui/provider/auth_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
+import 'package:nex_ludo_777/ludo_game/service/fcm_service.dart';
 import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -22,8 +23,12 @@ double screenHeight = 0;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   WakelockPlus.enable(); // Prevents screen from turning off
-  await AudioService.instance.init();
-  await GameHaptics.instance.init();
+  AudioService.instance.init();
+  GameHaptics.instance.init();
+
+  // Non-blocking FCM initialization (SplashScreen opens immediately without freezing!)
+  FcmService.instance.initialize();
+
   runApp(const MyApp());
 }
 

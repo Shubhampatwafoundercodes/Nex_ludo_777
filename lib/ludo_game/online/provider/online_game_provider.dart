@@ -368,6 +368,8 @@ import 'package:nex_ludo_777/main.dart';
       if (_listenersRegistered) return;
       _listenersRegistered = true;
 
+      _socket.offGameListeners(); // Clear old listeners first
+
       // Lobby Events
       _socket.on(SocketEvents.roomJoined,         (data) => _enqueue(() => _onRoomJoined(data)));
       _socket.on(SocketEvents.roomUpdated,        (data) => _enqueue(() => _onRoomUpdated(data)));
@@ -456,65 +458,20 @@ import 'package:nex_ludo_777/main.dart';
       if (!isGameStarted) return;
       if (_phase != GamePhase.waitingForDice) return;
       if (!isMyTurn) return;
-      // if (_isWaitingForAck) return;
-      final int localDice
-      = _consecutiveSixes >= 2
-          ? _random.nextInt(5) + 1
-          : _random.nextInt(6) + 1;
+      if (_isWaitingForAck) return;
+
       final rollId = '${localPlayer?.id}_${DateTime.now().millisecondsSinceEpoch}';
-      _diceValue =localDice;
-      if (_diceValue == GameHelper.DICE_VALUE_TO_START) {
-        _consecutiveSixes++;
-      } else {
-        _consecutiveSixes = 0;
-      }
-      _isWaitingForAck  = true;
+      _isWaitingForAck = true;
       _audio.playDiceStart();
       _phase = GamePhase.diceRolling;
-      // _stopTurnTimer(); // 🔥 Stop timer on roll
       notifyListeners();
 
-      debugPrint('🎲 [MY TURN] Emit diceRolled: $localDice');
+      debugPrint('🎲 [MY TURN] Emitting rollDice to server...');
       _socket.emit(SocketEvents.rollDice, {
-        SocketPayloadKeys.roomCode:         roomCode,
-        SocketPayloadKeys.playerId:         localPlayer?.id,
-        SocketPayloadKeys.diceValue:        localDice,
-        SocketPayloadKeys.consecutiveSixes: _consecutiveSixes,
+        SocketPayloadKeys.roomCode: roomCode,
+        SocketPayloadKeys.playerId: localPlayer?.id,
         'rollId': rollId,
       });
-      // _socket.emitWithAck(
-      //   SocketEvents.rollDice,
-      //   {
-      //     SocketPayloadKeys.roomCode:        roomCode,
-      //     SocketPayloadKeys.playerId:        localPlayer?.id,
-      //     SocketPayloadKeys.diceValue:       localDice,
-      //     SocketPayloadKeys.consecutiveSixes: _consecutiveSixes,
-      //   },
-      //   callback: (dynamic ackData) {
-      //     if (_disposed) return;
-      //     _isWaitingForAck = false;
-      //     final ack = _toMap(ackData);
-      //     if (ack == null || ack['diceValue'] == null) {
-      //       debugPrint('❌ No ACK from server, cancel dice roll');
-      //       // _isWaitingForAck = false;
-      //       notifyListeners();
-      //       return; // stop here
-      //     }
-      //
-      //     // _diceValue = (ack['diceValue'] as int?) ?? localDice;
-      //     // _consecutiveSixes = ack['consecutiveSixes'] ?? 0;
-      //     // // if (_diceValue == GameHelper.DICE_VALUE_TO_START) {
-      //     // //   _consecutiveSixes++;
-      //     // // } else {
-      //     // //   _consecutiveSixes = 0;
-      //     // // }
-      //     //
-      //     // _audio.playDiceStart();
-      //     // _phase = GamePhase.diceRolling;
-      //     // debugPrint('🎲 [ACK] Dice confirmed: $_diceValue | consecutiveSixes: $_consecutiveSixes');
-      //     // notifyListeners();
-      //   },
-      // );
     }
 
   // ── DICE ANIMATION COMPLETE ──
@@ -598,10 +555,12 @@ import 'package:nex_ludo_777/main.dart';
       return;
     }
 
+    _stopTurnTimer(); // 🔥 Pause 15s turn timer during pawn movement animation!
     _killThisTurn    = false;
     movingPieceId    = piece.id;
     _phase           = GamePhase.movingPiece;
     _isWaitingForAck = true;
+    _setAnimating(true);
     notifyListeners();
     // Future.microtask(() => notifyListeners());
     final area    = GameHelper.homeAreaFromColor(piece.color);
@@ -1161,6 +1120,7 @@ import 'package:nex_ludo_777/main.dart';
     final mySavedId = globalUserProvider?.userId??"";
     _room               = OnlineRoom.fromMap(map,mySocketId:_socket.mySocketId ?? '', myUserId: mySavedId,);
     _initMatchTimer(map);
+    _startTurnTimer(map);
     debugPrint('🔍 localPlayer: ${localPlayer?.name} | isHost: ${localPlayer?.isHost}');
     debugPrint('🔍 currentPlayerIndex: $_currentPlayerIndex');
     debugPrint('🔍 currentPlayer: ${currentPlayer?.name}');
@@ -1196,59 +1156,37 @@ import 'package:nex_ludo_777/main.dart';
     void _onDiceRolledBroadcast(dynamic data) {
       final map = _toMap(data); if (map == null) return;
 
-      final fromPlayerId  = map[SocketPayloadKeys.playerId] as String? ?? '';
-      final confirmedDice = map[SocketPayloadKeys.diceValue] as int?    ?? 1;
-      final rollId        = map['rollId'] as String?
-          ?? '';
+      final fromPlayerId  = map[SocketPayloadKeys.playerId]?.toString() ?? '';
+      final confirmedDice = (map[SocketPayloadKeys.diceValue] as num?)?.toInt() ?? 1;
+      final consecutiveSixes = (map['consecutiveSixes'] as num?)?.toInt() ?? 0;
+      final rollId        = map['rollId']?.toString() ?? '';
 
       if (rollId.isNotEmpty && rollId == _lastProcessedRollId) {
         debugPrint('⏭️ [DUPLICATE] Skipping: $rollId');
         return;
       }
-      if (fromPlayerId != currentPlayer?.id) {
-        debugPrint('⚠️ Dice broadcast from wrong player — ignore | current: ${currentPlayer?.id}, from: $fromPlayerId');        return;
-      }
-
-      // if (_phase == GamePhase.waitingForDice && fromPlayerId != localPlayer?.id) {
-      //   debugPrint('⚠️ Delayed broadcast from previous turn — ignoring (phase: $_phase)');
-      //   return;
-      // }
-      if (_phase != GamePhase.waitingForDice && _phase != GamePhase.diceRolling) {
-        debugPrint('⚠️ Dice broadcast ignored — wrong phase: $_phase');
+      if (fromPlayerId != currentPlayer?.id && fromPlayerId != currentPlayer?.userId) {
+        debugPrint('⚠️ Dice broadcast from wrong player — ignore | current: ${currentPlayer?.id}, from: $fromPlayerId');
         return;
       }
+
       if (rollId.isNotEmpty) {
         _lastProcessedRollId = rollId;
       }
-      if ( fromPlayerId == localPlayer?.id) {
-        _isWaitingForAck  = false;
-        if (_diceValue != confirmedDice) {
-          debugPrint('🔧 Server corrected dice: $_diceValue → $confirmedDice');
-          _diceValue = confirmedDice;
-          if (_diceValue == GameHelper.DICE_VALUE_TO_START) {
-            _consecutiveSixes = (_consecutiveSixes > 0) ? _consecutiveSixes : 1;
-          } else {
-            _consecutiveSixes = 0;
-          }
+
+      _isWaitingForAck = false;
+      _diceValue = confirmedDice;
+      _consecutiveSixes = consecutiveSixes;
+
+      if (fromPlayerId == localPlayer?.id || fromPlayerId == localPlayer?.userId) {
+        _phase = GamePhase.selectingPiece;
+      } else {
+        if (_phase != GamePhase.diceRolling) {
+          _phase = GamePhase.diceRolling;
         }
-        debugPrint('🎲 [OWN BROADCAST] Synced: $confirmedDice — animation skip');
-        return;
-      }
-      _isWaitingForAck  = false;
-      _diceValue        = confirmedDice;
-
-      // if (_diceValue == GameHelper.DICE_VALUE_TO_START) {
-      //   _consecutiveSixes++;
-      // } else {
-      //   _consecutiveSixes = 0;
-      // }
-
-      if (_phase != GamePhase.diceRolling) {
-        _audio.playDiceStart();
-        _phase = GamePhase.diceRolling;
       }
 
-      debugPrint('🎲 [REMOTE BROADCAST] Dice: $_diceValue from: $fromPlayerId');
+      debugPrint('🎲 [SERVER DICE ROLLED] Dice: $_diceValue | Consecutive 6s: $_consecutiveSixes | Player: $fromPlayerId');
       notifyListeners();
     }
 
@@ -1281,18 +1219,15 @@ import 'package:nex_ludo_777/main.dart';
           _updatePiece(piece, positions.first, playerIdx);
           notifyListeners();
         }
-        await _audio.play(AudioEvent.pawnSafe);
         await Future.delayed(const Duration(milliseconds: 200));
       } else {
         for (final pos in positions) {
           _updatePiece(piece, pos, playerIdx);
-          _audio.playMoveStep();
           notifyListeners();
           await Future.delayed(const Duration(milliseconds: 260));
         }
         if (positions.isNotEmpty) {
           final last = positions.last;
-          if (BoardStructure.isSafeCell(last)) _audio.play(AudioEvent.pawnSafe);
           if (GameHelper.isFinishedPosition(last)) {
             _markPieceCompleted(pieceId, playerIdx);
             _audio.play(AudioEvent.pawnFinished);
@@ -1324,6 +1259,49 @@ import 'package:nex_ludo_777/main.dart';
     notifyListeners();
   }
 
+  void _mergeServerPlayers(List rawPlayersList) {
+    if (_room == null) return;
+    final updatedPlayers = players.map((existingPlayer) {
+      final serverPlayerMap = rawPlayersList.cast<Map<String, dynamic>?>().firstWhere(
+        (p) => p?['id'] == existingPlayer.id || p?['user_id'] == existingPlayer.id || p?['id'] == existingPlayer.userId,
+        orElse: () => null,
+      );
+
+      if (serverPlayerMap == null) return existingPlayer;
+
+      final serverPiecesRaw = serverPlayerMap['pieces'] as List? ?? [];
+      final mergedPieces = existingPlayer.pieces.map((existingPiece) {
+        final serverPieceMap = serverPiecesRaw.cast<Map<String, dynamic>?>().firstWhere(
+          (sp) => sp?['id'] == existingPiece.id,
+          orElse: () => null,
+        );
+
+        if (serverPieceMap == null) return existingPiece;
+        final serverPos = (serverPieceMap['position'] as num?)?.toInt() ?? -1;
+
+        // 🔥 SAFEST PROTECTION:
+        // Allow -1 IF piece was actually killed (existingPiece.isBeingKilled) OR piece is at home.
+        // Ignore -1 ONLY IF piece is currently active on board AND was NOT killed!
+        if (existingPiece.position >= 0 && serverPos < 0 && !existingPiece.isBeingKilled) {
+          return existingPiece;
+        }
+        return existingPiece.copyWith(
+          position: serverPos,
+          isCompleted: serverPieceMap['isCompleted'] == true || serverPos == GameHelper.POSITION_FINISHED,
+        );
+      }).toList();
+
+      return existingPlayer.copyWith(
+        score: (serverPlayerMap['score'] as num?)?.toInt() ?? existingPlayer.score,
+        missedTurns: (serverPlayerMap['missed_turns'] as num?)?.toInt() ?? existingPlayer.missedTurns,
+        eliminated: serverPlayerMap['eliminated'] == true || serverPlayerMap['eliminated'] == 1,
+        pieces: mergedPieces,
+      );
+    }).toList();
+
+    _room = _room!.copyWith(players: updatedPlayers);
+  }
+
   void _onRemoteTurnChanged(dynamic data, [int retryCount = 0]) {
     final map         = _toMap(data); if (map == null) return;
     final newIndex    = map['currentPlayerIndex'] as int?  ?? 0;
@@ -1340,13 +1318,7 @@ import 'package:nex_ludo_777/main.dart';
       debugPrint("⏭️ [OWN TURN BROADCAST] Updating missed_turns & score | extra: $isExtraTurn");
       _isWaitingForAck = false;
       if (map[SocketPayloadKeys.players] is List && _room != null) {
-        final updatedRoomMap = _room!.toMap();
-        updatedRoomMap[SocketPayloadKeys.players] = map[SocketPayloadKeys.players];
-        _room = OnlineRoom.fromMap(
-          updatedRoomMap,
-          mySocketId: _socket.mySocketId ?? '',
-          myUserId: globalUserProvider?.userId ?? '',
-        );
+        _mergeServerPlayers(map[SocketPayloadKeys.players] as List);
         notifyListeners();
       }
       return;
@@ -1389,15 +1361,49 @@ import 'package:nex_ludo_777/main.dart';
     if (map != null) {
       _initMatchTimer(map);
 
-      // Parse updated players list from turn_changed payload so missed_turns & score update dynamically!
+      // Merge updated players list from turn_changed payload without overwriting valid active piece positions!
       if (map[SocketPayloadKeys.players] is List && _room != null) {
-        final updatedRoomMap = _room!.toMap();
-        updatedRoomMap[SocketPayloadKeys.players] = map[SocketPayloadKeys.players];
-        _room = OnlineRoom.fromMap(
-          updatedRoomMap,
-          mySocketId: _socket.mySocketId ?? '',
-          myUserId: globalUserProvider?.userId ?? '',
-        );
+        final rawPlayersList = map[SocketPayloadKeys.players] as List;
+
+        final updatedPlayers = players.map((existingPlayer) {
+          final serverPlayerMap = rawPlayersList.cast<Map<String, dynamic>?>().firstWhere(
+            (p) => p?['id'] == existingPlayer.id || p?['user_id'] == existingPlayer.id || p?['id'] == existingPlayer.userId,
+            orElse: () => null,
+          );
+
+          if (serverPlayerMap == null) return existingPlayer;
+
+          final serverPiecesRaw = serverPlayerMap['pieces'] as List? ?? [];
+          final mergedPieces = existingPlayer.pieces.map((existingPiece) {
+            final serverPieceMap = serverPiecesRaw.cast<Map<String, dynamic>?>().firstWhere(
+              (sp) => sp?['id'] == existingPiece.id,
+              orElse: () => null,
+            );
+
+            if (serverPieceMap == null) return existingPiece;
+            final serverPos = (serverPieceMap['position'] as num?)?.toInt() ?? -1;
+
+            // 🔥 SAFEST PROTECTION:
+            // Allow -1 IF piece was actually killed (existingPiece.isBeingKilled) OR piece is at home.
+            // Ignore -1 ONLY IF piece is currently active on board AND was NOT killed!
+            if (existingPiece.position >= 0 && serverPos < 0 && !existingPiece.isBeingKilled) {
+              return existingPiece;
+            }
+            return existingPiece.copyWith(
+              position: serverPos,
+              isCompleted: serverPieceMap['isCompleted'] == true || serverPos == GameHelper.POSITION_FINISHED,
+            );
+          }).toList();
+
+          return existingPlayer.copyWith(
+            score: (serverPlayerMap['score'] as num?)?.toInt() ?? existingPlayer.score,
+            missedTurns: (serverPlayerMap['missed_turns'] as num?)?.toInt() ?? existingPlayer.missedTurns,
+            eliminated: serverPlayerMap['eliminated'] == true || serverPlayerMap['eliminated'] == 1,
+            pieces: mergedPieces,
+          );
+        }).toList();
+
+        _room = _room!.copyWith(players: updatedPlayers);
       }
     }
 

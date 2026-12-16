@@ -317,6 +317,29 @@ Below is the complete JSON structure and field specification for the `"players":
 5. **Celebration & Winner Popup**:
    - `GameWinnerPopUp` displays `CONGRATULATIONS!`, animated fireworks/confetti particles, `PRIZE WON: ₹X.XX`, and plays win sound effect when local player wins!
 
+6. **Server-Authoritative Anti-Cheat Dice Roll**:
+   - Client emits `roll_dice` with `{ roomCode, playerId, rollId }` (without local diceValue).
+   - Server generates random 1-6 integer server-side (with 3-consecutive-sixes anti-cheat) and broadcasts `dice_rolled`.
+
+7. **Pawn Position Stale Protection**:
+   - Client merges `players` payload during turn changes while preserving active on-board positions (`position >= 0`), preventing pawns from resetting back to home base `-1`.
+
+8. **Silent Opponent Action Audio Rules**:
+   - Dice roll and pawn move step sounds play ONLY for local player's actions (`isMyTurn == true`). Opponent actions execute silently.
+
+9. **Optional Registration Referral Code**:
+   - `login_screen.dart` features optional `Referral Code (Optional)` text field sending `"refer_code"` to `POST /api/auth/register`.
+
+---
+
+## 10. Tomorrow's Production Roadmap (5 Master Points)
+
+1. **Point 1: Lag Compensation & Jitter Prevention**: Smooth out high-ping (200ms+) pawn animations.
+2. **Point 2: Match Auto-Resume & Reconnection**: Auto-detect active match on app open and restore board state.
+3. **Point 3: Disqualification Modal & Exit Handlers**: Smooth UI exit transitions for disqualified users.
+4. **Point 4: Network Switch Recovery**: Auto-reconnect sockets on Wifi-to-Cellular network switches.
+5. **Point 5: Server-side Move Validation**: Anti-cheat distance checks.
+
 ---
 
 *Last Updated: February 2026*

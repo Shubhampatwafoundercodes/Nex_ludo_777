@@ -160,6 +160,7 @@ class AuthProvider extends ChangeNotifier {
     required String password,
     String username = '',
     String email = '',
+    String referralCode = '',
     required UserProvider userProvider,
     required ProfileProvider profileProvider,
   }) async {
@@ -187,6 +188,7 @@ class AuthProvider extends ChangeNotifier {
         password: password.trim(),
         username: username.trim(),
         email: email.trim(),
+        referralCode: referralCode.trim(),
       );
 
       if (response.isSuccess) {
