@@ -43,6 +43,11 @@ class ProfileProvider extends ChangeNotifier {
   bool get profileLoading => _profileLoading;
   ProfileModel? get profileData => _profile;
 
+  // Active match shortcuts
+  ActiveMatchModel? get activeMatch => _profile?.activeMatch;
+  bool get hasActiveMatch => activeMatch?.hasActiveMatch == true && activeMatch?.roomCode?.isNotEmpty == true;
+  String? get activeMatchRoomCode => activeMatch?.roomCode;
+
   // Common shortcuts
   String get userId => _profile?.id?.toString() ?? '';
   String get userName => _profile?.username ?? 'Ludo For All';
@@ -50,6 +55,12 @@ class ProfileProvider extends ChangeNotifier {
   String get userPhone => userMobile.isNotEmpty ? '+91 $userMobile' : '';
   dynamic get coins => _profile?.coins ?? 0;
   double get walletAmount => double.tryParse(_profile?.wallet ?? '0') ?? 0.0;
+
+  // Referral & Account shortcuts
+  String get referralCode => _profile?.referralCode ?? _profile?.uniqueUid ?? _profile?.id?.toString() ?? '';
+  int get friendsJoined => _profile?.friendsJoined ?? 0;
+  num get totalEarned => _profile?.totalEarned ?? 0;
+  String get uniqueUid => _profile?.uniqueUid ?? '';
 
   // Stats shortcuts
   dynamic get gamesPlayed => _profile?.stats?.totalPlayed ?? 0;
@@ -477,6 +488,12 @@ class ProfileProvider extends ChangeNotifier {
   String _disclaimer = '';
   String get disclaimer => _parseHtml(_disclaimer);
 
+  String _gameInstructions = '';
+  String get gameInstructions => _parseHtml(_gameInstructions);
+
+  String _aboutUs = '';
+  String get aboutUs => _parseHtml(_aboutUs);
+
   bool _settingsLoading = false;
   bool get settingsLoading => _settingsLoading;
 
@@ -493,10 +510,12 @@ class ProfileProvider extends ChangeNotifier {
         if (map is Map) {
           _privacyPolicy = map['privacy_policy']?.toString() ?? '';
           _termsConditions = map['terms_conditions']?.toString() ?? '';
-          _childSafety = map['child_safety']?.toString() ?? '';
-          _virtualCoinPolicy = map['virtual_coin_policy']?.toString() ?? '';
+          _childSafety = map['child_safety']?.toString() ?? map['child_policy']?.toString() ?? '';
+          _virtualCoinPolicy = map['virtual_amount_policy']?.toString() ?? map['virtual_coin_policy']?.toString() ?? '';
           _accountDeletionPolicy = map['account_deletion_policy']?.toString() ?? '';
           _disclaimer = map['disclaimer']?.toString() ?? '';
+          _gameInstructions = map['game_instructions']?.toString() ?? '';
+          _aboutUs = map['about_us']?.toString() ?? '';
 
           if (map['banners'] is List && (map['banners'] as List).isNotEmpty) {
             _banners = (map['banners'] as List)

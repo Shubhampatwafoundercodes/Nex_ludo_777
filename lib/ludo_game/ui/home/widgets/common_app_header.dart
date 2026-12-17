@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/notification_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -65,16 +66,42 @@ class CommonAppHeader extends StatelessWidget {
               const Spacer(),
 
               // ── Notification Bell ──────────────────────────────────────
-              GestureDetector(
-                onTap: onNotificationTap,
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  child: const Icon(
-                    Icons.notifications_none_rounded,
-                    color: Color(0xFF536DFE),
-                    size: 24,
-                  ),
-                ),
+              Consumer<NotificationProvider>(
+                builder: (context, notificationProvider, child) {
+                  final unread = notificationProvider.unreadCount;
+                  return GestureDetector(
+                    onTap: onNotificationTap,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          child: const Icon(
+                            Icons.notifications_none_rounded,
+                            color: Color(0xFF536DFE),
+                            size: 24,
+                          ),
+                        ),
+                        if (unread > 0)
+                          Positioned(
+                            top: 4,
+                            right: 4,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFEF4444),
+                                shape: BoxShape.circle,
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 10,
+                                minHeight: 10,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                },
               ),
 
               const SizedBox(width: 6),

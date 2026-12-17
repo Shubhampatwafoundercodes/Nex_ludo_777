@@ -1,21 +1,18 @@
-// ignore_for_file: deprecated_member_use
-
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:nex_ludo_777/ludo_game/constant/audio/audio_service.dart';
-import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
-import 'package:nex_ludo_777/ludo_game/offline/provider/set_up_provider.dart';
-import 'package:nex_ludo_777/ludo_game/offline/ui/widget/play_with_computer_sheet.dart' show PlayWithComputerSheet;
-import 'package:nex_ludo_777/ludo_game/offline/ui/widget/setup_offline_player_select_bottom_sheet.dart';
 import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
-import 'package:nex_ludo_777/ludo_game/online/ui/widget/online_play_friend_sheet.dart';
+import 'package:nex_ludo_777/ludo_game/online/ui/ludo_online_screen.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/exit_app_bottom_sheet.dart';
+import 'package:nex_ludo_777/ludo_game/ui/home/widgets/lifetime_cashback_dialog.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/smooth_page_route.dart';
 import 'package:nex_ludo_777/ludo_game/ui/account/account_screen.dart';
+import 'package:nex_ludo_777/ludo_game/ui/account/edit_profile_screen.dart';
 import 'package:nex_ludo_777/ludo_game/ui/home/widgets/account_view.dart';
 import 'package:nex_ludo_777/ludo_game/ui/home/widgets/common_app_header.dart';
 import 'package:nex_ludo_777/ludo_game/ui/home/widgets/home_bottom_nav_bar.dart';
 import 'package:nex_ludo_777/ludo_game/ui/home/widgets/home_view_content.dart';
-import 'package:nex_ludo_777/ludo_game/ui/home/widgets/lifetime_cashback_dialog.dart';
 import 'package:nex_ludo_777/ludo_game/ui/home/widgets/tournament_view.dart';
 import 'package:nex_ludo_777/ludo_game/ui/notifications/notifications_screen.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
@@ -41,15 +38,7 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final profile = context.read<ProfileProvider>();
-      // Unused coin pack API calls commented out as requested
-      /*
-      if (profile.betValueModel == null || profile.betValueModel!.isEmpty) {
-        profile.fetchCoinPacks();
-      }
-      if (profile.getCoinsValueModel == null || profile.getCoinsValueModel!.isEmpty) {
-        profile.getCoinValueApi();
-      }
-      */
+
       // ALWAYS fetch profile on returning to home so wallet balance & stats update!
       profile.fetchProfile();
 
@@ -68,11 +57,8 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
         profile.fetchSettings();
       }
 
-      // profile.fetchSettings();
-
       // Show first-time / app-open deposit cashback promo popup dialog
       LifetimeCashbackDialog.show(context);
-
     });
   }
 
@@ -80,56 +66,46 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
     if (_isNavigating) return;
     _isNavigating = true;
     action();
-    Future.delayed(const Duration(milliseconds: 600), () {
+    Future.delayed(const Duration(milliseconds: 800), () {
       if (mounted) _isNavigating = false;
     });
   }
 
-  void _handleGamePlay(String gameType) {
-    if (gameType == "ludo_ninja" || gameType == "sports_prediction") {
-      // Tap action disabled / commented out as requested
-      return;
-    }
+  void _rejoinActiveMatch(String roomCode) {
     _safeNavigate(() {
-      if (gameType == "ludo_turbo") {
-        Navigator.push(
-          context,
-          SmoothPageRoute(child: const LudoTurboScreen()),
-        );
-      }
-      // else if (gameType == "ludo_nexus_league" || gameType == "play_friends") {
-      //   showModalBottomSheet(
-      //     context: context,
-      //     isScrollControlled: true,
-      //     backgroundColor: Colors.transparent,
-      //     builder: (_) => ChangeNotifierProvider.value(
-      //       value: context.read<OnlineGameProvider>(),
-      //       child: const OnlineFriendsSheet(),
-      //     ),
-      //   );
-      // }
-      // else if (gameType == "ludo_nexus") {
-      //   showModalBottomSheet(
-      //     context: context,
-      //     isScrollControlled: true,
-      //     backgroundColor: Colors.transparent,
-      //     builder: (_) => ChangeNotifierProvider.value(
-      //       value: context.read<SetupProvider>(),
-      //       child: const SetupOfflinePlayerSelectBottomSheet(gameMode: GameMode.offline),
-      //     ),
-      //   );
-      // } else {
-      //   showModalBottomSheet(
-      //     context: context,
-      //     isScrollControlled: true,
-      //     backgroundColor: Colors.transparent,
-      //     builder: (_) => ChangeNotifierProvider.value(
-      //       value: context.read<SetupProvider>(),
-      //       child: const PlayWithComputerSheet(),
-      //     ),
-      //   );
-      // }
+      final gameProvider = context.read<OnlineGameProvider>();
+      final profile = context.read<ProfileProvider>();
+
+      AppToast.showSuccess(context, 'Rejoining ongoing match...');
+
+      gameProvider.init();
+      gameProvider.joinRoom(roomCode: roomCode, playerId: profile.userId);
+
+      Navigator.push(
+        context,
+        CupertinoPageRoute(builder: (_) => const OnlineLudoScreen()),
+      ).then((_) {
+        if (mounted) {
+          context.read<ProfileProvider>().fetchProfile();
+        }
+      });
     });
+  }
+
+  void _handleGamePlay(String gameType) {
+    switch (gameType) {
+      case "ludo_turbo":
+        _safeNavigate(() {
+          Navigator.push(
+            context,
+            SmoothPageRoute(child: const LudoTurboScreen()),
+          );
+        });
+        break;
+      default:
+        AppToast.showInfo(context, 'Game coming soon!');
+        break;
+    }
   }
 
   void _showExitSheet() {
@@ -143,6 +119,8 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final profile = context.watch<ProfileProvider>();
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -230,6 +208,77 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
                 ),
               ),
             ),
+
+            // ── Premium Left Side Active Match Badge ──
+            if (profile.hasActiveMatch && profile.activeMatchRoomCode != null)
+              Positioned(
+                bottom: 130,
+                left: 0,
+                // right: 0,
+                child: GestureDetector(
+                  onTap: () => _rejoinActiveMatch(profile.activeMatchRoomCode!),
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF0F172A), Color(0xFF1E1B4B)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xFFFFD700),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFFD700).withOpacity(0.25),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFF00E676),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Color(0xFF00E676),
+                                blurRadius: 6,
+                                spreadRadius: 1,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'LIVE MATCH #${profile.activeMatchRoomCode}',
+                          style: const TextStyle(
+                            color: Color(0xFFFFD700),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.6,
+                            fontFamily: 'Poppins',
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Color(0xFFFFD700),
+                          size: 15,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
 
             // ── Floating Overlay Bottom Navigation Bar ──────────────
             Positioned(

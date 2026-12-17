@@ -537,9 +537,11 @@ class _OnlineDiceCardState extends State<OnlineDiceCard> with TickerProviderStat
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
-                                    children: List.generate(3, (i) {
-                                      final missedCount = widget.player.missedTurns;
-                                      final isMissed = i < missedCount;
+                                    children: List.generate(
+                                      widget.game.maxMissedChances > 0 ? widget.game.maxMissedChances : 3,
+                                      (i) {
+                                        final missedCount = widget.player.missedTurns;
+                                        final isMissed = i < missedCount;
                                       return Container(
                                         width: 5,
                                         height: 5,

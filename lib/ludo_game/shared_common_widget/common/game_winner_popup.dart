@@ -452,25 +452,68 @@ class _ConfettiCelebrationPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final colors = [
-      const Color(0xFFFFD700),
-      const Color(0xFFFF3D00),
-      const Color(0xFF00E676),
-      const Color(0xFF29B6F6),
-      const Color(0xFFE040FB),
+      const Color(0xFFFFD700), // Gold
+      const Color(0xFFFF2A55), // Festive Red/Pink
+      const Color(0xFF00E676), // Neon Green
+      const Color(0xFF00E5FF), // Cyan
+      const Color(0xFFE040FB), // Magenta
+      const Color(0xFFFF9100), // Orange
     ];
 
-    final random = math.Random(42);
-    for (int i = 0; i < 45; i++) {
+    final random = math.Random(12345);
+
+    for (int i = 0; i < 75; i++) {
       final color = colors[i % colors.length];
-      final paint = Paint()..color = color.withOpacity((1.0 - animValue * 0.3).clamp(0.0, 1.0));
+      final paint = Paint()
+        ..color = color.withOpacity((1.0 - animValue * 0.2).clamp(0.0, 1.0))
+        ..style = PaintingStyle.fill;
 
       final startX = random.nextDouble() * size.width;
-      final startY = (random.nextDouble() * 0.4) * size.height;
-      final speed = 150.0 + random.nextDouble() * 250.0;
+      final startY = (random.nextDouble() * 0.3) * size.height;
+      final speed = 180.0 + random.nextDouble() * 320.0;
       final y = (startY + (animValue * speed)) % size.height;
-      final x = startX + math.sin(animValue * 8 + i) * 25;
+      final x = startX + math.sin(animValue * 6 + i) * 35;
+      final rotation = (animValue * 10 + i) * (i % 2 == 0 ? 1 : -1);
 
-      canvas.drawCircle(Offset(x, y), 3.5 + (i % 3), paint);
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(rotation);
+
+      final shapeType = i % 3;
+
+      if (shapeType == 0) {
+        // ── 1. Twisting Ribbon Confetti Strip ──
+        final stripWidth = 4.0 + (i % 4);
+        final stripHeight = 10.0 + (i % 8);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(-stripWidth / 2, -stripHeight / 2, stripWidth, stripHeight),
+            const Radius.circular(2),
+          ),
+          paint,
+        );
+      } else if (shapeType == 1) {
+        // ── 2. Sparkling Golden Star ──
+        final starPath = Path();
+        const double radius = 6.0;
+        for (int s = 0; s < 5; s++) {
+          final double angle = (s * 4 * math.pi / 5) - (math.pi / 2);
+          final double sx = math.cos(angle) * radius;
+          final double sy = math.sin(angle) * radius;
+          if (s == 0) {
+            starPath.moveTo(sx, sy);
+          } else {
+            starPath.lineTo(sx, sy);
+          }
+        }
+        starPath.close();
+        canvas.drawPath(starPath, paint);
+      } else {
+        // ── 3. Glowing Glitter Circle ──
+        canvas.drawCircle(Offset.zero, 3.0 + (i % 3), paint);
+      }
+
+      canvas.restore();
     }
   }
 

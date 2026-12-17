@@ -11,6 +11,7 @@ import 'package:nex_ludo_777/ludo_game/online/service/agora_service.dart';
 import 'package:nex_ludo_777/ludo_game/res/app_router.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/connectivity_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/auth_provider.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/notification_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
 import 'package:nex_ludo_777/ludo_game/service/fcm_service.dart';
@@ -55,6 +56,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AssetThemeService()),
         ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
         ChangeNotifierProvider(create: (_) => AudioProvider()),
+        ChangeNotifierProvider(create: (_) => NotificationProvider()),
       ],
       child: LayoutBuilder(
         builder: (context, constraints) {

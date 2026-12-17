@@ -24,4 +24,5 @@ class ApiUrls {
   static const joinMatchmakingUrl = '${apiVerifyUrl}game/matchmaking/join';
   static const cancelMatchmakingUrl = '${apiVerifyUrl}game/matchmaking/cancel';
   static const payoutDetailsUrl = '${apiVerifyUrl}wallet/payout-details';
+  static const notificationsUrl = '${apiVerifyUrl}notifications';
 }

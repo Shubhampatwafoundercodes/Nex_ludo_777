@@ -330,15 +330,26 @@ Below is the complete JSON structure and field specification for the `"players":
 9. **Optional Registration Referral Code**:
    - `login_screen.dart` features optional `Referral Code (Optional)` text field sending `"refer_code"` to `POST /api/auth/register`.
 
+10. **Single-Push Navigation & Active Match Rejoin Protection**:
+   - `OnlineMatchmakingScreen` uses `_isGameNavigated = true` single-push guard, preventing duplicate `OnlineLudoScreen` pushes or frozen screens on game start.
+   - `LudoTurboScreen` checks `profile.hasActiveMatch` before entry, showing interactive "MATCH IN PROGRESS" rejoin modal.
+
+11. **Step 3: Disqualification Modal & Exit Transition**:
+   - When a player reaches 3 missed chances, server broadcasts `player_eliminated`.
+   - On disqualified player's device, `OnlineDisqualifiedModal` displays **"DISQUALIFIED FOR INACTIVITY"** before returning to Home. Opponents' avatar cards show `DISQUALIFIED` badge and skip turns.
+
+12. **Step 4: Network Switch Recovery & Re-socketing**:
+   - On WiFi ↔ 4G/5G switch, `SocketService` re-joins room via `player_reconnected` and restores board state with 0ms delay.
+
 ---
 
-## 10. Tomorrow's Production Roadmap (5 Master Points)
+## 11. Production Roadmap Progress
 
-1. **Point 1: Lag Compensation & Jitter Prevention**: Smooth out high-ping (200ms+) pawn animations.
-2. **Point 2: Match Auto-Resume & Reconnection**: Auto-detect active match on app open and restore board state.
-3. **Point 3: Disqualification Modal & Exit Handlers**: Smooth UI exit transitions for disqualified users.
-4. **Point 4: Network Switch Recovery**: Auto-reconnect sockets on Wifi-to-Cellular network switches.
-5. **Point 5: Server-side Move Validation**: Anti-cheat distance checks.
+- **Point 1**: Lag Compensation & Move ACK Guard (Done ✅)
+- **Point 2**: Active Match Check & Reconnection State Sync (Done ✅)
+- **Point 3**: Disqualification Modal & Exit Transition (Done ✅)
+- **Point 4**: Network Switch Recovery & Re-socketing (Done ✅)
+- **Point 5**: Server-Side Anti-Cheat Distance & Rules Validation (Next 🚀)
 
 ---
 

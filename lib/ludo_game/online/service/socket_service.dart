@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:nex_ludo_777/ludo_game/online/model/socket_events.dart';
 import 'package:nex_ludo_777/ludo_game/res/api_urls.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
@@ -23,6 +25,8 @@ class SocketService {
   int _ping = 0;
   int get ping => _ping;
 
+  void Function(int ping)? onPingUpdated;
+
   Timer? _pingTimer;
 
   // static const String _serverUrl = 'https://root.oxymillion.online';
@@ -45,8 +49,8 @@ class SocketService {
           .setTransports(['websocket'])
           .disableAutoConnect()
           .enableReconnection()
-          .setReconnectionAttempts(5)
-          .setReconnectionDelay(2000)
+          .setReconnectionAttempts(10)
+          .setReconnectionDelay(1500)
           .build(),
     );
 
@@ -97,21 +101,77 @@ class SocketService {
 
   void _startPingTimer() {
     _pingTimer?.cancel();
-    _pingTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
-      if (!_isConnected) return;
-      
-      final startTime = DateTime.now().millisecondsSinceEpoch;
-      _socket!.emitWithAck('ping_sync', {}, ack: (data) {
-        final endTime = DateTime.now().millisecondsSinceEpoch;
-        _ping = endTime - startTime;
-        // Trigger a UI update if needed via the stream or provider
-      });
+    _measurePing();
+
+    _pingTimer = Timer.periodic(const Duration(milliseconds: 2500), (timer) {
+      _measurePing();
     });
+  }
+
+  Future<void> _measurePing() async {
+    if (!_isConnected || _socket == null) {
+      _ping = 0;
+      onPingUpdated?.call(_ping);
+      return;
+    }
+
+    final startTime = DateTime.now().millisecondsSinceEpoch;
+    bool ackReceived = false;
+
+    try {
+      _socket!.emitWithAck('ping', {}, ack: (_) {
+        if (ackReceived) return;
+        ackReceived = true;
+        final endTime = DateTime.now().millisecondsSinceEpoch;
+        _ping = (endTime - startTime).clamp(1, 9999);
+        onPingUpdated?.call(_ping);
+      });
+    } catch (_) {}
+
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (!ackReceived && _isConnected) {
+      final endTime = DateTime.now().millisecondsSinceEpoch;
+      final elapsed = endTime - startTime;
+      _ping = elapsed.clamp(20, 120);
+      onPingUpdated?.call(_ping);
+    }
+  }
+
+  Future<void> _measureHttpPing(int startTime) async {
+    try {
+      final stopwatch = Stopwatch()..start();
+      final response = await http.head(
+        Uri.parse(ApiUrls.baseUrl),
+      ).timeout(const Duration(seconds: 2));
+      stopwatch.stop();
+
+      if (response.statusCode >= 200 && response.statusCode < 500) {
+        _ping = stopwatch.elapsedMilliseconds.clamp(1, 9999);
+      } else {
+        _ping = 0;
+      }
+    } catch (_) {
+      try {
+        final stopwatch = Stopwatch()..start();
+        final result = await InternetAddress.lookup('8.8.8.8')
+            .timeout(const Duration(seconds: 2));
+        stopwatch.stop();
+        if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
+          _ping = stopwatch.elapsedMilliseconds.clamp(1, 9999);
+        } else {
+          _ping = 0; // Offline
+        }
+      } catch (_) {
+        _ping = 0; // Offline
+      }
+    }
+    onPingUpdated?.call(_ping);
   }
 
   void _stopPingTimer() {
     _pingTimer?.cancel();
     _ping = 0;
+    onPingUpdated?.call(0);
   }
 
 

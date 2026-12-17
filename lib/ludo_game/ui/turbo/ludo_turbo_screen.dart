@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
 import 'package:nex_ludo_777/ludo_game/online/provider/online_lobby_provider.dart';
+import 'package:nex_ludo_777/ludo_game/online/ui/ludo_online_screen.dart';
 import 'package:nex_ludo_777/ludo_game/online/ui/widget/online_matchmaking_screen.dart';
 import 'package:nex_ludo_777/ludo_game/repo/auth_repo.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/tournament_model.dart';
@@ -190,9 +191,16 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
 
   void _handleEntryTap(TournamentModel contest) {
     final lobbyProvider = context.read<OnlineLobbyProvider>();
-    if (lobbyProvider.isLoading || _isNavigating) return; // Prevent duplicate taps
+    if (lobbyProvider.isLoading || _isNavigating) return;
 
     final profile = context.read<ProfileProvider>();
+
+    // ── ACTIVE MATCH PROTECTION: Alert user if match is already running ──
+    if (profile.hasActiveMatch && profile.activeMatchRoomCode != null) {
+      _showActiveMatchRejoinDialog(profile.activeMatchRoomCode!);
+      return;
+    }
+
     final walletAmount = profile.walletAmount;
 
     if (contest.entryFee > 0 && walletAmount < contest.entryFee) {
@@ -224,6 +232,130 @@ class _LudoTurboScreenState extends State<LudoTurboScreen> with SingleTickerProv
           ),
         );
       }
+    });
+  }
+
+  void _showActiveMatchRejoinDialog(String roomCode) {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogCtx) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xFFEEF2FF),
+                  ),
+                  child: const Icon(
+                    Icons.sports_esports_rounded,
+                    color: Color(0xFF4F46E5),
+                    size: 32,
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                const Text(
+                  'MATCH IN PROGRESS',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFF0F172A),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.6,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                Text(
+                  'You already have an active match running in Room #$roomCode. Would you like to rejoin it?',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xFF64748B),
+                    fontSize: 13,
+                    height: 1.4,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+                const SizedBox(height: 22),
+
+                // REJOIN MATCH Button
+                GestureDetector(
+                  onTap: () {
+                    Navigator.pop(dialogCtx);
+                    _rejoinActiveRoom(roomCode);
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF6366F1), Color(0xFF4F46E5)],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF6366F1).withOpacity(0.35),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: const Text(
+                      'REJOIN MATCH',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.8,
+                        fontFamily: 'Poppins',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _rejoinActiveRoom(String roomCode) {
+    _safeNavigate(() {
+      final gameProvider = context.read<OnlineGameProvider>();
+      final profile = context.read<ProfileProvider>();
+
+      AppToast.showSuccess(context, 'Rejoining ongoing match...');
+
+      gameProvider.init();
+      gameProvider.joinRoom(roomCode: roomCode, playerId: profile.userId);
+
+      Navigator.push(
+        context,
+        CupertinoPageRoute(builder: (_) => const OnlineLudoScreen()),
+      );
     });
   }
 

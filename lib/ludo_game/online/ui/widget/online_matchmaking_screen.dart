@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:nex_ludo_777/ludo_game/constant/model/player.dart';
 import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
-import 'package:nex_ludo_777/ludo_game/online/service/socket_service.dart';
 import 'package:nex_ludo_777/ludo_game/online/ui/ludo_online_screen.dart';
 import 'package:nex_ludo_777/ludo_game/res/api_urls.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
@@ -225,6 +224,7 @@ class _OnlineMatchmakingScreenState extends State<OnlineMatchmakingScreen> with 
   Timer? _avatarCycleTimer;
 
   bool _isCancelled = false;
+  bool _isGameNavigated = false;
 
   @override
   void initState() {
@@ -277,11 +277,10 @@ class _OnlineMatchmakingScreenState extends State<OnlineMatchmakingScreen> with 
     final game = context.read<OnlineGameProvider>();
     final profile = context.read<ProfileProvider>();
 
-    // 1. Socket emit leave_room & disconnect socket completely on back!
+    // 1. Emit leave_room (Keep socket active for instant next match join)
     if (game.roomCode.isNotEmpty) {
       game.leaveRoom(profile.userId);
     }
-    SocketService.instance.disconnect();
 
     // Pop back cleanly to Turbo / Previous screen
     Navigator.of(context).pop();
@@ -315,8 +314,9 @@ class _OnlineMatchmakingScreenState extends State<OnlineMatchmakingScreen> with 
     final game = context.watch<OnlineGameProvider>();
     final profile = context.watch<ProfileProvider>();
 
-    // Check if game started from socket broadcast event
-    if (game.isGameStarted && !_isCancelled) {
+    // Check if game started from socket broadcast event (Single-push navigation guard)
+    if (game.isGameStarted && !_isCancelled && !_isGameNavigated) {
+      _isGameNavigated = true;
       _countdownTimer?.cancel();
       _avatarCycleTimer?.cancel();
       WidgetsBinding.instance.addPostFrameCallback((_) {

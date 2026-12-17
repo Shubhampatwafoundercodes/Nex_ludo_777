@@ -7,11 +7,14 @@ import 'package:nex_ludo_777/ludo_game/constant/game_helper/game_helper.dart';
 import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
 import 'package:nex_ludo_777/ludo_game/online/service/agora_service.dart';
 import 'package:nex_ludo_777/ludo_game/online/ui/ludo_board_design/online_ludo_board.dart';
+import 'package:nex_ludo_777/ludo_game/online/ui/widget/online_disqualified_modal.dart';
 import 'package:nex_ludo_777/ludo_game/online/ui/widget/online_game_setting_screen.dart';
 import 'package:nex_ludo_777/ludo_game/online/ui/widget/online_winner_popup.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/exit_app_bottom_sheet.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/game_setting_toggle_btn_widget.dart';
 import 'package:nex_ludo_777/ludo_game/ui/home/new_ludo_home_screen.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -88,6 +91,28 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen> with WidgetsBinding
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
+    final game = context.watch<OnlineGameProvider>();
+
+    if (game.errorMsg != null &&
+        (game.errorMsg!.contains('finished') ||
+            game.errorMsg!.contains('FINISHED') ||
+            game.errorMsg!.contains('not found'))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final err = game.errorMsg;
+        game.clearError();
+        context.read<ProfileProvider>().fetchProfile();
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        } else {
+          Navigator.pushReplacement(
+            context,
+            CupertinoPageRoute(builder: (_) => const NewLudoHomeScreen()),
+          );
+        }
+        AppToast.showError(context, err ?? 'Match already finished');
+      });
+    }
 
     return PopScope(
       canPop: false,
@@ -142,50 +167,62 @@ class _OnlineLudoScreenState extends State<OnlineLudoScreen> with WidgetsBinding
                   },
                 ),
 
-                // ── PING INDICATOR ──
+                // ── DISQUALIFICATION POPUP (Selective rebuild) ──
+                Selector<OnlineGameProvider, bool>(
+                  selector: (_, p) => p.isLocalDisqualified,
+                  builder: (context, isDisqualified, child) {
+                    if (!isDisqualified) return const SizedBox.shrink();
+                    return const OnlineDisqualifiedModal();
+                  },
+                ),
+
+                // ── NO INTERNET WARNING BANNER (Only shows when offline) ──
                 Positioned(
                   bottom: 12,
-                  left: 0,
-                  right: 0,
-                  child: Selector<OnlineGameProvider, int>(
-                    selector: (_, p) => p.ping,
-                    builder: (context, ping, child) {
-                      Color pingColor = Colors.green;
-                      if (ping > 150) pingColor = Colors.orange;
-                      if (ping > 300) pingColor = Colors.red;
+                  left: 20,
+                  right: 20,
+                  child: Selector<OnlineGameProvider, bool>(
+                    selector: (_, p) => p.isConnected,
+                    builder: (context, isConnected, child) {
+                      if (isConnected) return const SizedBox.shrink();
 
-                      return Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.black54,
-                              borderRadius: BorderRadius.circular(12),
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF7F1D1D).withOpacity(0.95),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFEF4444)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.4),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
                             ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: pingColor,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  '${ping}ms',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.wifi_off_rounded,
+                              color: Colors.white,
+                              size: 16,
                             ),
-                          ),
-                        ],
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'No Internet Connection. Reconnecting...',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: 'Poppins',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       );
                     },
                   ),

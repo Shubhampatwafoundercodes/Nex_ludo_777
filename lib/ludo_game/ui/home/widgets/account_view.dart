@@ -6,12 +6,13 @@ import 'package:nex_ludo_777/ludo_game/res/app_router.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/smooth_page_route.dart';
 import 'package:nex_ludo_777/ludo_game/ui/account/payout_settings_screen.dart';
+import 'package:nex_ludo_777/ludo_game/ui/account/policy_detail_screen.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/auth_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/wallet/wallet_screen.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
 
 class AccountView extends StatelessWidget {
   final VoidCallback? onBackTap;
@@ -30,22 +31,32 @@ class AccountView extends StatelessWidget {
     AppToast.showSuccess(context, '$label copied to clipboard!');
   }
 
-  void _launchWhatsApp(String message) async {
-    final url = Uri.parse("https://wa.me/?text=${Uri.encodeComponent(message)}");
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    }
+  void _shareReferralCode(String referralCode) {
+    final message = "🎮 Play Nex Ludo 777 & Win Cash Rewards!\n\nDownload App:\nhttps://nexludo777.com\n\nUse My Referral Code:\n$referralCode";
+    Share.share(message);
+  }
+
+  void _navigateToPolicy(BuildContext context, String title, String content) {
+    Navigator.push(
+      context,
+      SmoothPageRoute(
+        child: PolicyDetailScreen(title: title, content: content),
+      ),
+    );
   }
 
   void _logout(BuildContext context) async {
-    final userProvider = context.read<UserProvider>();
     final authProvider = context.read<AuthProvider>();
+    final userProvider = context.read<UserProvider>();
+    final profileProvider = context.read<ProfileProvider>();
 
     await userProvider.logout();
+    profileProvider.clear();
     authProvider.reset();
 
-    if (!context.mounted) return;
-    context.go(AppRouter.login);
+    if (context.mounted) {
+      context.go(AppRouter.login);
+    }
   }
 
   @override
@@ -53,11 +64,13 @@ class AccountView extends StatelessWidget {
     return Consumer<ProfileProvider>(
       builder: (context, profile, _) {
         final coins = '₹${profile.walletAmount.toStringAsFixed(2)}';
-        final username = profile.userName.isNotEmpty ? profile.userName : 'PLAYER3722';
-        final phone = profile.userPhone.isNotEmpty ? profile.userPhone : '7271023722';
-        final userId = profile.userId.isNotEmpty ? profile.userId : 'SEB6F4B7';
-        final referralCode = userId.toUpperCase();
-        final referralLink = "https://nexludo.consultify.site/auth?refer=$referralCode";
+        final username = profile.userName.isNotEmpty ? profile.userName : 'PLAYER';
+        final phone = profile.userPhone.isNotEmpty ? profile.userPhone : '';
+        final referralCode = profile.referralCode.isNotEmpty
+            ? profile.referralCode
+            : profile.userId.isNotEmpty
+                ? profile.userId.toUpperCase()
+                : 'LUDO777';
 
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FD),
@@ -120,7 +133,7 @@ class AccountView extends StatelessWidget {
                             coins,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 15,
+                              fontSize: 14,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'Poppins',
                             ),
@@ -131,84 +144,75 @@ class AccountView extends StatelessWidget {
                   ),
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
-                // ── Content Scroll Area ─────────────────────────────────────
+                // ── Main Scrollable Body ─────────────────────────────────────
                 Expanded(
-                  child: RefreshIndicator(
-                    color: const Color(0xFF6C5CE7),
-                    onRefresh: () async {
-                      await profile.fetchProfile();
-                    },
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                      child: Column(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    child: Column(
                       children: [
-                        // ── Profile Avatar & Name Section ────────────────────
-                        Center(
+                        // ── Profile Avatar & Name Card ───────────────────────
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.04),
+                                blurRadius: 15,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
                           child: Column(
                             children: [
+                              // Avatar Container
                               Stack(
+                                alignment: Alignment.bottomRight,
                                 children: [
                                   Container(
-                                    width: 90,
-                                    height: 90,
+                                    width: 86,
+                                    height: 86,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: const Color(0xFFE8EAF6),
                                       border: Border.all(
-                                        color: Colors.white,
+                                        color: const Color(0xFF6C5CE7),
                                         width: 3,
                                       ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.1),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
                                     ),
-                                    child: ClipOval(
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(43),
                                       child: profile.currentAvatarUrl.isNotEmpty
                                           ? CachedNetworkImage(
                                               imageUrl: profile.currentAvatarUrl,
                                               fit: BoxFit.cover,
-                                              errorWidget: (_, __, ___) => const Icon(
-                                                Icons.person_rounded,
-                                                color: Color(0xFF536DFE),
-                                                size: 50,
-                                              ),
+                                              errorWidget: (_, __, ___) => _buildDefaultAvatar(),
                                             )
-                                          : const Icon(
-                                              Icons.person_rounded,
-                                              color: Color(0xFF536DFE),
-                                              size: 50,
-                                            ),
+                                          : _buildDefaultAvatar(),
                                     ),
                                   ),
 
-                                  // Camera Edit Badge Icon
-                                  Positioned(
-                                    bottom: 0,
-                                    right: 0,
-                                    child: GestureDetector(
-                                      onTap: onEditProfileTap,
-                                      child: Container(
-                                        padding: const EdgeInsets.all(6),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF6C5CE7),
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: Colors.white,
-                                            width: 2,
-                                          ),
-                                        ),
-                                        child: const Icon(
-                                          Icons.camera_alt_rounded,
+                                  // Camera / Edit Avatar Button
+                                  GestureDetector(
+                                    onTap: onEditProfileTap,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(6),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF6C5CE7),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
                                           color: Colors.white,
-                                          size: 14,
+                                          width: 2,
                                         ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.camera_alt_rounded,
+                                        color: Colors.white,
+                                        size: 14,
                                       ),
                                     ),
                                   ),
@@ -218,7 +222,7 @@ class AccountView extends StatelessWidget {
                               const SizedBox(height: 12),
 
                               Text(
-                                username.toUpperCase(),
+                                username,
                                 style: const TextStyle(
                                   color: Color(0xFF1B1C33),
                                   fontSize: 20,
@@ -227,38 +231,56 @@ class AccountView extends StatelessWidget {
                                   fontFamily: 'Poppins',
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                phone,
-                                style: const TextStyle(
-                                  color: Color(0xFF536DFE),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  fontFamily: 'Poppins',
+                              if (phone.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  phone,
+                                  style: const TextStyle(
+                                    color: Color(0xFF536DFE),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'Poppins',
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                         ),
 
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 16),
 
-                        // ── Stats Cards Row (GAMES PLAYED | TOTAL WINS) ──────
+                        // ── All 4 Player Stats Cards (Played, Won, Lost, Win Rate) ──
                         Row(
                           children: [
                             Expanded(
                               child: _buildStatCard(
-                                label: "GAMES PLAYED",
+                                label: "PLAYED",
                                 value: "${profile.gamesPlayed}",
                                 valueColor: const Color(0xFF1B1C33),
                               ),
                             ),
-                            const SizedBox(width: 14),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: _buildStatCard(
-                                label: "TOTAL WINS",
+                                label: "WON",
                                 value: "${profile.gamesWon}",
                                 valueColor: const Color(0xFF4CAF50),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _buildStatCard(
+                                label: "LOST",
+                                value: "${profile.gamesLost}",
+                                valueColor: const Color(0xFFE53935),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _buildStatCard(
+                                label: "WIN RATE",
+                                value: profile.winRate,
+                                valueColor: const Color(0xFFFB8C00),
                               ),
                             ),
                           ],
@@ -312,24 +334,7 @@ class AccountView extends StatelessWidget {
                                             fontFamily: 'Poppins',
                                           ),
                                         ),
-                                        Text(
-                                          "10 per friend + 2% lifetime commission",
-                                          style: TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 11,
-                                            fontFamily: 'Poppins',
-                                          ),
-                                        ),
                                       ],
-                                    ),
-                                  ),
-                                  const Text(
-                                    "View All >",
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: 'Poppins',
                                     ),
                                   ),
                                 ],
@@ -347,9 +352,9 @@ class AccountView extends StatelessWidget {
                                         color: Colors.white.withOpacity(0.15),
                                         borderRadius: BorderRadius.circular(14),
                                       ),
-                                      child: const Column(
+                                      child: Column(
                                         children: [
-                                          Text(
+                                          const Text(
                                             "FRIENDS JOINED",
                                             style: TextStyle(
                                               color: Colors.white70,
@@ -358,10 +363,10 @@ class AccountView extends StatelessWidget {
                                               fontFamily: 'Poppins',
                                             ),
                                           ),
-                                          SizedBox(height: 2),
+                                          const SizedBox(height: 2),
                                           Text(
-                                            "0",
-                                            style: TextStyle(
+                                            "${profile.friendsJoined}",
+                                            style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
@@ -380,9 +385,9 @@ class AccountView extends StatelessWidget {
                                         color: Colors.white.withOpacity(0.15),
                                         borderRadius: BorderRadius.circular(14),
                                       ),
-                                      child: const Column(
+                                      child: Column(
                                         children: [
-                                          Text(
+                                          const Text(
                                             "TOTAL EARNED",
                                             style: TextStyle(
                                               color: Colors.white70,
@@ -391,10 +396,10 @@ class AccountView extends StatelessWidget {
                                               fontFamily: 'Poppins',
                                             ),
                                           ),
-                                          SizedBox(height: 2),
+                                          const SizedBox(height: 2),
                                           Text(
-                                            "0",
-                                            style: TextStyle(
+                                            "₹${profile.totalEarned.toStringAsFixed(2)}",
+                                            style: const TextStyle(
                                               color: Color(0xFF00E676),
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
@@ -410,82 +415,89 @@ class AccountView extends StatelessWidget {
 
                               const SizedBox(height: 14),
 
-                              // Referral Code Box (Only Referral Code kept)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.12),
-                                  borderRadius: BorderRadius.circular(14),
+                              // Referral Code Box (Tap to Copy Only Referral Code)
+                              GestureDetector(
+                                onTap: () => _copyToClipboard(
+                                  context,
+                                  referralCode,
+                                  "Referral code",
                                 ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        const Text(
-                                          "YOUR REFERRAL CODE",
-                                          style: TextStyle(
-                                            color: Colors.white60,
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.bold,
-                                            fontFamily: 'Poppins',
+                                behavior: HitTestBehavior.opaque,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.12),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: Colors.white24, width: 1),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            "YOUR REFERRAL CODE",
+                                            style: TextStyle(
+                                              color: Colors.white60,
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.bold,
+                                              fontFamily: 'Poppins',
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            referralCode,
+                                            style: const TextStyle(
+                                              color: Color(0xFF00E5FF),
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 1.5,
+                                              fontFamily: 'Poppins',
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      OutlinedButton.icon(
+                                        onPressed: () => _copyToClipboard(
+                                          context,
                                           referralCode,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 16,
+                                          "Referral code",
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: Colors.white,
+                                          side: const BorderSide(color: Colors.white54),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 6,
+                                          ),
+                                        ),
+                                        icon: const Icon(Icons.copy_rounded, size: 14),
+                                        label: const Text(
+                                          "COPY CODE",
+                                          style: TextStyle(
+                                            fontSize: 10,
                                             fontWeight: FontWeight.bold,
-                                            letterSpacing: 1,
                                             fontFamily: 'Poppins',
                                           ),
                                         ),
-                                      ],
-                                    ),
-                                    OutlinedButton.icon(
-                                      onPressed: () => _copyToClipboard(
-                                        context,
-                                        referralCode,
-                                        "Referral code",
                                       ),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: Colors.white,
-                                        side: const BorderSide(color: Colors.white54),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 6,
-                                        ),
-                                      ),
-                                      icon: const Icon(Icons.copy_rounded, size: 14),
-                                      label: const Text(
-                                        "COPY CODE",
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          fontFamily: 'Poppins',
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
 
                               const SizedBox(height: 14),
 
-                              // WhatsApp Share Button
+                              // WhatsApp / Native App Share Button
                               SizedBox(
                                 width: double.infinity,
                                 height: 46,
                                 child: ElevatedButton.icon(
-                                  onPressed: () => _launchWhatsApp(
-                                    "🎮 Play Ludo Nexus with me and get instant coins bonus!\nJoin using my referral code: $referralCode\nLink: $referralLink",
-                                  ),
+                                  onPressed: () => _shareReferralCode(referralCode),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xFF00C853),
                                     foregroundColor: Colors.white,
@@ -537,217 +549,125 @@ class AccountView extends StatelessWidget {
                         const SizedBox(height: 12),
                         _buildOptionCard(
                           icon: Icons.emoji_events_outlined,
-                          iconBgColor: const Color(0xFFFFF8E1),
-                          iconColor: const Color(0xFFF57F17),
-                          title: "Tournaments",
+                          iconBgColor: const Color(0xFFFFF3E0),
+                          iconColor: const Color(0xFFFB8C00),
+                          title: "Tournaments & Contests",
                           onTap: onTournamentsTap,
                         ),
                         const SizedBox(height: 12),
                         _buildOptionCard(
-                          icon: Icons.sports_esports_rounded,
-                          iconBgColor: const Color(0xFFE8EAF6),
-                          iconColor: const Color(0xFF3949AB),
-                          title: "Game Rules & Safety",
-                          subtitle: "Child safety and game rules",
-                          onTap: () {
-                            context.push(
-                              AppRouter.policy,
-                              extra: {
-                                'title': "📜 Game Rules & Safety",
-                                'content': "Game rules and child safety information.",
-                                'icon': Icons.sports_esports_rounded,
-                                'iconColor': const Color(0xFF3949AB),
-                                'contentSelector': (ProfileProvider p) => p.childSafety,
-                              },
-                            );
-                          },
+                          icon: Icons.menu_book_rounded,
+                          iconBgColor: const Color(0xFFE0F2FE),
+                          iconColor: const Color(0xFF0284C7),
+                          title: "Game Rules & Instructions",
+                          onTap: () => _navigateToPolicy(
+                            context,
+                            "Game Instructions & Rules",
+                            profile.gameInstructions,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         _buildOptionCard(
-                          icon: Icons.privacy_tip_rounded,
-                          iconBgColor: const Color(0xFFF5F5F5),
-                          iconColor: const Color(0xFF616161),
+                          icon: Icons.privacy_tip_outlined,
+                          iconBgColor: const Color(0xFFEDE7F6),
+                          iconColor: const Color(0xFF7E57C2),
                           title: "Privacy Policy",
-                          subtitle: "How we protect your data",
-                          onTap: () {
-                            context.push(
-                              AppRouter.policy,
-                              extra: {
-                                'title': "🔒 Privacy Policy",
-                                'content': "Privacy policy and data protection terms.",
-                                'icon': Icons.privacy_tip_rounded,
-                                'iconColor': const Color(0xFF616161),
-                                'contentSelector': (ProfileProvider p) => p.privacyPolicy,
-                              },
-                            );
-                          },
+                          onTap: () => _navigateToPolicy(
+                            context,
+                            "Privacy Policy",
+                            profile.privacyPolicy,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         _buildOptionCard(
-                          icon: Icons.description_rounded,
-                          iconBgColor: const Color(0xFFF5F5F5),
-                          iconColor: const Color(0xFF616161),
+                          icon: Icons.gavel_rounded,
+                          iconBgColor: const Color(0xFFE8EAF6),
+                          iconColor: const Color(0xFF3F51B5),
                           title: "Terms & Conditions",
-                          subtitle: "Rules and guidelines for playing",
-                          onTap: () {
-                            context.push(
-                              AppRouter.policy,
-                              extra: {
-                                'title': "📄 Terms & Conditions",
-                                'content': "Terms and conditions for playing Nex Ludo.",
-                                'icon': Icons.description_rounded,
-                                'iconColor': const Color(0xFF616161),
-                                'contentSelector': (ProfileProvider p) => p.termsConditions,
-                              },
-                            );
-                          },
+                          onTap: () => _navigateToPolicy(
+                            context,
+                            "Terms & Conditions",
+                            profile.termsConditions,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         _buildOptionCard(
-                          icon: Icons.monetization_on_rounded,
-                          iconBgColor: const Color(0xFFFFF3E0),
-                          iconColor: const Color(0xFFE65100),
-                          title: "Virtual Coins Policy",
-                          subtitle: "Rules regarding in-game virtual coins",
-                          onTap: () {
-                            context.push(
-                              AppRouter.policy,
-                              extra: {
-                                'title': "🪙 Virtual Coins Policy",
-                                'content': "Rules regarding in-game virtual coins.",
-                                'icon': Icons.monetization_on_rounded,
-                                'iconColor': const Color(0xFFE65100),
-                                'contentSelector': (ProfileProvider p) => p.virtualCoinPolicy,
-                              },
-                            );
-                          },
+                          icon: Icons.account_balance_wallet_outlined,
+                          iconBgColor: const Color(0xFFFEF3C7),
+                          iconColor: const Color(0xFFD97706),
+                          title: "Virtual Amount Policy",
+                          onTap: () => _navigateToPolicy(
+                            context,
+                            "Virtual Amount Policy",
+                            profile.virtualCoinPolicy,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         _buildOptionCard(
                           icon: Icons.delete_outline_rounded,
                           iconBgColor: const Color(0xFFFFEBEE),
-                          iconColor: const Color(0xFFD32F2F),
+                          iconColor: const Color(0xFFE53935),
                           title: "Account Deletion Policy",
-                          subtitle: "How to delete your account",
-                          onTap: () {
-                            context.push(
-                              AppRouter.policy,
-                              extra: {
-                                'title': "🗑️ Account Deletion Policy",
-                                'content': "Account deletion instructions and policies.",
-                                'icon': Icons.delete_outline_rounded,
-                                'iconColor': const Color(0xFFD32F2F),
-                                'contentSelector': (ProfileProvider p) => p.accountDeletionPolicy,
-                              },
-                            );
-                          },
+                          onTap: () => _navigateToPolicy(
+                            context,
+                            "Account Deletion Policy",
+                            profile.accountDeletionPolicy,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         _buildOptionCard(
                           icon: Icons.info_outline_rounded,
-                          iconBgColor: const Color(0xFFF5F5F5),
-                          iconColor: const Color(0xFF616161),
-                          title: "Disclaimer",
-                          subtitle: "General application disclaimer",
-                          onTap: () {
-                            context.push(
-                              AppRouter.policy,
-                              extra: {
-                                'title': "ℹ️ Disclaimer",
-                                'content': "General application disclaimer.",
-                                'icon': Icons.info_outline_rounded,
-                                'iconColor': const Color(0xFF616161),
-                                'contentSelector': (ProfileProvider p) => p.disclaimer,
-                              },
-                            );
-                          },
+                          iconBgColor: const Color(0xFFF1F5F9),
+                          iconColor: const Color(0xFF475569),
+                          title: "Disclaimer & Legal Info",
+                          onTap: () => _navigateToPolicy(
+                            context,
+                            "Disclaimer",
+                            profile.disclaimer,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         _buildOptionCard(
-                          icon: Icons.autorenew_rounded,
-                          iconBgColor: const Color(0xFFF5F5F5),
-                          iconColor: const Color(0xFF616161),
-                          title: "Refund Policy",
-                          subtitle: "Refund and virtual coins policy terms",
-                          onTap: () {
-                            context.push(
-                              AppRouter.policy,
-                              extra: {
-                                'title': "Refund Policy",
-                                'content': "Refund and virtual coins policy terms.",
-                                'icon': Icons.autorenew_rounded,
-                                'iconColor': const Color(0xFF616161),
-                                'contentSelector': (ProfileProvider p) => p.virtualCoinPolicy,
-                              },
-                            );
-                          },
-                        ),
-
-                        const SizedBox(height: 20),
-
-                        // Logout Account Button
-                        Container(
-                          width: double.infinity,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: const Color(0xFFFFEBEE),
-                              width: 1.2,
-                            ),
-                          ),
-                          child: InkWell(
-                            onTap: () => _logout(context),
-                            borderRadius: BorderRadius.circular(18),
-                            child: const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.logout_rounded,
-                                  color: Color(0xFFFF5252),
-                                  size: 18,
-                                ),
-                                SizedBox(width: 8),
-                                Text(
-                                  "Logout Account",
-                                  style: TextStyle(
-                                    color: Color(0xFFFF5252),
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    fontFamily: 'Poppins',
-                                  ),
-                                ),
-                              ],
-                            ),
+                          icon: Icons.headset_mic_outlined,
+                          iconBgColor: const Color(0xFFE0F7FA),
+                          iconColor: const Color(0xFF00ACC1),
+                          title: "Help & Customer Support",
+                          onTap: () => _navigateToPolicy(
+                            context,
+                            "Help & Support",
+                            "Need assistance? Contact our 24/7 Support team:\n\nEmail: info@foundercodes.com\nPhone: +91 77050 15444\nWebsite: https://ludoforall.wingo4all.site",
                           ),
                         ),
-
-                        const SizedBox(height: 16),
-
-                        // Version Info
-                        const Text(
-                          "VERSION 1.0.0 (BETA)",
-                          style: TextStyle(
-                            color: Color(0xFFB0B7C3),
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1,
-                            fontFamily: 'Poppins',
-                          ),
+                        const SizedBox(height: 12),
+                        _buildOptionCard(
+                          icon: Icons.logout_rounded,
+                          iconBgColor: const Color(0xFFFFEBEE),
+                          iconColor: const Color(0xFFE53935),
+                          title: "Logout Account",
+                          onTap: () => _logout(context),
                         ),
 
-                        const SizedBox(height: 100), // Bottom navbar space
+                        const SizedBox(height: 28),
                       ],
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      );
+        );
       },
+    );
+  }
+
+  Widget _buildDefaultAvatar() {
+    return Container(
+      color: const Color(0xFF6C5CE7).withOpacity(0.12),
+      child: const Icon(
+        Icons.person_rounded,
+        size: 42,
+        color: Color(0xFF6C5CE7),
+      ),
     );
   }
 
@@ -757,15 +677,15 @@ class AccountView extends StatelessWidget {
     required Color valueColor,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -774,22 +694,26 @@ class AccountView extends StatelessWidget {
           Text(
             label,
             style: const TextStyle(
-              color: Color(0xFF8E8EA9),
-              fontSize: 10,
+              color: Color(0xFF8F90A6),
+              fontSize: 9,
               fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
+              letterSpacing: 0.4,
               fontFamily: 'Poppins',
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 4),
           Text(
             value,
             style: TextStyle(
               color: valueColor,
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
               fontFamily: 'Poppins',
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -801,60 +725,52 @@ class AccountView extends StatelessWidget {
     required Color iconBgColor,
     required Color iconColor,
     required String title,
-    String? subtitle,
     VoidCallback? onTap,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          onTap: onTap,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          leading: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: iconBgColor,
-              borderRadius: BorderRadius.circular(12),
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
-            child: Icon(icon, color: iconColor, size: 20),
-          ),
-          title: Text(
-            title,
-            style: const TextStyle(
-              color: Color(0xFF1B1C33),
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'Poppins',
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: iconBgColor,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: iconColor, size: 20),
             ),
-          ),
-          subtitle: subtitle != null && subtitle.isNotEmpty
-              ? Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: Color(0xFF8E8EA9),
-                    fontSize: 11,
-                    fontFamily: 'Poppins',
-                  ),
-                )
-              : null,
-          trailing: const Icon(
-            Icons.arrow_forward_ios_rounded,
-            color: Color(0xFFC4C8D8),
-            size: 16,
-          ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: Color(0xFF1B1C33),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Poppins',
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: Color(0xFFC7C7CC),
+              size: 14,
+            ),
+          ],
         ),
       ),
     );

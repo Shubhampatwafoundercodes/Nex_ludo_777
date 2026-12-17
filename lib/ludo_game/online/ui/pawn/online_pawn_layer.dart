@@ -147,8 +147,8 @@ class OnlinePawnLayer extends StatelessWidget {
 
             return AnimatedPositioned(
               key: ValueKey(piece.id),
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutBack,
+              duration: const Duration(milliseconds: 230),
+              curve: Curves.easeInOutQuad,
               left: cellCenter.dx - anchor.dx + offset.dx,
               top: cellCenter.dy - anchor.dy + offset.dy,
               child: OnlinePawnWidget(
@@ -175,7 +175,8 @@ class OnlinePawnLayer extends StatelessWidget {
           pawnWidgets.add(
             AnimatedPositioned(
               key: ValueKey(movingPiece.id),
-              duration: const Duration(milliseconds: 250),
+              duration: const Duration(milliseconds: 230),
+              curve: Curves.easeInOutQuad,
               left: cellCenter.dx - anchor.dx,
               top: cellCenter.dy - anchor.dy,
               child: OnlinePawnWidget(

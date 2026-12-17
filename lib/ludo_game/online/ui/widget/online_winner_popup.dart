@@ -4,10 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:nex_ludo_777/ludo_game/online/provider/online_game_provider.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/game_winner_popup.dart';
 import 'package:nex_ludo_777/ludo_game/ui/home/new_ludo_home_screen.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
 import 'package:provider/provider.dart';
-
-
 
 class OnlineWinnerPopUp extends StatelessWidget {
   const OnlineWinnerPopUp({super.key});
@@ -31,8 +30,11 @@ class OnlineWinnerPopUp extends StatelessWidget {
 
     void leaveAndGoHome() {
       final userId = context.read<UserProvider>();
+      final profile = context.read<ProfileProvider>();
 
       game.leaveRoom(userId.userId.toString());
+      profile.fetchProfile();
+
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const NewLudoHomeScreen()),
