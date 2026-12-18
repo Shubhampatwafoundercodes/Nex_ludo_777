@@ -44,13 +44,19 @@ class Meta {
 class Transaction {
   Transaction({
     required this.id,
-    required this.userId,
+    this.userId,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     required this.amount,
-    required this.amountType,
+    this.amountType,
     required this.type,
-    required this.referenceId,
+    this.transactionType,
+    this.status,
+    this.remark,
+    this.upiId,
+    this.bankName,
+    this.accountNumber,
+    this.referenceId,
     required this.createdAt,
   });
 
@@ -61,20 +67,36 @@ class Transaction {
   final String? amount;
   final String? amountType;
   final String? type;
+  final String? transactionType;
+  final String? status;
+  final String? remark;
+  final String? upiId;
+  final String? bankName;
+  final String? accountNumber;
   final dynamic referenceId;
-  final dynamic createdAt;
+  final DateTime? createdAt;
 
   factory Transaction.fromJson(Map<String, dynamic> json) {
+    final titleStr = json["title"]?.toString() ?? json["transaction_type"]?.toString() ?? "Transaction";
+    final typeStr = json["type"]?.toString() ?? (titleStr.toLowerCase().contains("withdraw") ? "debit" : "credit");
+    final dtStr = json["date_time"]?.toString() ?? json["created_at"]?.toString();
+
     return Transaction(
       id: json["id"] != null ? int.tryParse(json["id"].toString()) : null,
       userId: json["user_id"] != null ? int.tryParse(json["user_id"].toString()) : null,
-      title: json["title"]?.toString(),
-      subtitle: json["subtitle"]?.toString(),
-      amount: json["amount"]?.toString(),
-      amountType: json["amount_type"]?.toString(),
-      type: json["type"]?.toString(),
+      title: titleStr,
+      subtitle: json["subtitle"]?.toString() ?? json["remark"]?.toString() ?? json["upi_id"]?.toString(),
+      amount: json["amount"]?.toString() ?? "0",
+      amountType: json["amount_type"]?.toString() ?? "amount",
+      type: typeStr,
+      transactionType: json["transaction_type"]?.toString(),
+      status: json["status"]?.toString(),
+      remark: json["remark"]?.toString(),
+      upiId: json["upi_id"]?.toString(),
+      bankName: json["bank_name"]?.toString(),
+      accountNumber: json["account_number"]?.toString(),
       referenceId: json["reference_id"],
-      createdAt: json["created_at"] != null ? DateTime.tryParse(json["created_at"].toString()) : null,
+      createdAt: dtStr != null ? DateTime.tryParse(dtStr) : null,
     );
   }
 }

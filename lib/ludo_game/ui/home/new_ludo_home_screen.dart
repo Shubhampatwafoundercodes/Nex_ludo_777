@@ -40,25 +40,22 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
       final profile = context.read<ProfileProvider>();
 
       // ALWAYS fetch profile on returning to home so wallet balance & stats update!
-      profile.fetchProfile();
+      profile.fetchProfile().then((_) {
+        if (mounted) {
+          // Show first-time / app-open deposit cashback promo popup dialog (if not already claimed)
+          LifetimeCashbackDialog.show(context);
+        }
+      });
 
       // Only fetch banners once if not already cached
       if (profile.banners.isEmpty) {
         profile.fetchBanners();
       }
 
-      // Only fetch payout details once if not already loaded
-      if (profile.payoutDetails == null) {
-        profile.fetchPayoutDetails();
-      }
-
       // Only fetch settings/legal policies once if not already cached
       if (profile.privacyPolicy.isEmpty) {
         profile.fetchSettings();
       }
-
-      // Show first-time / app-open deposit cashback promo popup dialog
-      LifetimeCashbackDialog.show(context);
     });
   }
 
@@ -111,6 +108,7 @@ class _NewLudoHomeScreenState extends State<NewLudoHomeScreen> {
   void _showExitSheet() {
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (_) => const ExitAppBottomSheet(),

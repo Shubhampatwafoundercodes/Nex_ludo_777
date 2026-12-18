@@ -14,6 +14,14 @@ class ProfileModel {
     required this.stats,
     required this.avatars,
     this.activeMatch,
+    this.cashbackAmount = 0.0,
+    this.winningAmount = 0.0,
+    this.minDepositAmount = 10,
+    this.maxDepositAmount = 50000,
+    this.minWithdrawalAmount = 50,
+    this.maxWithdrawalAmount = 25000,
+    this.depositCouponCode,
+    this.depositCoupon,
   });
 
   final int? id;
@@ -30,6 +38,14 @@ class ProfileModel {
   final Stats? stats;
   final List<Avatar> avatars;
   final ActiveMatchModel? activeMatch;
+  final double cashbackAmount;
+  final double winningAmount;
+  final int minDepositAmount;
+  final int maxDepositAmount;
+  final int minWithdrawalAmount;
+  final int maxWithdrawalAmount;
+  final String? depositCouponCode;
+  final DepositCouponModel? depositCoupon;
 
   factory ProfileModel.fromJson(Map<String, dynamic> json) {
     final referralMap = json['referral'] is Map<String, dynamic> ? json['referral'] as Map<String, dynamic> : {};
@@ -48,6 +64,17 @@ class ProfileModel {
       referralCode: refCode,
       friendsJoined: fJoined,
       totalEarned: tEarned,
+      cashbackAmount: (json["cashback_amount"] as num?)?.toDouble() ?? 0.0,
+      winningAmount: (json["winning_amount"] as num?)?.toDouble() ?? 0.0,
+      minDepositAmount: (json["min_deposit_amount"] as num?)?.toInt() ?? 10,
+      maxDepositAmount: (json["max_deposit_amount"] as num?)?.toInt() ?? 50000,
+      minWithdrawalAmount: (json["min_withdrawal_amount"] as num?)?.toInt() ?? 50,
+      maxWithdrawalAmount: (json["max_withdrawal_amount"] as num?)?.toInt() ?? 25000,
+      depositCouponCode: json["deposit_coupon_code"]?.toString() ??
+          (json["deposit_coupon"] is Map ? json["deposit_coupon"]["code"]?.toString() : null),
+      depositCoupon: json["deposit_coupon"] is Map<String, dynamic>
+          ? DepositCouponModel.fromJson(json["deposit_coupon"] as Map<String, dynamic>)
+          : null,
       createdAt: json["created_at"] != null
           ? DateTime.tryParse(json["created_at"].toString())
           : null,
@@ -67,6 +94,44 @@ class ProfileModel {
                   ? List<Avatar>.from(
                       (json["data"]["avatars"] as List).map((x) => Avatar.fromJson(x as Map<String, dynamic>)))
                   : [],
+    );
+  }
+}
+
+class DepositCouponModel {
+  final int? id;
+  final String? code;
+  final String? title;
+  final String? description;
+  final String? bonusType;
+  final num? bonusValue;
+  final int? minDepositAmount;
+  final bool isActive;
+  final bool alreadyClaimed;
+
+  DepositCouponModel({
+    this.id,
+    this.code,
+    this.title,
+    this.description,
+    this.bonusType,
+    this.bonusValue,
+    this.minDepositAmount,
+    required this.isActive,
+    required this.alreadyClaimed,
+  });
+
+  factory DepositCouponModel.fromJson(Map<String, dynamic> json) {
+    return DepositCouponModel(
+      id: (json['id'] as num?)?.toInt(),
+      code: json['code']?.toString(),
+      title: json['title']?.toString(),
+      description: json['description']?.toString(),
+      bonusType: json['bonus_type']?.toString(),
+      bonusValue: json['bonus_value'] as num?,
+      minDepositAmount: (json['min_deposit_amount'] as num?)?.toInt(),
+      isActive: json['is_active'] == true || json['is_active'] == 1,
+      alreadyClaimed: json['already_claimed'] == true || json['already_claimed'] == 1,
     );
   }
 }

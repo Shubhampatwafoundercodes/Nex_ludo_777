@@ -179,10 +179,10 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                   ),
                   const SizedBox(width: 12),
                   const Text(
-                    "Payout Settings",
+                    "Add / View Bank Account",
                     style: TextStyle(
                       color: Color(0xFF1E2640),
-                      fontSize: 20,
+                      fontSize: 18,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Poppins',
                     ),
@@ -386,6 +386,9 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                           const SizedBox(height: 28),
 
                           // ── Save Button ─────────────────────────────
+
+
+
                           SizedBox(
                             width: double.infinity,
                             height: 54,
@@ -457,11 +460,15 @@ class _PayoutSettingsScreenState extends State<PayoutSettingsScreen> {
                               ),
                             ),
                           ),
+
+
+
+
                         ],
                       ),
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 40),
                   ],
                 ),
               ),

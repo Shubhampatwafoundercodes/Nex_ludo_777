@@ -299,27 +299,27 @@ class _OnlinePlayerRow extends StatelessWidget {
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
-          // Host badge
-          if (player.isHost) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFD700).withOpacity(0.15),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(
-                    color: const Color(0xFFFFD700).withOpacity(0.4)),
-              ),
-              child: const ConstText(
-                text: 'HOST',
-                color: Color(0xFFFFD700),
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1,
-              ),
-            ),
-          ],
+          // Host badge (Commented out)
+          // if (player.isHost) ...[
+          //   const SizedBox(width: 6),
+          //   Container(
+          //     padding:
+          //     const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          //     decoration: BoxDecoration(
+          //       color: const Color(0xFFFFD700).withOpacity(0.15),
+          //       borderRadius: BorderRadius.circular(4),
+          //       border: Border.all(
+          //           color: const Color(0xFFFFD700).withOpacity(0.4)),
+          //     ),
+          //     child: const ConstText(
+          //       text: 'HOST',
+          //       color: Color(0xFFFFD700),
+          //       fontSize: 9,
+          //       fontWeight: FontWeight.w800,
+          //       letterSpacing: 1,
+          //     ),
+          //   ),
+          // ],
           const Spacer(),
           // Connection status
           Icon(

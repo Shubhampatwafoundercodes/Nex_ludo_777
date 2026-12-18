@@ -122,7 +122,7 @@ class _TournamentViewState extends State<TournamentView> {
                     child: Column(
                       children: [
                         _buildEmptyStateCard(),
-                        const SizedBox(height: 100), // Bottom padding for navbar overlay
+                        const SizedBox(height: 120), // Bottom padding for navbar overlay
                       ],
                     ),
                   ),

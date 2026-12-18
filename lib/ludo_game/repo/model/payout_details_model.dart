@@ -1,4 +1,5 @@
 class PayoutDetailsModel {
+  final int? id;
   final String upiId;
   final String bankName;
   final String accountNumber;
@@ -9,6 +10,7 @@ class PayoutDetailsModel {
   final String? updatedAt;
 
   PayoutDetailsModel({
+    this.id,
     required this.upiId,
     required this.bankName,
     required this.accountNumber,
@@ -31,6 +33,7 @@ class PayoutDetailsModel {
   bool get isNotEmpty => !isEmpty;
 
   factory PayoutDetailsModel.fromJson(Map<String, dynamic> json) {
+    final accountId = (json['id'] as num?)?.toInt() ?? (json['account_id'] as num?)?.toInt();
     final upi = json['upi_id']?.toString().trim() ?? '';
     final bank = json['bank_name']?.toString().trim() ?? '';
     final accNo = json['account_number']?.toString().trim() ?? '';
@@ -44,6 +47,7 @@ class PayoutDetailsModel {
     final bool hasBankParsed = (rawHasBank == true || rawHasBank == 1 || accNo.isNotEmpty);
 
     return PayoutDetailsModel(
+      id: accountId,
       upiId: upi,
       bankName: bank,
       accountNumber: accNo,

@@ -6,15 +6,32 @@ import 'package:nex_ludo_777/ludo_game/ui/wallet/withdraw_money_screen.dart';
 import 'package:nex_ludo_777/ludo_game/ui/widget/transaction_history_screen.dart';
 import 'package:provider/provider.dart';
 
-class WalletScreen extends StatelessWidget {
+class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
+
+  @override
+  State<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends State<WalletScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<ProfileProvider>().fetchProfile();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<ProfileProvider>(
       builder: (context, profile, _) {
-        final coins = '₹${profile.walletAmount.toStringAsFixed(2)}';
-        final walletAmount = profile.walletAmount.toStringAsFixed(2);
+        final totalBalance = '₹${profile.walletAmount.toStringAsFixed(2)}';
+        final depositBalance = '₹${profile.walletAmount.toStringAsFixed(2)}';
+        final cashbackBalance = '₹${profile.cashbackAmount.toStringAsFixed(2)}';
+        final winningBalance = '₹${profile.winningAmount.toStringAsFixed(2)}';
 
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FD),
@@ -38,9 +55,15 @@ class WalletScreen extends StatelessWidget {
               ),
             ),
           ),
-          body: SingleChildScrollView(
-            child: Column(
-              children: [
+          body: RefreshIndicator(
+            color: const Color(0xFFFFC107),
+            onRefresh: () async {
+              await context.read<ProfileProvider>().fetchProfile();
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                children: [
                 // ── Total Balance Hero Section ─────────────────────────────
                 Container(
                   width: double.infinity,
@@ -48,7 +71,7 @@ class WalletScreen extends StatelessWidget {
                   color: Colors.white,
                   alignment: Alignment.center,
                   child: Text(
-                    coins,
+                    totalBalance,
                     style: const TextStyle(
                       color: Color(0xFF130E2E),
                       fontSize: 48,
@@ -65,17 +88,19 @@ class WalletScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                   child: Column(
                     children: [
-                      // 1. Cash Balance
+                      // 1. Cash Balance (Deposit)
                       _buildBalanceRow(
                         title: "Cash Balance",
-                        value: walletAmount,
+                        value: depositBalance,
                         subtitle: "Deposit Balance",
                         actionWidget: ElevatedButton(
-                          onPressed: () {
-                            Navigator.push(
+                          onPressed: () async {
+                            final profileProv = context.read<ProfileProvider>();
+                            await Navigator.push(
                               context,
                               SmoothPageRoute(child: const AddCashScreen()),
                             );
+                            profileProv.fetchProfile();
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFFFC107),
@@ -104,7 +129,7 @@ class WalletScreen extends StatelessWidget {
                       // 2. Cashback Balance
                       _buildBalanceRow(
                         title: "Cashback Balance",
-                        value: "0",
+                        value: cashbackBalance,
                         subtitle: "Free tournament & promo rewards",
                         actionWidget: Container(
                           padding: const EdgeInsets.symmetric(
@@ -131,13 +156,16 @@ class WalletScreen extends StatelessWidget {
                       // 3. Winnings
                       _buildBalanceRow(
                         title: "Winnings",
-                        value: "0",
+                        value: winningBalance,
+                        subtitle: "Withdrawable earnings",
                         actionWidget: OutlinedButton.icon(
-                          onPressed: () {
-                            Navigator.push(
+                          onPressed: () async {
+                            final profileProv = context.read<ProfileProvider>();
+                            await Navigator.push(
                               context,
                               SmoothPageRoute(child: const WithdrawMoneyScreen()),
                             );
+                            profileProv.fetchProfile();
                           },
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFF6C5CE7),
@@ -166,7 +194,7 @@ class WalletScreen extends StatelessWidget {
                       // 4. Bonus
                       _buildBalanceRow(
                         title: "Bonus",
-                        value: coins,
+                        value: totalBalance,
                       ),
                     ],
                   ),
@@ -210,6 +238,7 @@ class WalletScreen extends StatelessWidget {
               ],
             ),
           ),
+        ),
         );
       },
     );

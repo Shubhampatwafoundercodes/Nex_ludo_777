@@ -59,7 +59,7 @@ class HomeViewContent extends StatelessWidget {
                           end: Alignment.bottomRight,
                         ),
                         height: 160,
-                        onGameSheetTap: () => AppToast.showError(context, "Currently Unavailable"),
+                        onGameSheetTap: () => onPlayGame?.call("ludo_turbo"),
                       ),
 
                       const SizedBox(height: 14),
@@ -99,7 +99,7 @@ class HomeViewContent extends StatelessWidget {
                               ),
                               height: 310,
                               topBadge: _buildCoinBadge(),
-                              onGameSheetTap: () => AppToast.showError(context, "Currently Unavailable"),
+                              onGameSheetTap: () => onPlayGame?.call("ludo_turbo"),
                             ),
                           ),
 
@@ -126,7 +126,7 @@ class HomeViewContent extends StatelessWidget {
                                     colors: [Color(0xFF0072FF), Color(0xFF00C6FF)],
                                   ),
                                   height: 148,
-                                  onGameSheetTap: () => AppToast.showError(context, "Currently Unavailable"),
+                                  onGameSheetTap: () => AppToast.showError(context, "Comming soon "),
                                 ),
                               ],
                             ),
@@ -144,24 +144,10 @@ class HomeViewContent extends StatelessWidget {
                           colors: [Color(0xFF140D2E), Color(0xFF2E1C5E)],
                         ),
                         height: 155,
-                        onGameSheetTap: () => AppToast.showError(context, "Currently Unavailable"),
+                        onGameSheetTap: () => onPlayGame?.call("ludo_turbo"),
                       ),
 
-                      const SizedBox(height: 14),
-
-                      // ── Sports Prediction Card ────────────────────────────
-                      _buildGameCard(
-                        title: "SPORTS PREDICTION",
-                        subtitle: "Pick your XI. Play free.",
-                        buttonText: "EXPLORE MATCHES >",
-                        height: 155,
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF0F0B38), Color(0xFF381577)],
-                        ),
-                        onTap: () => AppToast.showError(context, "Currently Unavailable"),
-                      ),
-
-                      const SizedBox(height: 70), // Space for floating bottom navbar
+                      const SizedBox(height: 120), // Space for floating bottom navbar overlay
                     ],
                   ),
                 ),
@@ -245,94 +231,6 @@ class HomeViewContent extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildGameCard({
-    required String title,
-    String? subtitle,
-    required String buttonText,
-    required double height,
-    required Gradient gradient,
-    Widget? topBadge,
-    required VoidCallback onTap,
-  }) {
-    return Container(
-      height: height,
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        gradient: gradient,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          if (topBadge != null)
-            Positioned(
-              top: 0,
-              right: 0,
-              child: topBadge,
-            ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  height: 1.2,
-                  fontFamily: 'Poppins',
-                ),
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 11,
-                    fontFamily: 'Poppins',
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 28,
-                child: ElevatedButton(
-                  onPressed: onTap,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFD700),
-                    foregroundColor: const Color(0xFF130E2E),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    elevation: 2,
-                  ),
-                  child: Text(
-                    buttonText,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
-                      fontFamily: 'Poppins',
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

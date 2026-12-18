@@ -1,6 +1,6 @@
 class ApiUrls {
   // Current URL commented out:
-  static const baseUrl = 'https://nexludo.consultify.site/';
+  static const baseUrl = 'https://root.nexludo777.com/';
 
   // ludo_game_2026 socket URL:
   // static const baseUrl = 'https://ludoforalladmin.wingo4all.site/';
@@ -25,4 +25,14 @@ class ApiUrls {
   static const cancelMatchmakingUrl = '${apiVerifyUrl}game/matchmaking/cancel';
   static const payoutDetailsUrl = '${apiVerifyUrl}wallet/payout-details';
   static const notificationsUrl = '${apiVerifyUrl}notifications';
+
+  // ── Deposit & Wallet Payment Endpoints ──
+  static const applyCouponUrl = '${apiVerifyUrl}wallet/deposit/apply-coupon';
+  static const paymentMethodsUrl = '${apiVerifyUrl}wallet/payment-methods';
+  static const submitDepositUrl = '${apiVerifyUrl}wallet/deposit';
+
+  // ── History & Withdraw Endpoints ──
+  static const gameHistoryUrl = '${apiVerifyUrl}game/history?limit=20&offset=0&status=all';
+  static const transactionHistoryUrl = '${apiVerifyUrl}wallet/transaction-history';
+  static const withdrawUrl = '${apiVerifyUrl}wallet/withdraw';
 }

@@ -147,24 +147,6 @@ class AuthRepository{
     );
   }
 
-  Future<ApiResponse<TransactionHistoryModel>> getTransactionHistoryApi({
-    required String page,
-    required String limit,
-  }) async {
-    final url = "${ApiUrls.getTransactionUrl}page=$page&limit=$limit";
-
-    final response = await _apiServices.getGetApiResponse(url);
-    print("dwhjdhjwkndml/s${response.data}");
-
-    return ApiResponse<TransactionHistoryModel>.fromMap(
-      response.data,
-      response.statusCode ?? 200,
-      parser: (json) {
-        return TransactionHistoryModel.fromJson(json as Map<String, dynamic>);
-      },
-    );
-  }
-
   Future<ApiResponse<List<BetValueModel>>> buyCoinsListApi() async {
     final response =
     await _apiServices.getGetApiResponse(ApiUrls.betValueUrl);
@@ -345,6 +327,126 @@ class AuthRepository{
       if (kDebugMode) {
         print('Error during savePayoutDetailsApi: $e');
       }
+      rethrow;
+    }
+  }
+
+  // ── Apply Coupon API ──
+  Future<ApiResponse<dynamic>> applyCouponApi({
+    required String couponCode,
+    required int amount,
+  }) async
+  {
+    final data = {
+      "coupon_code": couponCode,
+      "amount": amount,
+    };
+    try {
+      final response = await _apiServices.getPostApiResponse(
+        ApiUrls.applyCouponUrl,
+        data,
+      );
+      if (response is ApiResponse) return response;
+      return ApiResponse.fromMap(response, 200);
+    } catch (e) {
+      if (kDebugMode) print('Error in applyCouponApi: $e');
+      rethrow;
+    }
+  }
+
+  // ── Get Payment Methods API ──
+  Future<ApiResponse<dynamic>> getPaymentMethodsApi() async {
+    try {
+      final response = await _apiServices.getGetApiResponse(
+        ApiUrls.paymentMethodsUrl,
+      );
+      if (response is ApiResponse) return response;
+      return ApiResponse.fromMap(response, 200);
+    } catch (e) {
+      if (kDebugMode) print('Error in getPaymentMethodsApi: $e');
+      rethrow;
+    }
+  }
+
+  // ── Submit Deposit API ──
+  Future<ApiResponse<dynamic>> submitDepositApi({
+    required int amount,
+    required String screenshotBase64,
+    String? couponCode,
+  }) async {
+    final data = <String, dynamic>{
+      "amount": amount,
+      "screenshot": screenshotBase64,
+      if (couponCode != null && couponCode.isNotEmpty) "coupon_code": couponCode,
+    };
+    try {
+      final response = await _apiServices.getPostApiResponse(
+        ApiUrls.submitDepositUrl,
+        data,
+      );
+      if (response is ApiResponse) return response;
+      return ApiResponse.fromMap(response, 200);
+    } catch (e) {
+      if (kDebugMode) print('Error in submitDepositApi: $e');
+      rethrow;
+    }
+  }
+
+  // ── Game History API ──
+  Future<ApiResponse<dynamic>> getGameHistoryApi({
+    int limit = 20,
+    int offset = 0,
+    String status = "all",
+  }) async {
+    final url = "${ApiUrls.apiVerifyUrl}game/history?limit=$limit&offset=$offset&status=$status";
+    try {
+      final response = await _apiServices.getGetApiResponse(url);
+      if (response is ApiResponse) return response;
+      return ApiResponse.fromMap(response, 200);
+    } catch (e) {
+      if (kDebugMode) print('Error in getGameHistoryApi: $e');
+      rethrow;
+    }
+  }
+
+  // ── Transaction History API ──
+  Future<ApiResponse<TransactionHistoryModel>> getTransactionHistoryApi({
+    String page = '1',
+    String limit = '20',
+  }) async {
+    try {
+      final response = await _apiServices.getGetApiResponse(ApiUrls.transactionHistoryUrl);
+      if (response is ApiResponse<TransactionHistoryModel>) return response;
+      return ApiResponse.fromMap(
+        response,
+        200,
+        parser: (json) => TransactionHistoryModel.fromJson(
+          json is Map<String, dynamic>
+              ? (json['data'] is Map ? json['data'] as Map<String, dynamic> : json)
+              : {},
+        ),
+      );
+    } catch (e) {
+      if (kDebugMode) print('Error in getTransactionHistoryApi: $e');
+      rethrow;
+    }
+  }
+
+  // ── Submit Withdraw API ──
+  Future<ApiResponse<dynamic>> submitWithdrawApi({
+    required int amount,
+    int? accountId,
+  }) async {
+    final data = <String, dynamic>{
+      "amount": amount,
+      if (accountId != null && accountId > 0) "account_id": accountId,
+    };
+    try {
+      final response = await _apiServices.getPostApiResponse(ApiUrls.withdrawUrl, data);
+      if (response is ApiResponse) return response;
+      return ApiResponse.fromMap(response, 200);
+    } catch (e) {
+      if (kDebugMode) print('Error in submitWithdrawApi: $e');
       rethrow;
     }
   }

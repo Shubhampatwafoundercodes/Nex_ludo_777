@@ -56,6 +56,32 @@ class ProfileProvider extends ChangeNotifier {
   dynamic get coins => _profile?.coins ?? 0;
   double get walletAmount => double.tryParse(_profile?.wallet ?? '0') ?? 0.0;
 
+  // Wallet Amounts & Limits Shortcuts
+  double get cashbackAmount => _profile?.cashbackAmount ?? 0.0;
+  double get winningAmount => _profile?.winningAmount ?? 0.0;
+  int get minDepositAmount => _profile?.minDepositAmount ?? 10;
+  int get maxDepositAmount => _profile?.maxDepositAmount ?? 50000;
+  int get minWithdrawalAmount => _profile?.minWithdrawalAmount ?? 50;
+  int get maxWithdrawalAmount => _profile?.maxWithdrawalAmount ?? 25000;
+
+  // Deposit Coupon Shortcuts
+  DepositCouponModel? get depositCoupon => _profile?.depositCoupon;
+  String get depositCouponCode => _profile?.depositCouponCode ?? _profile?.depositCoupon?.code ?? '';
+  bool get isCouponClaimed => _profile?.depositCoupon?.alreadyClaimed == true;
+
+  bool get hasValidCoupon {
+    if (_profile == null) return false;
+    final code = depositCouponCode.trim();
+    if (code.isEmpty) return false;
+
+    final coupon = depositCoupon;
+    if (coupon == null) return false;
+    if (!coupon.isActive) return false;
+    if (coupon.alreadyClaimed) return false;
+
+    return true;
+  }
+
   // Referral & Account shortcuts
   String get referralCode => _profile?.referralCode ?? _profile?.uniqueUid ?? _profile?.id?.toString() ?? '';
   int get friendsJoined => _profile?.friendsJoined ?? 0;
@@ -159,12 +185,19 @@ class ProfileProvider extends ChangeNotifier {
   String get savedAccountNumber => _payoutDetails?.accountNumber ?? '';
   String get savedAccountHolderName => _payoutDetails?.accountHolderName ?? '';
   String get savedIfscCode => _payoutDetails?.ifscCode ?? '';
+  int? get savedAccountId => _payoutDetails?.id;
 
-  Future<void> fetchPayoutDetails() async {
+  bool _payoutFetched = false;
+
+  Future<void> fetchPayoutDetails({bool force = false}) async {
+    if (!force && _payoutFetched) return;
+    if (_payoutLoading) return;
+
     _payoutLoading = true;
     notifyListeners();
     try {
       final res = await _repo.getPayoutDetailsApi();
+      _payoutFetched = true;
       if (res.isSuccess && res.data != null) {
         _payoutDetails = res.data;
       } else {
@@ -400,9 +433,12 @@ class ProfileProvider extends ChangeNotifier {
   // ═════════════════════════════════════════
   void clear() {
     _profile = null;
+    _payoutDetails = null;
+    _payoutFetched = false;
     _editSuccess = false;
     _betValueModel = null;
     _getCoinsValueModel = null;
+    _transactionHistory = null;
     notifyListeners();
   }
 
@@ -494,11 +530,36 @@ class ProfileProvider extends ChangeNotifier {
   String _aboutUs = '';
   String get aboutUs => _parseHtml(_aboutUs);
 
+  String _supportEmail = '';
+  String get supportEmail => _supportEmail.isNotEmpty ? _supportEmail : 'support@ludogame.com';
+
+  String _supportPhone = '';
+  String get supportPhone => _supportPhone.isNotEmpty ? _supportPhone : '+910000000000';
+
+  String _supportWhatsapp = '';
+  String get supportWhatsapp => _supportWhatsapp.isNotEmpty ? _supportWhatsapp : '+910000000000';
+
+  String _telegramLink = '';
+  String get telegramLink => _telegramLink.isNotEmpty ? _telegramLink : 'https://t.me/+rZgmyLoYSaJiYjhl';
+
+  // ── App Update Settings ──
+  String _apkLink = '';
+  String get apkLink => _apkLink;
+
+  String _appVersion = '1';
+  String get latestAppVersion => _appVersion;
+
+  bool _forceUpdate = false;
+  bool get forceUpdate => _forceUpdate;
+
+  String _appNameSetting = '';
+  String get appNameSetting => _appNameSetting;
+
   bool _settingsLoading = false;
   bool get settingsLoading => _settingsLoading;
 
-  Future<void> fetchSettings() async {
-    if (_privacyPolicy.isNotEmpty && _termsConditions.isNotEmpty) return;
+  Future<void> fetchSettings({bool force = false}) async {
+    if (!force && _privacyPolicy.isNotEmpty && _termsConditions.isNotEmpty && _apkLink.isNotEmpty) return;
     _settingsLoading = true;
     notifyListeners();
 
@@ -516,6 +577,16 @@ class ProfileProvider extends ChangeNotifier {
           _disclaimer = map['disclaimer']?.toString() ?? '';
           _gameInstructions = map['game_instructions']?.toString() ?? '';
           _aboutUs = map['about_us']?.toString() ?? '';
+          _supportEmail = map['support_email']?.toString() ?? '';
+          _supportPhone = map['support_phone']?.toString() ?? '';
+          _supportWhatsapp = map['support_whatsapp']?.toString() ?? '';
+          _telegramLink = map['telegram_link']?.toString() ?? '';
+          _apkLink = map['apk_link']?.toString() ?? map['apk_url']?.toString() ?? map['download_url']?.toString() ?? '';
+          _appVersion = map['app_version']?.toString() ?? map['latest_version']?.toString() ?? '1';
+          _forceUpdate = map['force_update'] == true || map['force_update'] == 1 || map['force_update']?.toString().toLowerCase() == 'true';
+          _appNameSetting = map['app_name']?.toString() ?? '';
+          _forceUpdate = map['force_update'] == true || map['force_update'] == 1 || map['force_update']?.toString().toLowerCase() == 'true';
+          _appNameSetting = map['app_name']?.toString() ?? 'Nex Ludo 777';
 
           if (map['banners'] is List && (map['banners'] as List).isNotEmpty) {
             _banners = (map['banners'] as List)

@@ -1,27 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:nex_ludo_777/ludo_game/repo/auth_repo.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
+import 'package:nex_ludo_777/ludo_game/ui/wallet/payment_checkout_screen.dart';
 import 'package:provider/provider.dart';
 
 class AddCashScreen extends StatefulWidget {
-  const AddCashScreen({super.key});
+  final String? initialPromoCode;
+
+  const AddCashScreen({
+    super.key,
+    this.initialPromoCode,
+  });
 
   @override
   State<AddCashScreen> createState() => _AddCashScreenState();
 }
 
 class _AddCashScreenState extends State<AddCashScreen> {
+  final AuthRepository _repo = AuthRepository();
+
   final TextEditingController _amountCtrl = TextEditingController(text: '0');
   final TextEditingController _promoCtrl = TextEditingController();
 
   int _amount = 0;
   bool _isPromoApplied = false;
   String _appliedPromoCode = '';
+  bool _isApplyingCoupon = false;
 
   final List<int> _quickAmounts = const [100, 200, 500, 1000, 2000, 5000];
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // 🛑 ONLY pre-fill and apply coupon if user tapped "Claim" from the Promo Popup Dialog!
+      if (widget.initialPromoCode != null && widget.initialPromoCode!.trim().isNotEmpty) {
+        final code = widget.initialPromoCode!.trim();
+        _promoCtrl.text = code;
+        _applyPromo(code);
+      }
+    });
     _amountCtrl.addListener(() {
       final parsed = int.tryParse(_amountCtrl.text.replaceAll(',', '')) ?? 0;
       if (parsed != _amount) {
@@ -46,18 +66,64 @@ class _AddCashScreenState extends State<AddCashScreen> {
     });
   }
 
-  void _applyPromo(String code) {
+  Future<void> _applyPromo(String code) async {
+    final cleanCode = code.trim();
+    if (cleanCode.isEmpty) {
+      AppToast.showError(context, 'Please enter a coupon code');
+      return;
+    }
+
+    final depositAmount = _amount > 0 ? _amount : 200;
+
     setState(() {
-      _promoCtrl.text = code;
-      _appliedPromoCode = code;
-      _isPromoApplied = true;
+      _promoCtrl.text = cleanCode;
+      _isApplyingCoupon = true;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Promo code "$code" applied successfully!'),
-        backgroundColor: const Color(0xFF10B981),
-      ),
-    );
+
+    try {
+      final res = await _repo.applyCouponApi(
+        couponCode: cleanCode,
+        amount: depositAmount,
+      );
+
+      if (!mounted) return;
+
+      if (res.isSuccess) {
+        setState(() {
+          _appliedPromoCode = cleanCode;
+          _isPromoApplied = true;
+        });
+        AppToast.showSuccess(
+          context,
+          res.message.isNotEmpty
+              ? res.message
+              : 'Coupon "$cleanCode" applied successfully!',
+        );
+      } else {
+        setState(() {
+          _isPromoApplied = false;
+          _appliedPromoCode = '';
+        });
+        AppToast.showError(
+          context,
+          res.message.isNotEmpty ? res.message : 'Invalid coupon code',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isPromoApplied = false;
+          _appliedPromoCode = '';
+        });
+        AppToast.showError(context, 'Error applying coupon: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isApplyingCoupon = false;
+        });
+      }
+    }
   }
 
   int get _calculatedGetAmount {
@@ -67,6 +133,12 @@ class _AddCashScreenState extends State<AddCashScreen> {
     }
     // Standard 10% cashback
     return (_amount * 1.10).toInt();
+  }
+
+  bool _isAmountValid(ProfileProvider profile) {
+    final minDep = profile.minDepositAmount;
+    final maxDep = profile.maxDepositAmount;
+    return _amount >= minDep && _amount <= maxDep;
   }
 
   @override
@@ -298,232 +370,234 @@ class _AddCashScreenState extends State<AddCashScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
 
-              // Lifetime Deposit Cashback Card Banner
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF064E3B), Color(0xFF0F172A)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              // ── PROMO CODE SECTION ──────────────────────────────────
+              const SizedBox(height: 12),
+
+              if (_isPromoApplied) ...[
+                // Applied Coupon Status Badge
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF064E3B).withOpacity(0.4),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFF10B981), width: 1.2),
                   ),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.4)),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: const Color(0xFFF59E0B).withOpacity(0.15),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Coupon '$_appliedPromoCode' Applied!",
+                              style: const TextStyle(
+                                color: Color(0xFF34D399),
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              "Cashback bonus will be credited on deposit.",
+                              style: TextStyle(
+                                color: Color(0xFFA7F3D0),
+                                fontSize: 11,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      alignment: Alignment.center,
-                      child: const Text('👑', style: TextStyle(fontSize: 22)),
-                    ),
-                    const SizedBox(width: 12),
-
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'PREMIUM LIFETIME DEPOSIT CASHBACK',
-                            style: TextStyle(
-                              color: Color(0xFFFCD34D),
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                              fontFamily: 'Poppins',
-                            ),
+                      GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _isPromoApplied = false;
+                            _appliedPromoCode = '';
+                            _promoCtrl.clear();
+                          });
+                          AppToast.showInfo(context, 'Coupon removed');
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.redAccent.withOpacity(0.5)),
                           ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            '10% cashback',
+                          child: const Text(
+                            'REMOVE',
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'Poppins',
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Use code LIFETIME15 on your deposit · replaces regular cashback',
-                            style: TextStyle(
-                              color: Color(0xFF94A3B8),
+                              color: Colors.redAccent,
                               fontSize: 11,
-                              height: 1.2,
+                              fontWeight: FontWeight.bold,
                               fontFamily: 'Poppins',
                             ),
                           ),
-                        ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                // ENTER PROMO CODE Field + Apply Button
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF131B35),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFF1E293B)),
+                        ),
+                        child: TextField(
+                          controller: _promoCtrl,
+                          onChanged: (_) => setState(() {}),
+                          style: const TextStyle(color: Colors.white, fontSize: 14, fontFamily: 'Poppins'),
+                          decoration: InputDecoration(
+                            hintText: 'ENTER PROMO CODE',
+                            hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 13, fontFamily: 'Poppins'),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                            suffixIcon: _promoCtrl.text.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.cancel_rounded, color: Color(0xFF64748B), size: 18),
+                                    onPressed: () {
+                                      setState(() {
+                                        _promoCtrl.clear();
+                                      });
+                                    },
+                                  )
+                                : null,
+                          ),
+                        ),
                       ),
                     ),
-
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
 
                     GestureDetector(
-                      onTap: () => _applyPromo('LIFETIME15'),
+                      onTap: _isApplyingCoupon
+                          ? null
+                          : () {
+                              if (_promoCtrl.text.trim().isNotEmpty) {
+                                _applyPromo(_promoCtrl.text.trim());
+                              } else {
+                                AppToast.showError(context, 'Please enter a coupon code');
+                              }
+                            },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF59E0B),
-                          borderRadius: BorderRadius.circular(18),
+                          color: const Color(0xFFD97706),
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Text(
-                          'CLAIM',
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Poppins',
-                          ),
-                        ),
+                        child: _isApplyingCoupon
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              )
+                            : const Text(
+                                'Apply',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: 'Poppins',
+                                ),
+                              ),
                       ),
                     ),
                   ],
                 ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // ENTER PROMO CODE Field + Apply Button
-              Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF131B35),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFF1E293B)),
-                      ),
-                      child: TextField(
-                        controller: _promoCtrl,
-                        style: const TextStyle(color: Colors.white, fontSize: 14, fontFamily: 'Poppins'),
-                        decoration: const InputDecoration(
-                          hintText: 'ENTER PROMO CODE',
-                          hintStyle: TextStyle(color: Color(0xFF64748B), fontSize: 13, fontFamily: 'Poppins'),
-                          border: InputBorder.none,
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-
-                  GestureDetector(
-                    onTap: () {
-                      if (_promoCtrl.text.isNotEmpty) {
-                        _applyPromo(_promoCtrl.text.trim());
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFD97706),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Text(
-                        'Apply',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 10),
-
-              // Dotted Promo Coupon Tag
-              GestureDetector(
-                onTap: () => _applyPromo('LIFETIME15'),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF78350F).withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFFD97706).withOpacity(0.5),
-                      style: BorderStyle.solid,
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('🎁', style: TextStyle(fontSize: 14)),
-                      SizedBox(width: 6),
-                      Text(
-                        'LIFETIME15 10% cashback (min 500)',
-                        style: TextStyle(
-                          color: Color(0xFFFCD34D),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              ],
 
               const SizedBox(height: 24),
 
               // ── Action Pay Button ──────────────────────────────────
-              GestureDetector(
-                onTap: () {
-                  if (_amount <= 0) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Please enter a valid deposit amount (min 10)'),
-                        backgroundColor: Colors.redAccent,
+              Builder(
+                builder: (context) {
+                  final isValid = _isAmountValid(profile);
+                  final minDep = profile.minDepositAmount;
+                  final maxDep = profile.maxDepositAmount;
+
+                  final promoCodeToSend = _promoCtrl.text.trim().isNotEmpty
+                      ? _promoCtrl.text.trim()
+                      : (_appliedPromoCode.isNotEmpty ? _appliedPromoCode : null);
+
+                  return GestureDetector(
+                    onTap: () {
+                      if (_amount < minDep) {
+                        AppToast.showError(context, 'Minimum deposit amount is ₹$minDep');
+                        return;
+                      }
+                      if (_amount > maxDep) {
+                        AppToast.showError(context, 'Maximum deposit amount is ₹$maxDep');
+                        return;
+                      }
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PaymentCheckoutScreen(
+                            amount: _amount,
+                            couponCode: promoCodeToSend,
+                          ),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      decoration: BoxDecoration(
+                        gradient: isValid
+                            ? const LinearGradient(
+                                colors: [Color(0xFF6D28D9), Color(0xFF4C1D95)],
+                              )
+                            : const LinearGradient(
+                                colors: [Color(0xFF334155), Color(0xFF1E293B)],
+                              ),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: isValid
+                              ? const Color(0xFF818CF8).withOpacity(0.5)
+                              : const Color(0xFF475569),
+                        ),
+                        boxShadow: [
+                          if (isValid)
+                            BoxShadow(
+                              color: const Color(0xFF6D28D9).withOpacity(0.4),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                        ],
                       ),
-                    );
-                    return;
-                  }
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Opening Payment Gateway for ₹$_amount...'),
-                      backgroundColor: const Color(0xFF6D28D9),
+                      alignment: Alignment.center,
+                      child: Text(
+                        isValid
+                            ? 'Pay ₹$_amount · Get ₹$_calculatedGetAmount'
+                            : (_amount <= 0
+                                ? 'Enter Amount (Min ₹$minDep - Max ₹$maxDep)'
+                                : 'Pay ₹$_amount (Min Deposit ₹$minDep Required)'),
+                        style: TextStyle(
+                          color: isValid ? Colors.white : const Color(0xFF94A3B8),
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                          fontFamily: 'Poppins',
+                        ),
+                      ),
                     ),
                   );
                 },
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF4C1D95),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF4C1D95).withOpacity(0.4),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    'Pay $_amount · Get $_calculatedGetAmount',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
-                      fontFamily: 'Poppins',
-                    ),
-                  ),
-                ),
               ),
 
               const SizedBox(height: 28),
@@ -562,7 +636,7 @@ class _AddCashScreenState extends State<AddCashScreen> {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 40),
             ],
           ),
         ),

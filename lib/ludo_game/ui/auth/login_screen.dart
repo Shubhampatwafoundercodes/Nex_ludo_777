@@ -1,8 +1,10 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nex_ludo_777/ludo_game/res/app_router.dart';
 import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_text_field.dart';
+import 'package:nex_ludo_777/ludo_game/ui/account/policy_detail_screen.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/auth_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
@@ -29,8 +31,29 @@ class _PremiumLudoLoginState extends State<PremiumLudoLogin> {
   bool obscureConfirmPassword = true;
   String? localErrorMsg;
 
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
+  late final TapGestureRecognizer _refundRecognizer;
+
+  @override
+  void initState() {
+    super.initState();
+    _termsRecognizer = TapGestureRecognizer()..onTap = _onTermsTap;
+    _privacyRecognizer = TapGestureRecognizer()..onTap = _onPrivacyTap;
+    _refundRecognizer = TapGestureRecognizer()..onTap = _onRefundTap;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<ProfileProvider>().fetchSettings();
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
+    _refundRecognizer.dispose();
     phoneCtrl.dispose();
     passCtrl.dispose();
     nameCtrl.dispose();
@@ -38,6 +61,50 @@ class _PremiumLudoLoginState extends State<PremiumLudoLogin> {
     confirmPassCtrl.dispose();
     referralCtrl.dispose();
     super.dispose();
+  }
+
+  void _onTermsTap() {
+    final p = context.read<ProfileProvider>();
+    _openPolicy(
+      context,
+      "Terms & Conditions",
+      p.termsConditions.isNotEmpty
+          ? p.termsConditions
+          : 'Nex Ludo 777 Terms & Conditions details.',
+    );
+  }
+
+  void _onPrivacyTap() {
+    final p = context.read<ProfileProvider>();
+    _openPolicy(
+      context,
+      "Privacy Policy",
+      p.privacyPolicy.isNotEmpty
+          ? p.privacyPolicy
+          : 'Nex Ludo 777 Privacy Policy details.',
+    );
+  }
+
+  void _onRefundTap() {
+    final p = context.read<ProfileProvider>();
+    _openPolicy(
+      context,
+      "Refund Policy",
+      p.virtualCoinPolicy.isNotEmpty
+          ? p.virtualCoinPolicy
+          : (p.disclaimer.isNotEmpty
+              ? p.disclaimer
+              : 'Nex Ludo 777 Refund Policy details.'),
+    );
+  }
+
+  void _openPolicy(BuildContext context, String title, String content) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PolicyDetailScreen(title: title, content: content),
+      ),
+    );
   }
 
   void _switchTab(bool login) {
@@ -488,24 +555,30 @@ class _PremiumLudoLoginState extends State<PremiumLudoLogin> {
                                 children: [
                                   TextSpan(
                                     text: "Terms",
-                                    style: TextStyle(
-                                      color: Colors.white.withOpacity(0.85),
+                                    recognizer: _termsRecognizer,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
                                       decoration: TextDecoration.underline,
                                     ),
                                   ),
                                   const TextSpan(text: " & "),
                                   TextSpan(
                                     text: "Privacy Policy",
-                                    style: TextStyle(
-                                      color: Colors.white.withOpacity(0.85),
+                                    recognizer: _privacyRecognizer,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
                                       decoration: TextDecoration.underline,
                                     ),
                                   ),
                                   const TextSpan(text: " • "),
                                   TextSpan(
                                     text: "Refund Policy",
-                                    style: TextStyle(
-                                      color: Colors.white.withOpacity(0.85),
+                                    recognizer: _refundRecognizer,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
                                       decoration: TextDecoration.underline,
                                     ),
                                   ),
@@ -513,8 +586,8 @@ class _PremiumLudoLoginState extends State<PremiumLudoLogin> {
                               ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.45),
-                                fontSize: 11,
+                                color: Colors.white.withOpacity(0.55),
+                                fontSize: 11.5,
                               ),
                             ),
                           ],

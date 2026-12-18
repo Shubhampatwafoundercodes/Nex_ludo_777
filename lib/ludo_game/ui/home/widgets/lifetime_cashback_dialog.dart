@@ -1,12 +1,21 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
+import 'package:nex_ludo_777/ludo_game/ui/wallet/add_cash_screen.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LifetimeCashbackDialog extends StatelessWidget {
   const LifetimeCashbackDialog({super.key});
 
   static Future<void> show(BuildContext context, {bool forceShow = false}) async {
+    final profile = context.read<ProfileProvider>();
+
+    // 🛑 If coupon is ALREADY CLAIMED (`already_claimed == true`), DO NOT SHOW POPUP!
+    if (!forceShow && profile.isCouponClaimed) {
+      return;
+    }
+
     if (!forceShow) {
       final prefs = await SharedPreferences.getInstance();
       final alreadyShown = prefs.getBool('has_shown_cashback_promo_popup') ?? false;
@@ -27,6 +36,17 @@ class LifetimeCashbackDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final profile = context.watch<ProfileProvider>();
+
+    final coupon = profile.depositCoupon;
+    final couponCode = profile.depositCouponCode.isNotEmpty
+        ? profile.depositCouponCode
+        : (coupon?.code ?? "LIFETIME15");
+    final couponTitle = coupon?.title ?? "LIFETIME DEPOSIT CASHBACK";
+    final couponDesc = coupon?.description ?? "10% cashback on your deposit";
+    final minDep = coupon?.minDepositAmount ?? profile.minDepositAmount;
+    final minDepText = minDep > 0 ? "Min deposit ₹$minDep" : "No expiry • Valid on all deposits";
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -168,9 +188,10 @@ class LifetimeCashbackDialog extends StatelessWidget {
                 const SizedBox(height: 18),
 
                 // ── Subheader ──────────────────────────────────────
-                const Text(
-                  "LIFETIME DEPOSIT CASHBACK",
-                  style: TextStyle(
+                Text(
+                  couponTitle.toUpperCase(),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
                     color: Color(0xFF6EE7B7),
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -213,12 +234,12 @@ class LifetimeCashbackDialog extends StatelessWidget {
                 const SizedBox(height: 12),
 
                 // ── Description ────────────────────────────────────
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Text(
-                    "Use this code for its cashback rate on one deposit. It replaces regular cashback and does not stack.",
+                    couponDesc,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Color(0xFFA7F3D0),
                       fontSize: 13,
                       height: 1.4,
@@ -244,10 +265,10 @@ class LifetimeCashbackDialog extends StatelessWidget {
                       color: const Color(0xFF073528),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
+                        const Text(
                           "Your offer code",
                           style: TextStyle(
                             color: Color(0xFFA7F3D0),
@@ -257,8 +278,8 @@ class LifetimeCashbackDialog extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          "LIFETIME15",
-                          style: TextStyle(
+                          couponCode,
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -274,9 +295,9 @@ class LifetimeCashbackDialog extends StatelessWidget {
                 const SizedBox(height: 10),
 
                 // ── Sub-caption ─────────────────────────────────────
-                const Text(
-                  "No expiry  •  Min deposit 500",
-                  style: TextStyle(
+                Text(
+                  minDepText,
+                  style: const TextStyle(
                     color: Color(0xFF6EE7B7),
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
@@ -293,7 +314,12 @@ class LifetimeCashbackDialog extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: () {
                       Navigator.of(context).pop();
-                      AppToast.showSuccess(context, "10% cashback offer claimed!");
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AddCashScreen(initialPromoCode: couponCode),
+                        ),
+                      );
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF00E6A5),

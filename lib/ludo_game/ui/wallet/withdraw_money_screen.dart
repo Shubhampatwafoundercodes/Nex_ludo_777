@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:nex_ludo_777/ludo_game/repo/auth_repo.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
+import 'package:nex_ludo_777/ludo_game/ui/account/payout_settings_screen.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -11,12 +13,14 @@ class WithdrawMoneyScreen extends StatefulWidget {
 }
 
 class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
+  final AuthRepository _repo = AuthRepository();
   final TextEditingController _amountCtrl = TextEditingController(text: '0');
   final TextEditingController _upiIdCtrl = TextEditingController();
   late final TextEditingController _holderNameCtrl;
 
   int _amount = 0;
   bool _initialized = false;
+  bool _isWithdrawing = false;
 
   @override
   void initState() {
@@ -65,19 +69,84 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
     }
   }
 
-  bool get _isValidWithdrawal => _amount >= 200 && _amount <= 20000 && _upiIdCtrl.text.trim().isNotEmpty;
+  void _openAddBankScreen() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PayoutSettingsScreen()),
+    ).then((_) {
+      if (mounted) {
+        context.read<ProfileProvider>().fetchPayoutDetails();
+      }
+    });
+  }
 
-  void _handleWithdraw() {
-    if (_amount < 200) {
-      AppToast.showError(context, 'Minimum withdrawal amount is ₹200');
+  bool _isValidWithdrawal(ProfileProvider profile) {
+    final minW = profile.minWithdrawalAmount;
+    final maxW = profile.maxWithdrawalAmount;
+    final winning = profile.winningAmount;
+    return _amount >= minW && _amount <= maxW && _amount <= winning;
+  }
+
+  Future<void> _handleWithdraw(ProfileProvider profile) async {
+    final minW = profile.minWithdrawalAmount;
+    final maxW = profile.maxWithdrawalAmount;
+    final winning = profile.winningAmount;
+
+    if (_amount < minW) {
+      AppToast.showError(context, 'Minimum withdrawal amount is ₹$minW');
       return;
     }
-    if (_upiIdCtrl.text.trim().isEmpty) {
-      AppToast.showError(context, 'Please fill payout settings or enter a valid UPI ID');
+    if (_amount > maxW) {
+      AppToast.showError(context, 'Maximum withdrawal amount is ₹$maxW');
+      return;
+    }
+    if (_amount > winning) {
+      AppToast.showError(
+        context,
+        'Withdrawal amount cannot exceed available winning balance (₹${winning.toStringAsFixed(2)})',
+      );
       return;
     }
 
-    AppToast.showSuccess(context, 'Withdrawal request of ₹$_amount via UPI submitted!');
+    setState(() {
+      _isWithdrawing = true;
+    });
+
+    try {
+      final accountId = profile.savedAccountId ?? 3;
+      final res = await _repo.submitWithdrawApi(
+        amount: _amount,
+        accountId: accountId,
+      );
+
+      if (!mounted) return;
+
+      if (res.isSuccess) {
+        AppToast.showSuccess(
+          context,
+          res.message.isNotEmpty
+              ? res.message
+              : 'Withdrawal request of ₹$_amount submitted successfully!',
+        );
+        profile.fetchProfile();
+        Navigator.pop(context);
+      } else {
+        AppToast.showError(
+          context,
+          res.message.isNotEmpty ? res.message : 'Withdrawal request failed',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        AppToast.showError(context, 'Error submitting withdrawal: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isWithdrawing = false;
+        });
+      }
+    }
   }
 
   Widget _buildLimitPill({required String text, required Color bgColor, required Color textColor}) {
@@ -103,7 +172,7 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
   Widget build(BuildContext context) {
     final profile = context.watch<ProfileProvider>();
     _checkAndPreFillPayout(profile);
-    final winningBalance = '0.00';
+    final winningBalance = profile.winningAmount.toStringAsFixed(2);
     final depositBalance = profile.walletAmount.toStringAsFixed(2);
     final isLocked = profile.hasPayoutDetails;
 
@@ -342,10 +411,10 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                             spacing: 8,
                             runSpacing: 8,
                             children: [
-                              _buildLimitPill(text: 'Min 200', bgColor: const Color(0xFFF1F5F9), textColor: const Color(0xFF64748B)),
-                              _buildLimitPill(text: 'Max 20,000', bgColor: const Color(0xFFF1F5F9), textColor: const Color(0xFF64748B)),
+                              _buildLimitPill(text: 'Min ${profile.minWithdrawalAmount}', bgColor: const Color(0xFFF1F5F9), textColor: const Color(0xFF64748B)),
+                              _buildLimitPill(text: 'Max ${profile.maxWithdrawalAmount}', bgColor: const Color(0xFFF1F5F9), textColor: const Color(0xFF64748B)),
                               _buildLimitPill(text: '1x/day limit', bgColor: const Color(0xFFFEF2F2), textColor: const Color(0xFFEF4444)),
-                              _buildLimitPill(text: 'Multiple of 100', bgColor: const Color(0xFFEFF6FF), textColor: const Color(0xFF3B82F6)),
+                              _buildLimitPill(text: 'Multiple of 10', bgColor: const Color(0xFFEFF6FF), textColor: const Color(0xFF3B82F6)),
                             ],
                           ),
                         ],
@@ -402,38 +471,38 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
 
                     const SizedBox(height: 14),
 
-                    // ── UPI DETAILS Card ────────────────────────────────
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(22),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Text(
-                                'PAYOUT ACCOUNT',
-                                style: TextStyle(
-                                  color: Color(0xFF94A3B8),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.8,
-                                  fontFamily: 'Poppins',
+                    // ── PAYOUT / BANK ACCOUNT SECTION ──────────────────
+                    if (isLocked)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(22),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.04),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Text(
+                                  'SAVED BANK / PAYOUT DETAILS',
+                                  style: TextStyle(
+                                    color: Color(0xFF94A3B8),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.8,
+                                    fontFamily: 'Poppins',
+                                  ),
                                 ),
-                              ),
-                              const Spacer(),
-                              if (isLocked)
+                                const Spacer(),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                   decoration: BoxDecoration(
@@ -450,114 +519,190 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                                     ),
                                   ),
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-
-                          // UPI / Account Number Field
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isLocked ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: isLocked ? const Color(0xFF22C55E) : const Color(0xFFE2E8F0),
-                                width: isLocked ? 1.5 : 1.0,
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'UPI ID / ACCOUNT NUMBER',
-                                  style: TextStyle(
-                                    color: Color(0xFF94A3B8),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    fontFamily: 'Poppins',
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                TextField(
-                                  controller: _upiIdCtrl,
-                                  enabled: !isLocked,
-                                  readOnly: isLocked,
-                                  style: TextStyle(
-                                    color: isLocked ? const Color(0xFF14532D) : const Color(0xFF1E293B),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    fontFamily: 'Poppins',
-                                  ),
-                                  decoration: const InputDecoration(
-                                    hintText: 'e.g. yourname@okhdfcbank',
-                                    border: InputBorder.none,
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                  ),
-                                ),
                               ],
                             ),
-                          ),
+                            const SizedBox(height: 14),
 
-                          const SizedBox(height: 14),
-
-                          // Account Holder Name Field
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isLocked ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: isLocked ? const Color(0xFF22C55E) : const Color(0xFFE2E8F0),
-                                width: isLocked ? 1.5 : 1.0,
+                            // UPI / Account Number Field
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0FDF4),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0xFF22C55E),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'UPI ID / ACCOUNT NUMBER',
+                                    style: TextStyle(
+                                      color: Color(0xFF94A3B8),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Poppins',
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _upiIdCtrl.text.isNotEmpty
+                                        ? _upiIdCtrl.text
+                                        : (profile.savedBankName.isNotEmpty
+                                            ? '${profile.savedBankName} (${profile.savedAccountNumber})'
+                                            : profile.savedUpiId),
+                                    style: const TextStyle(
+                                      color: Color(0xFF14532D),
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      fontFamily: 'Poppins',
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'ACCOUNT HOLDER NAME',
-                                  style: TextStyle(
-                                    color: Color(0xFF94A3B8),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    fontFamily: 'Poppins',
-                                  ),
+
+                            const SizedBox(height: 14),
+
+                            // Account Holder Name Field
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0FDF4),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0xFF22C55E),
+                                  width: 1.5,
                                 ),
-                                const SizedBox(height: 4),
-                                TextField(
-                                  controller: _holderNameCtrl,
-                                  enabled: !isLocked,
-                                  readOnly: isLocked,
-                                  style: TextStyle(
-                                    color: isLocked ? const Color(0xFF14532D) : const Color(0xFF1E293B),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    fontFamily: 'Poppins',
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'ACCOUNT HOLDER NAME',
+                                    style: TextStyle(
+                                      color: Color(0xFF94A3B8),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Poppins',
+                                    ),
                                   ),
-                                  decoration: const InputDecoration(
-                                    border: InputBorder.none,
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.zero,
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    profile.savedAccountHolderName.isNotEmpty
+                                        ? profile.savedAccountHolderName
+                                        : _holderNameCtrl.text,
+                                    style: const TextStyle(
+                                      color: Color(0xFF14532D),
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      fontFamily: 'Poppins',
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                      )
+                    else
+                      // ── NO BANK ACCOUNT ADDED Card (When details not found) ──
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: const Color(0xFFFED7AA)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.04),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFFF7ED),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.account_balance_rounded,
+                                color: Color(0xFFEA580C),
+                                size: 28,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'No Bank Account Added',
+                              style: TextStyle(
+                                color: Color(0xFF1E293B),
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Please add your Bank Account or UPI details to withdraw your money.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Color(0xFF64748B),
+                                fontSize: 12,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 44,
+                              child: ElevatedButton(
+                                onPressed: _openAddBankScreen,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF536DFE),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  elevation: 0,
+                                ),
+                                child: const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.add_circle_outline_rounded, color: Colors.white, size: 18),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'ADD BANK ACCOUNT',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        fontFamily: 'Poppins',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
 
                     const SizedBox(height: 24),
 
-                    // ── WITHDRAW MONEY Button ───────────────────────────
+                    // ── WITHDRAW MONEY / ADD BANK Button ─────────────────
                     SizedBox(
                       width: double.infinity,
                       height: 54,
                       child: Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
-                          gradient: _isValidWithdrawal
+                          gradient: (isLocked && _isValidWithdrawal(profile))
                               ? const LinearGradient(
                                   colors: [Color(0xFF6D28D9), Color(0xFF4C1D95)],
                                 )
@@ -565,7 +710,7 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                                   colors: [Color(0xFFCBD5E1), Color(0xFF94A3B8)],
                                 ),
                           boxShadow: [
-                            if (_isValidWithdrawal)
+                            if (isLocked && _isValidWithdrawal(profile))
                               BoxShadow(
                                 color: const Color(0xFF6D28D9).withOpacity(0.35),
                                 blurRadius: 12,
@@ -574,7 +719,9 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                           ],
                         ),
                         child: ElevatedButton(
-                          onPressed: _isValidWithdrawal ? _handleWithdraw : null,
+                          onPressed: isLocked
+                              ? (_isValidWithdrawal(profile) && !_isWithdrawing ? () => _handleWithdraw(profile) : null)
+                              : _openAddBankScreen,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.transparent,
                             shadowColor: Colors.transparent,
@@ -583,28 +730,41 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'WITHDRAW MONEY',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.8,
-                                  fontFamily: 'Poppins',
+                          child: _isWithdrawing
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      isLocked ? 'WITHDRAW MONEY' : 'ADD BANK ACCOUNT TO WITHDRAW',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 0.8,
+                                        fontFamily: 'Poppins',
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Icon(
+                                      isLocked ? Icons.arrow_forward_rounded : Icons.add_circle_outline_rounded,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              SizedBox(width: 8),
-                              Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
-                            ],
-                          ),
                         ),
                       ),
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 40),
                   ],
                 ),
               ),
