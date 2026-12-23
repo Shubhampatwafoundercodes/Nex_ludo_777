@@ -584,8 +584,6 @@ class ProfileProvider extends ChangeNotifier {
           _apkLink = map['apk_link']?.toString() ?? map['apk_url']?.toString() ?? map['download_url']?.toString() ?? '';
           _appVersion = map['app_version']?.toString() ?? map['latest_version']?.toString() ?? '1';
           _forceUpdate = map['force_update'] == true || map['force_update'] == 1 || map['force_update']?.toString().toLowerCase() == 'true';
-          _appNameSetting = map['app_name']?.toString() ?? '';
-          _forceUpdate = map['force_update'] == true || map['force_update'] == 1 || map['force_update']?.toString().toLowerCase() == 'true';
           _appNameSetting = map['app_name']?.toString() ?? 'Nex Ludo 777';
 
           if (map['banners'] is List && (map['banners'] as List).isNotEmpty) {
@@ -601,6 +599,60 @@ class ProfileProvider extends ChangeNotifier {
     }
 
     _settingsLoading = false;
+    notifyListeners();
+  }
+
+  // ── Payment Methods State & Methods ──
+  List<dynamic> _paymentMethods = [];
+  bool _paymentMethodsLoading = false;
+  String? _paymentUpiId;
+  String? _paymentQrImageUrl;
+
+  List<dynamic> get paymentMethods => _paymentMethods;
+  bool get paymentMethodsLoading => _paymentMethodsLoading;
+  String? get paymentUpiId => _paymentUpiId;
+  String? get paymentQrImageUrl => _paymentQrImageUrl;
+
+  Future<void> fetchPaymentMethods({bool force = false}) async {
+    if (!force && _paymentUpiId != null && _paymentQrImageUrl != null) return;
+    _paymentMethodsLoading = true;
+    notifyListeners();
+
+    try {
+      final res = await _repo.getPaymentMethodsApi();
+      if (res.isSuccess && res.data != null) {
+        final List rawData = res.data is List
+            ? res.data as List
+            : (res.data is Map && res.data['data'] is List)
+                ? res.data['data'] as List
+                : [];
+
+        _paymentMethods = rawData;
+
+        if (rawData.isNotEmpty) {
+          final activeItem = rawData.firstWhere(
+            (item) => item is Map && (item['is_active'] == true || item['is_active'] == 1),
+            orElse: () => rawData.first,
+          );
+
+          if (activeItem is Map) {
+            _paymentUpiId = activeItem['upi_id']?.toString();
+            final rawQr = activeItem['qr_image']?.toString() ?? '';
+            if (rawQr.isNotEmpty) {
+              final cleanBase = ApiUrls.baseUrl.endsWith('/')
+                  ? ApiUrls.baseUrl.substring(0, ApiUrls.baseUrl.length - 1)
+                  : ApiUrls.baseUrl;
+              final cleanPath = rawQr.startsWith('/') ? rawQr : '/$rawQr';
+              _paymentQrImageUrl = rawQr.startsWith('http') ? rawQr : '$cleanBase$cleanPath';
+            }
+          }
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) print('fetchPaymentMethods error: $e');
+    }
+
+    _paymentMethodsLoading = false;
     notifyListeners();
   }
 
