@@ -451,4 +451,28 @@ class AuthRepository{
     }
   }
 
+  // ── Change Password API ──
+  Future<ApiResponse<dynamic>> changePasswordApi({
+    required String oldPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final data = <String, dynamic>{
+      "old_password": oldPassword,
+      "new_password": newPassword,
+      "confirm_password": confirmPassword,
+    };
+    try {
+      final response = await _apiServices.getPostApiResponse(
+        ApiUrls.changePasswordUrl,
+        data,
+      );
+      if (response is ApiResponse) return response;
+      return ApiResponse.fromMap(response, 200);
+    } catch (e) {
+      if (kDebugMode) print('Error in changePasswordApi: $e');
+      rethrow;
+    }
+  }
+
 }

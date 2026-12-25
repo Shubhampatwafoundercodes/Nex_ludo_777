@@ -424,6 +424,7 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen> {
                                         fontSize: 11,
                                         fontFamily: 'Poppins',
                                       ),
+
                                     ),
                                   ],
                                 ),

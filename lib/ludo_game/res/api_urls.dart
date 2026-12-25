@@ -35,4 +35,5 @@ class ApiUrls {
   static const gameHistoryUrl = '${apiVerifyUrl}game/history?limit=20&offset=0&status=all';
   static const transactionHistoryUrl = '${apiVerifyUrl}wallet/transaction-history';
   static const withdrawUrl = '${apiVerifyUrl}wallet/withdraw';
+  static const changePasswordUrl = '${apiVerifyUrl}auth/change-password';
 }

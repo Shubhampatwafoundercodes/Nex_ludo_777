@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:nex_ludo_777/ludo_game/res/app_router.dart';
 import 'package:nex_ludo_777/ludo_game/res/const_text.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_text_field.dart';
+import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:nex_ludo_777/ludo_game/ui/account/policy_detail_screen.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/auth_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/profile_provider.dart';
 import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class PremiumLudoLogin extends StatefulWidget {
   const PremiumLudoLogin({super.key});
@@ -104,6 +106,142 @@ class _PremiumLudoLoginState extends State<PremiumLudoLogin> {
       MaterialPageRoute(
         builder: (_) => PolicyDetailScreen(title: title, content: content),
       ),
+    );
+  }
+
+  void _showForgotPasswordDialog(BuildContext context) {
+    final profile = context.read<ProfileProvider>();
+    final telegramUrl = profile.telegramLink.isNotEmpty
+        ? profile.telegramLink
+        : 'https://t.me/+rZgmyLoYSaJiYjhl';
+
+    showModalBottomSheet(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        final bottomInset = MediaQuery.of(ctx).padding.bottom;
+        return Container(
+          padding: EdgeInsets.fromLTRB(24, 24, 24, bottomInset > 0 ? bottomInset + 16 : 24),
+          decoration: const BoxDecoration(
+            color: Color(0xFF130F2A),
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(28),
+              topRight: Radius.circular(28),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0284C7).withOpacity(0.15),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFF0284C7).withOpacity(0.3),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.send_rounded,
+                  color: Color(0xFF38BDF8),
+                  size: 32,
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              const Text(
+                'Forgot Password?',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Poppins',
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'To reset or change your password, please contact Admin or Customer Support on Telegram.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  height: 1.4,
+                  fontFamily: 'Poppins',
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    try {
+                      final uri = Uri.parse(telegramUrl.trim());
+                      if (await canLaunchUrl(uri)) {
+                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      } else {
+                        await launchUrl(uri, mode: LaunchMode.platformDefault);
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        AppToast.showError(context, 'Could not open Telegram link');
+                      }
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0284C7),
+                    elevation: 2,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+                  label: const Text(
+                    'CONTACT SUPPORT ON TELEGRAM',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                      fontFamily: 'Poppins',
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text(
+                  'CLOSE',
+                  style: TextStyle(
+                    color: Colors.white54,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -433,6 +571,26 @@ class _PremiumLudoLoginState extends State<PremiumLudoLogin> {
                                 },
                               ),
                             ),
+
+                            // Forgot Password Link (Only in Login Tab)
+                            if (isLoginTab) ...[
+                              const SizedBox(height: 10),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: GestureDetector(
+                                  onTap: () => _showForgotPasswordDialog(context),
+                                  child: const Text(
+                                    "Forgot Password?",
+                                    style: TextStyle(
+                                      color: Color(0xFF9E87F5),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Poppins',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
 
                             if (!isLoginTab) ...[
                               const SizedBox(height: 14),

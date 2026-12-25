@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:nex_ludo_777/ludo_game/res/app_router.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/smooth_page_route.dart';
+import 'package:nex_ludo_777/ludo_game/ui/account/change_password_screen.dart';
 import 'package:nex_ludo_777/ludo_game/ui/account/game_history_screen.dart';
 import 'package:nex_ludo_777/ludo_game/ui/account/payout_settings_screen.dart';
 import 'package:nex_ludo_777/ludo_game/ui/account/policy_detail_screen.dart';
@@ -880,6 +881,21 @@ class AccountView extends StatelessWidget {
                           iconColor: const Color(0xFF1E88E5),
                           title: "Edit Profile",
                           onTap: onEditProfileTap,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildOptionCard(
+                          icon: Icons.lock_reset_rounded,
+                          iconBgColor: const Color(0xFFF3E5F5),
+                          iconColor: const Color(0xFF8E24AA),
+                          title: "Change Password",
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              SmoothPageRoute(
+                                child: const ChangePasswordScreen(),
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 12),
                         _buildOptionCard(

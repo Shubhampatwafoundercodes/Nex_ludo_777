@@ -9,6 +9,8 @@ import 'package:nex_ludo_777/ludo_game/repo/model/profile_model.dart';
 import 'package:nex_ludo_777/ludo_game/repo/model/transaction_history_model.dart';
 import 'package:nex_ludo_777/ludo_game/res/api_urls.dart';
 import 'package:nex_ludo_777/ludo_game/shared_common_widget/common/app_toast.dart';
+import 'package:nex_ludo_777/ludo_game/ui/provider/user_provider.dart';
+import 'package:provider/provider.dart';
 
 // ─────────────────────────────────────────────────────
 class ProfileProvider extends ChangeNotifier {
@@ -654,6 +656,121 @@ class ProfileProvider extends ChangeNotifier {
 
     _paymentMethodsLoading = false;
     notifyListeners();
+  }
+
+  // ── Change Password State & Methods ──
+  bool _obscureOldPassword = true;
+  bool _obscureNewPassword = true;
+  bool _obscureConfirmPassword = true;
+  bool _changePasswordLoading = false;
+
+  bool get obscureOldPassword => _obscureOldPassword;
+  bool get obscureNewPassword => _obscureNewPassword;
+  bool get obscureConfirmPassword => _obscureConfirmPassword;
+  bool get changePasswordLoading => _changePasswordLoading;
+
+  void toggleOldPasswordVisibility() {
+    _obscureOldPassword = !_obscureOldPassword;
+    notifyListeners();
+  }
+
+  void toggleNewPasswordVisibility() {
+    _obscureNewPassword = !_obscureNewPassword;
+    notifyListeners();
+  }
+
+  void toggleConfirmPasswordVisibility() {
+    _obscureConfirmPassword = !_obscureConfirmPassword;
+    notifyListeners();
+  }
+
+  void resetPasswordVisibility() {
+    _obscureOldPassword = true;
+    _obscureNewPassword = true;
+    _obscureConfirmPassword = true;
+    _changePasswordLoading = false;
+  }
+
+  Future<bool> changePassword({
+    required String oldPassword,
+    required String newPassword,
+    required String confirmPassword,
+    required BuildContext context,
+  }) async {
+    if (oldPassword.trim().isEmpty) {
+      AppToast.showError(context, 'Please enter your current password');
+      return false;
+    }
+
+    if (newPassword.trim().isEmpty) {
+      AppToast.showError(context, 'Please enter a new password');
+      return false;
+    }
+
+    if (newPassword.trim().length < 6) {
+      AppToast.showError(context, 'New password must be at least 6 characters');
+      return false;
+    }
+
+    if (confirmPassword.trim().isEmpty) {
+      AppToast.showError(context, 'Please confirm your new password');
+      return false;
+    }
+
+    if (newPassword.trim() != confirmPassword.trim()) {
+      AppToast.showError(context, 'New passwords do not match');
+      return false;
+    }
+
+    _changePasswordLoading = true;
+    notifyListeners();
+
+    try {
+      final res = await _repo.changePasswordApi(
+        oldPassword: oldPassword.trim(),
+        newPassword: newPassword.trim(),
+        confirmPassword: confirmPassword.trim(),
+      );
+
+      _changePasswordLoading = false;
+      notifyListeners();
+
+      if (res.isSuccess) {
+        // Extract new session token from API response
+        final dataMap = res.data is Map ? res.data : null;
+        final tokenObj = dataMap != null ? dataMap['data'] ?? dataMap : null;
+        final newToken = tokenObj is Map ? tokenObj['token']?.toString() : null;
+
+        if (newToken != null && newToken.isNotEmpty && context.mounted) {
+          await context.read<UserProvider>().updateToken(newToken);
+        }
+
+        if (context.mounted) {
+          AppToast.showSuccess(
+            context,
+            res.message.isNotEmpty ? res.message : 'Password changed successfully',
+          );
+        }
+        return true;
+      } else {
+        if (context.mounted) {
+          AppToast.showError(
+            context,
+            res.message.isNotEmpty ? res.message : 'Failed to change password',
+          );
+        }
+        return false;
+      }
+    } catch (e) {
+      if (kDebugMode) print('changePassword error: $e');
+      _changePasswordLoading = false;
+      notifyListeners();
+
+      if (context.mounted) {
+        AppToast.showError(context, 'Failed to update password: $e');
+      }
+      return false;
+    }
   }
 
   String _parseHtml(String htmlString) {

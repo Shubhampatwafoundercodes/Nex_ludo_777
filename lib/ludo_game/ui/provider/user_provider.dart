@@ -34,6 +34,14 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ── Update Token (password change ke baad) ──
+  Future<void> updateToken(String newToken) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyToken, newToken);
+    _token = newToken;
+    notifyListeners();
+  }
+
   // ── Load (splash pe) ──
   Future<bool> loadUser() async {
     final prefs = await SharedPreferences.getInstance();
