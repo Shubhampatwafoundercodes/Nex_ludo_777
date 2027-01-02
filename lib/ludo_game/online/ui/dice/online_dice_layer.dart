@@ -187,7 +187,9 @@ class OnlineDiceLayer extends StatelessWidget {
             child: Stack(
               children: [
                 GestureDetector(
-                  onTap: canRoll ? () => game.rollDice() : null,
+                  onTap: (canRoll && player.isLocalPlayer && game.isMyTurn && !game.isAnimating && !game.isWaitingForAck)
+                      ? () => game.rollDice()
+                      : null,
                   child: OnlineDiceCard(
                     player:     player,
                     game:       game,

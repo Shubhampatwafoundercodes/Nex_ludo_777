@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:nex_ludo_777/ludo_game/constant/audio/audio_service.dart';
+import 'package:nex_ludo_777/ludo_game/constant/audio/game_haptics.dart';
 import 'package:nex_ludo_777/ludo_game/constant/board/board_structure.dart';
 import 'package:nex_ludo_777/ludo_game/constant/enum/enum.dart';
 import 'package:nex_ludo_777/ludo_game/constant/game_helper/bot_ai_service/bot_ai.dart';
@@ -217,17 +218,7 @@ import 'package:nex_ludo_777/main.dart';
     Timer? _simulationTimer;
     void startChatSimulation() {
       _simulationTimer?.cancel();
-      _simulationTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
-        if (players.length < 2) return;
-        final otherPlayers = players.where((p) => !p.isLocalPlayer).toList();
-        if (otherPlayers.isEmpty) return;
-        
-        final randomPlayer = otherPlayers[Random().nextInt(otherPlayers.length)];
-        final messages = ['👍 Good move!', '😂 Haha!', '😮 Wow!', '🎲 Lucky!', '😤 Not fair!', '🔥 Let\'s go!', '❤️', '😎', '🙏'];
-        final randomMsg = messages[Random().nextInt(messages.length)];
-        
-        _showLocalMessage(randomPlayer.id, randomMsg);
-      });
+      // Disabled in production live matches to prevent CPU/UI frame rebuild lag
     }
 
     // ── BOT LOGIC (For mixed/fallback matches) ──
@@ -478,7 +469,8 @@ import 'package:nex_ludo_777/main.dart';
       if (!isGameStarted) return;
       if (_phase != GamePhase.waitingForDice) return;
       if (!isMyTurn) return;
-      if (_isWaitingForAck) return;
+      if (currentPlayer?.id != localPlayer?.id) return;
+      if (_isWaitingForAck || _isAnimating) return;
 
       final rollId = '${localPlayer?.id}_${DateTime.now().millisecondsSinceEpoch}';
       _isWaitingForAck = true;
@@ -500,37 +492,29 @@ import 'package:nex_ludo_777/main.dart';
     if (_phase != GamePhase.diceRolling) return;
     await _audio.stopDiceSound();
 
-    // 🔥 FIX: Reset ACK when animation completes so piece can be tapped
-    _isWaitingForAck = false;
-
     if (!isMyTurn && currentPlayer?.type != PlayerType.bot) {
+      _isWaitingForAck = false;
       _phase = GamePhase.selectingPiece;
       notifyListeners();
       return;
     }
-    
-    _phase = GamePhase.selectingPiece;
-    notifyListeners();
 
     if (currentPlayer?.type == PlayerType.bot) {
+      _isWaitingForAck = false;
       await _doBotMove();
       return;
     }
-    
-    // Mera turn — valid moves check
-    final validPieces = _getValidPieces();
-// ...
 
+    // Mera turn — valid moves check
     if (!_hasAnyValidMove()) {
-      debugPrint('📵 No valid moves — showing toast and notifying server after 1.2s delay');
-      _isWaitingForAck = false;
-      // toastMsg('No valid moves!');
+      debugPrint('📵 No valid moves — locking taps & rolls during 1.2s turn transition');
+      _isWaitingForAck = true;
+      _setAnimating(true);
+      _phase = GamePhase.movingPiece;
+      notifyListeners();
 
       await Future.delayed(const Duration(milliseconds: 1200));
       if (_disposed) return;
-
-      _phase = GamePhase.waitingForDice;
-      notifyListeners();
 
       _socket.emit(
         SocketEvents.noValidMoves,
@@ -541,6 +525,9 @@ import 'package:nex_ludo_777/main.dart';
       );
       return;
     }
+
+    _isWaitingForAck = false;
+    final validPieces = _getValidPieces();
 
     if (validPieces.length == 1) {
       debugPrint('🤖 Auto move: ${validPieces.first.id}');
@@ -604,6 +591,7 @@ import 'package:nex_ludo_777/main.dart';
             debugPrint('❌ move_piece ACK failed — rollback');
             _phase        = GamePhase.selectingPiece;
             movingPieceId = null;
+            _setAnimating(false);
             notifyListeners();
             return;
           }
@@ -664,6 +652,7 @@ import 'package:nex_ludo_777/main.dart';
         debugPrint('❌ move_piece ACK failed — rollback');
         _phase        = GamePhase.selectingPiece;
         movingPieceId = null;
+        _setAnimating(false);
         notifyListeners();
         return;
       }
@@ -735,7 +724,7 @@ import 'package:nex_ludo_777/main.dart';
 
         if (_diceValue == GameHelper.DICE_VALUE_TO_START || _killThisTurn) {
           debugPrint('🔁 Extra turn!');
-          
+
           /* OLD CODE:
           _phase = GamePhase.waitingForDice;
           movingPieceId = null;
@@ -857,7 +846,10 @@ import 'package:nex_ludo_777/main.dart';
         piece.copyWith(isBeingKilled: true));
     notifyListeners();
 
-    await Future.delayed(const Duration(milliseconds: 30));
+    // ── Impact Pause on Kill Cell + Sound + Heavy Haptic ──
+    _audio.play(AudioEvent.pawnKill);
+    GameHaptics.kill();
+    await Future.delayed(const Duration(milliseconds: 250));
 
     for (final pos in reversePath) {
       _updatePieceState(
@@ -869,7 +861,7 @@ import 'package:nex_ludo_777/main.dart';
         ),
       );
       notifyListeners();
-      await Future.delayed(const Duration(milliseconds: 60));
+      await Future.delayed(const Duration(milliseconds: 100));
     }
 
     _sendPieceHome(playerIndex, pieceIndex);
@@ -1404,9 +1396,13 @@ import 'package:nex_ludo_777/main.dart';
       return;
     }
 
-    // 🔥 Reset animation & ACK locks for turn change
+    // 🔥 Reset animation, ACK, & dice locks for turn change
     _isAnimating = false;
     _isWaitingForAck = false;
+    movingPieceId = null;
+    if (_phase == GamePhase.diceRolling) {
+      _phase = GamePhase.waitingForDice;
+    }
     _applyTurnChange(newIndex, isExtraTurn, map);
     debugPrint('🔄 Turn Applied → ${currentPlayer?.name} | My turn: $isMyTurn | Extra: $isExtraTurn');
   }
@@ -2054,6 +2050,10 @@ import 'package:nex_ludo_777/main.dart';
   @override
   void dispose() {
     _disposed = true;
+    _simulationTimer?.cancel();
+    _botTimer?.cancel();
+    _turnCountdown?.cancel();
+    _matchTimerCountdown?.cancel();
     _audio.stopBgMusic();
     _listenersRegistered = false;
     _socket.offGameListeners();

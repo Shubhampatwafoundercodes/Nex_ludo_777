@@ -12,8 +12,23 @@ import 'package:nex_ludo_777/ludo_game/online/ui/ludo_board_design/online_ludo_h
 import 'package:nex_ludo_777/ludo_game/online/ui/pawn/online_pawn_layer.dart';
 import 'package:provider/provider.dart';
 
+class StaticBoardGrid extends StatelessWidget {
+  const StaticBoardGrid({super.key});
 
-// ================================================================
+  @override
+  Widget build(BuildContext context) {
+    final cells = BoardStructure.getAllCells();
+    return GridView.count(
+      crossAxisCount: BoardConfig.boardSize,
+      crossAxisSpacing: 0,
+      mainAxisSpacing: 0,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      padding: EdgeInsets.zero,
+      children: cells.map((cell) => BoardCellWidget(cell: cell)).toList(),
+    );
+  }
+}
 
 class OnlineLudoBoard extends StatefulWidget {
   const OnlineLudoBoard({super.key});
@@ -23,24 +38,15 @@ class OnlineLudoBoard extends StatefulWidget {
 }
 
 class _OnlineLudoBoardState extends State<OnlineLudoBoard> {
-
-
-
-
-
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<AssetThemeService>().theme;
     final game = context.watch<OnlineGameProvider>();
 
-    final cells = BoardStructure.getAllCells();
-
-
     final localPlayer = game.players.cast<dynamic>().firstWhere((p) => p.isLocalPlayer, orElse: () => null);
 
     final localColor = localPlayer?.color as PlayerColor?;
     final rotationAngle = GameHelper.getBoardRotationAngle(localColor);
-
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -50,56 +56,49 @@ class _OnlineLudoBoardState extends State<OnlineLudoBoard> {
         );
 
         return Center(
-            child: SizedBox(
-              // width: size,
-              // height: size,
-              child: Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
-                children: [
-                  Transform.rotate(
-                    angle: rotationAngle,
-                    child: Container(
-                      width: size,
-                      height: size,
-                      decoration: BoxDecoration(
-                        color: theme.backgroundColor,
-                        border: Border.all(
-                          color: theme.boardBorderColor,
-                          width: 3,
-                        ),
-                        image: DecorationImage(
-                          image: AssetImage(Assets.assets.images.boards.classicBoard.path),
-                          fit: BoxFit.fill,
-                        ),
+          child: SizedBox(
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                Transform.rotate(
+                  angle: rotationAngle,
+                  child: Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      color: theme.backgroundColor,
+                      border: Border.all(
+                        color: theme.boardBorderColor,
+                        width: 3,
                       ),
-                      child: AspectRatio(
-                        aspectRatio: 1,
-                        child: Stack(
-                          children: [
-                            GridView.count(
-                              crossAxisCount: BoardConfig.boardSize,
-                              crossAxisSpacing: 0,
-                              mainAxisSpacing: 0,
-                              physics: const NeverScrollableScrollPhysics(),
-                              shrinkWrap: true,
-                              padding: EdgeInsets.zero,
-                              children: cells.map((cell) => BoardCellWidget(cell: cell)).toList(),
-                            ),
-                            OnlineLudoHomeLayout(
-                              boardSize: size,
-                              theme: theme,
-                            ),
-                            OnlinePawnLayer(boardSize: size),
-                          ],
-                        ),
+                      image: DecorationImage(
+                        image: AssetImage(Assets.assets.images.boards.classicBoard.path),
+                        fit: BoxFit.fill,
+                      ),
+                    ),
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: Stack(
+                        children: [
+                          const RepaintBoundary(child: StaticBoardGrid()),
+                          OnlineLudoHomeLayout(
+                            boardSize: size,
+                            theme: theme,
+                          ),
+                          OnlinePawnLayer(boardSize: size),
+                        ],
                       ),
                     ),
                   ),
-                  OnlineDiceLayer(boardSize: size,localColor: localColor,),
-                ],
-              ),
+                ),
+                OnlineDiceLayer(
+                  boardSize: size,
+                  localColor: localColor,
+                ),
+              ],
             ),
+          ),
         );
       },
     );

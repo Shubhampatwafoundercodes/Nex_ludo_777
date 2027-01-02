@@ -145,10 +145,18 @@ class OnlinePawnLayer extends StatelessWidget {
                 ? BoardConfig.getPassingPawnOffsetOnline(i, pieces.length, pawnSize, localColor)
                 : BoardConfig.getCellMultiPawnPositionSetOnline(index: i, count: pieces.length, pawnSize: pawnSize, localColor: localColor);
 
+            final bool isBeingKilled = piece.isBeingKilled;
+            final animDuration = isBeingKilled
+                ? const Duration(milliseconds: 100)
+                : const Duration(milliseconds: 230);
+            final animCurve = isBeingKilled
+                ? Curves.linear
+                : Curves.easeInOutQuad;
+
             return AnimatedPositioned(
               key: ValueKey(piece.id),
-              duration: const Duration(milliseconds: 230),
-              curve: Curves.easeInOutQuad,
+              duration: animDuration,
+              curve: animCurve,
               left: cellCenter.dx - anchor.dx + offset.dx,
               top: cellCenter.dy - anchor.dy + offset.dy,
               child: OnlinePawnWidget(
@@ -172,11 +180,19 @@ class OnlinePawnLayer extends StatelessWidget {
               : movingPiece.position;
           final cellCenter = BoardConfig.getCellCenterOffsetOnline(displayPos, cellSize, localColor);
           final anchor = BoardConfig.pawnFootAnchor(basePawnSize);
+          final bool isMovingKilled = movingPiece.isBeingKilled;
+          final movingDuration = isMovingKilled
+              ? const Duration(milliseconds: 100)
+              : const Duration(milliseconds: 230);
+          final movingCurve = isMovingKilled
+              ? Curves.linear
+              : Curves.easeInOutQuad;
+
           pawnWidgets.add(
             AnimatedPositioned(
               key: ValueKey(movingPiece.id),
-              duration: const Duration(milliseconds: 230),
-              curve: Curves.easeInOutQuad,
+              duration: movingDuration,
+              curve: movingCurve,
               left: cellCenter.dx - anchor.dx,
               top: cellCenter.dy - anchor.dy,
               child: OnlinePawnWidget(
